@@ -692,7 +692,6 @@ const Sidebar = ({
                       onApplyEdgeTemplate={onApplyEdgeTemplate}
                       onClearTemplate={onClearTemplate}
                     />
-
                     {/* Cor de Fundo */}
                     <ColorPalette 
                       currentColor={backgroundColor}

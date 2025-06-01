@@ -205,11 +205,17 @@ const App = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen">
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Navbar />
-      <div className="flex flex-1">
+      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
         {/* SIDEBAR COM LARGURA FIXA */}
-        <div className="w-80 flex-shrink-0 bg-white border-r border-gray-200 overflow-hidden">
+        <div style={{ 
+          width: '320px', 
+          flexShrink: 0, 
+          backgroundColor: 'white', 
+          borderRight: '1px solid #d1d5db',
+          height: '100%'
+        }}>
           <Sidebar 
             selectedNode={selectedNode}
             selectedEdge={selectedEdge}
@@ -227,7 +233,7 @@ const App = () => {
         </div>
         
         {/* CANVAS OCUPA O RESTO DO ESPAÇO */}
-        <div className="flex-1 overflow-hidden">
+        <div style={{ flex: 1, height: '100%' }}>
           <Criacao 
             selectedNode={selectedNode}
             selectedEdge={selectedEdge}
