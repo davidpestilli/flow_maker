@@ -1,30 +1,18 @@
-import React, { useState, useEffect } from "react";
-import { MarkerType } from "reactflow";
-
-// Tipos para o sistema de custom template
-interface CustomTemplate {
-  type: 'node' | 'edge';
-  data: any;
-  preview: {
-    name: string;
-    description: string;
-    visual: any;
-  };
-  createdAt: Date;
-}
+import React, { useState } from 'react';
+import type { Node, Edge } from 'reactflow';
 
 interface CustomTemplateSystemProps {
-  selectedNode?: any;
-  selectedEdge?: any;
-  selectedNodes?: any[]; // Para seleção múltipla
-  selectedEdges?: any[]; // Para seleção múltipla
+  selectedNode: Node | null;
+  selectedEdge: Edge | null;
+  selectedNodes?: Node[];
+  selectedEdges?: Edge[];
   onUpdateNode: (nodeId: string, updates: any) => void;
   onUpdateEdge: (edgeId: string, updates: any) => void;
   onUpdateMultipleNodes?: (nodeIds: string[], updates: any) => void;
   onUpdateMultipleEdges?: (edgeIds: string[], updates: any) => void;
 }
 
-const CustomTemplateSystem: React.FC<CustomTemplateSystemProps> = ({
+const CustomTemplateSystem = ({
   selectedNode,
   selectedEdge,
   selectedNodes = [],
@@ -32,435 +20,309 @@ const CustomTemplateSystem: React.FC<CustomTemplateSystemProps> = ({
   onUpdateNode,
   onUpdateEdge,
   onUpdateMultipleNodes,
-  onUpdateMultipleEdges,
-}) => {
-  const [customTemplate, setCustomTemplate] = useState<CustomTemplate | null>(null);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
-  const [showCompatibilityWarning, setShowCompatibilityWarning] = useState(false);
+  onUpdateMultipleEdges
+}: CustomTemplateSystemProps) => {
+  const [template, setTemplate] = useState<any>(null);
+  const [showSuccess, setShowSuccess] = useState(false);
 
-  // Limpar template ao recarregar página
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-      setCustomTemplate(null);
-    };
-    
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, []);
-
-  // Função para mostrar feedback temporário
-  const showFeedback = (message: string, duration = 3000) => {
-    setFeedbackMessage(message);
-    setTimeout(() => setFeedbackMessage(null), duration);
-  };
-
-  // Função para copiar template do nó
+  // Função para copiar template de nó
   const copyNodeTemplate = () => {
     if (!selectedNode) return;
-    
-    const nodeData = {
-      // Texto e Tipografia
-      text: selectedNode.data.text,
-      textColor: selectedNode.data.textColor,
-      fontSize: selectedNode.data.fontSize,
-      fontFamily: selectedNode.data.fontFamily,
-      textAlign: selectedNode.data.textAlign,
-      isBold: selectedNode.data.isBold,
-      isItalic: selectedNode.data.isItalic,
-      isStrikethrough: selectedNode.data.isStrikethrough,
-      selectedIcon: selectedNode.data.selectedIcon,
-      
-      // Cores e Estilo
-      backgroundColor: selectedNode.data.backgroundColor,
-      borderColor: selectedNode.data.borderColor,
-      borderWidth: selectedNode.data.borderWidth,
-      borderRadius: selectedNode.data.borderRadius,
-      
-      // Layout e Dimensões
-      nodeWidth: selectedNode.data.nodeWidth,
-      nodeHeight: selectedNode.data.nodeHeight,
-      padding: selectedNode.data.padding,
-      
-      // Efeitos
-      hasShadow: selectedNode.data.hasShadow,
-      shadowOpacity: selectedNode.data.shadowOpacity,
-      nodeOpacity: selectedNode.data.nodeOpacity,
-    };
 
-    const template: CustomTemplate = {
+    const nodeTemplate = {
       type: 'node',
-      data: nodeData,
-      preview: {
-        name: `Nó ${selectedNode.data.label || 'Personalizado'}`,
-        description: selectedNode.data.text || selectedNode.data.label || 'Sem texto',
-        visual: {
-          backgroundColor: nodeData.backgroundColor,
-          borderColor: nodeData.borderColor,
-          textColor: nodeData.textColor,
-          shape: selectedNode.data.label,
-          icon: nodeData.selectedIcon,
-        }
+      data: {
+        // Propriedades de estilo
+        backgroundColor: selectedNode.data.backgroundColor,
+        borderColor: selectedNode.data.borderColor,
+        borderWidth: selectedNode.data.borderWidth,
+        borderRadius: selectedNode.data.borderRadius,
+        
+        // Propriedades de texto
+        textColor: selectedNode.data.textColor,
+        fontSize: selectedNode.data.fontSize,
+        fontFamily: selectedNode.data.fontFamily,
+        textAlign: selectedNode.data.textAlign,
+        isBold: selectedNode.data.isBold,
+        isItalic: selectedNode.data.isItalic,
+        isStrikethrough: selectedNode.data.isStrikethrough,
+        
+        // Propriedades de layout
+        nodeWidth: selectedNode.data.nodeWidth,
+        nodeHeight: selectedNode.data.nodeHeight,
+        padding: selectedNode.data.padding,
+        
+        // Propriedades de efeitos
+        hasShadow: selectedNode.data.hasShadow,
+        shadowOpacity: selectedNode.data.shadowOpacity,
+        nodeOpacity: selectedNode.data.nodeOpacity,
+        
+        // Ícone
+        selectedIcon: selectedNode.data.selectedIcon,
       },
-      createdAt: new Date()
+      sourceNodeId: selectedNode.id
     };
 
-    setCustomTemplate(template);
-    setShowCompatibilityWarning(false);
-    showFeedback(`Template de nó copiado: "${template.preview.description}"`);
+    setTemplate(nodeTemplate);
+    
+    // Mostrar feedback visual
+    setShowSuccess(true);
+    setTimeout(() => setShowSuccess(false), 2000);
   };
 
-  // Função para copiar template da conexão
+  // Função para copiar template de edge
   const copyEdgeTemplate = () => {
     if (!selectedEdge) return;
-    
-    const edgeData = {
-      // Texto
-      label: selectedEdge.label,
-      labelColor: selectedEdge.labelStyle?.fill,
-      
-      // Linha
-      color: selectedEdge.style?.stroke,
-      width: selectedEdge.style?.strokeWidth,
-      style: selectedEdge.style?.strokeDasharray ? 
-        (selectedEdge.style.strokeDasharray === "2,2" ? "dotted" : "dashed") : "solid",
-      opacity: selectedEdge.style?.opacity,
-      type: selectedEdge.type,
-      animated: selectedEdge.animated,
-      
-      // Setas
-      markerEnd: selectedEdge.markerEnd,
-      markerStart: selectedEdge.markerStart,
-      arrowType: selectedEdge.markerEnd?.type,
-      arrowSize: selectedEdge.markerEnd?.width,
-      hasStartArrow: !!selectedEdge.markerStart,
-    };
 
-    const template: CustomTemplate = {
+    const edgeTemplate = {
       type: 'edge',
-      data: edgeData,
-      preview: {
-        name: 'Conexão Personalizada',
-        description: edgeData.label || `Linha ${edgeData.style} ${edgeData.color}`,
-        visual: {
-          color: edgeData.color,
-          width: edgeData.width,
-          style: edgeData.style,
-          hasArrow: !!edgeData.markerEnd,
-          animated: edgeData.animated,
-        }
+      data: {
+        // Propriedades de estilo
+        color: selectedEdge.style?.stroke || '#374151',
+        width: selectedEdge.style?.strokeWidth || 2,
+        style: selectedEdge.style?.strokeDasharray ? 
+          (selectedEdge.style.strokeDasharray === "2,2" ? "dotted" : "dashed") : "solid",
+        opacity: selectedEdge.style?.opacity || 1,
+        
+        // Propriedades de comportamento
+        type: selectedEdge.type || 'smoothstep',
+        animated: selectedEdge.animated || false,
+        
+        // Propriedades de texto
+        label: selectedEdge.label || '',
+        labelColor: selectedEdge.labelStyle?.fill || '#374151',
+        
+        // Propriedades de setas
+        markerEnd: selectedEdge.markerEnd,
+        markerStart: selectedEdge.markerStart,
       },
-      createdAt: new Date()
+      sourceEdgeId: selectedEdge.id
     };
 
-    setCustomTemplate(template);
-    setShowCompatibilityWarning(false);
-    showFeedback(`Template de conexão copiado: "${template.preview.description}"`);
-  };
-
-  // Função para aplicar template
-  const applyCustomTemplate = () => {
-    if (!customTemplate) return;
-
-    // Verificar se há elementos selecionados
-    const hasSelectedNodes = selectedNode || selectedNodes.length > 0;
-    const hasSelectedEdges = selectedEdge || selectedEdges.length > 0;
+    setTemplate(edgeTemplate);
     
-    if (!hasSelectedNodes && !hasSelectedEdges) {
-      showFeedback("Selecione um elemento para aplicar o template", 4000);
-      return;
+    // Mostrar feedback visual
+    setShowSuccess(true);
+    setTimeout(() => setShowSuccess(false), 2000);
+  };
+
+  // Função para aplicar template em nó
+  const applyNodeTemplate = () => {
+    if (!template || template.type !== 'node') return;
+
+    // Se há múltiplos nós selecionados
+    if (selectedNodes.length > 1 && onUpdateMultipleNodes) {
+      const nodeIds = selectedNodes.map(node => node.id);
+      onUpdateMultipleNodes(nodeIds, template.data);
+    }
+    // Se há um nó único selecionado
+    else if (selectedNode) {
+      onUpdateNode(selectedNode.id, template.data);
     }
 
-    // Verificar compatibilidade
-    if (customTemplate.type === 'node') {
-      // Template de nó, verificar se seleção é compatível
-      if (hasSelectedEdges && !hasSelectedNodes) {
-        setShowCompatibilityWarning(true);
-        return;
-      }
+    // Mostrar feedback visual
+    setShowSuccess(true);
+    setTimeout(() => setShowSuccess(false), 1500);
+  };
 
-      // Aplicar a nós
-      let appliedCount = 0;
-      
-      if (selectedNode) {
-        onUpdateNode(selectedNode.id, customTemplate.data);
-        appliedCount = 1;
-      }
-      
-      if (selectedNodes.length > 0 && onUpdateMultipleNodes) {
-        selectedNodes.forEach(node => {
-          onUpdateNode(node.id, customTemplate.data);
-        });
-        appliedCount = selectedNodes.length;
-      }
+  // Função para aplicar template em edge
+  const applyEdgeTemplate = () => {
+    if (!template || template.type !== 'edge') return;
 
-      showFeedback(`Template aplicado a ${appliedCount} nó${appliedCount > 1 ? 's' : ''}`);
-      
-    } else if (customTemplate.type === 'edge') {
-      // Template de conexão, verificar se seleção é compatível
-      if (hasSelectedNodes && !hasSelectedEdges) {
-        setShowCompatibilityWarning(true);
-        return;
-      }
+    const edgeUpdates: any = {
+      style: {
+        stroke: template.data.color,
+        strokeWidth: template.data.width,
+        opacity: template.data.opacity,
+      },
+      type: template.data.type,
+      animated: template.data.animated,
+    };
 
-      // Aplicar a conexões
-      let appliedCount = 0;
-      
-      if (selectedEdge) {
-        const updates: any = {
-          label: customTemplate.data.label,
-          style: {
-            stroke: customTemplate.data.color,
-            strokeWidth: customTemplate.data.width,
-            strokeDasharray: customTemplate.data.style === 'dashed' ? '5,5' : 
-                            customTemplate.data.style === 'dotted' ? '2,2' : undefined,
-            opacity: customTemplate.data.opacity,
-          },
-          type: customTemplate.data.type,
-          animated: customTemplate.data.animated,
-          labelStyle: {
-            fill: customTemplate.data.labelColor,
-          },
-          markerEnd: customTemplate.data.markerEnd,
-          markerStart: customTemplate.data.markerStart,
-        };
-        
-        onUpdateEdge(selectedEdge.id, updates);
-        appliedCount = 1;
-      }
-      
-      if (selectedEdges.length > 0 && onUpdateMultipleEdges) {
-        selectedEdges.forEach(edge => {
-          const updates: any = {
-            label: customTemplate.data.label,
-            style: {
-              stroke: customTemplate.data.color,
-              strokeWidth: customTemplate.data.width,
-              strokeDasharray: customTemplate.data.style === 'dashed' ? '5,5' : 
-                              customTemplate.data.style === 'dotted' ? '2,2' : undefined,
-              opacity: customTemplate.data.opacity,
-            },
-            type: customTemplate.data.type,
-            animated: customTemplate.data.animated,
-            labelStyle: {
-              fill: customTemplate.data.labelColor,
-            },
-            markerEnd: customTemplate.data.markerEnd,
-            markerStart: customTemplate.data.markerStart,
-          };
-          
-          onUpdateEdge(edge.id, updates);
-        });
-        appliedCount = selectedEdges.length;
-      }
-
-      showFeedback(`Template aplicado a ${appliedCount} conexão${appliedCount > 1 ? 'ões' : ''}`);
+    // Adicionar strokeDasharray baseado no estilo
+    if (template.data.style === "dashed") {
+      edgeUpdates.style.strokeDasharray = "5,5";
+    } else if (template.data.style === "dotted") {
+      edgeUpdates.style.strokeDasharray = "2,2";
     }
-  };
 
-  // Função para limpar template
-  const clearCustomTemplate = () => {
-    setCustomTemplate(null);
-    setShowCompatibilityWarning(false);
-    showFeedback("Template limpo");
-  };
-
-  // Verificar se há elementos selecionados para mostrar botão Apply
-  const hasElementsSelected = () => {
-    return !!(selectedNode || selectedEdge || selectedNodes.length > 0 || selectedEdges.length > 0);
-  };
-
-  // Renderizar preview do template
-  const renderTemplatePreview = () => {
-    if (!customTemplate) return null;
-
-    if (customTemplate.type === 'node') {
-      const visual = customTemplate.preview.visual;
-      return (
-        <div
-          className="w-8 h-6 border-2 rounded flex items-center justify-center text-xs"
-          style={{
-            backgroundColor: visual.backgroundColor,
-            borderColor: visual.borderColor,
-            color: visual.textColor,
-            borderRadius: visual.shape === 'circle' ? '50%' : 
-                         visual.shape === 'ellipse' ? '50%' : '3px'
-          }}
-        >
-          {visual.icon || 'N'}
-        </div>
-      );
-    } else {
-      const visual = customTemplate.preview.visual;
-      return (
-        <div className="w-8 h-6 flex items-center justify-center">
-          <svg width="24" height="12">
-            <line
-              x1="2"
-              y1="6"
-              x2="22"
-              y2="6"
-              stroke={visual.color}
-              strokeWidth={Math.min(visual.width, 2)}
-              strokeDasharray={
-                visual.style === "dashed" ? "2,1" : 
-                visual.style === "dotted" ? "1,1" : "none"
-              }
-              markerEnd={visual.hasArrow ? "url(#miniArrow)" : "none"}
-            />
-            {visual.animated && (
-              <circle
-                cx="6"
-                cy="6"
-                r="1"
-                fill={visual.color}
-              >
-                <animateTransform
-                  attributeName="transform"
-                  type="translate"
-                  values="0,0; 12,0; 0,0"
-                  dur="1.5s"
-                  repeatCount="indefinite"
-                />
-              </circle>
-            )}
-            <defs>
-              <marker
-                id="miniArrow"
-                markerWidth="4"
-                markerHeight="4"
-                refX="3"
-                refY="2"
-                orient="auto"
-              >
-                <polygon
-                  points="0,0 0,4 4,2"
-                  fill={visual.color}
-                />
-              </marker>
-            </defs>
-          </svg>
-        </div>
-      );
+    // Adicionar label se existir
+    if (template.data.label) {
+      edgeUpdates.label = template.data.label;
+      edgeUpdates.labelStyle = { fill: template.data.labelColor };
     }
+
+    // Adicionar markers
+    if (template.data.markerEnd) {
+      edgeUpdates.markerEnd = {
+        ...template.data.markerEnd,
+        color: template.data.color
+      };
+    }
+
+    if (template.data.markerStart) {
+      edgeUpdates.markerStart = {
+        ...template.data.markerStart,
+        color: template.data.color
+      };
+    }
+
+    // Se há múltiplos edges selecionados
+    if (selectedEdges.length > 1 && onUpdateMultipleEdges) {
+      const edgeIds = selectedEdges.map(edge => edge.id);
+      onUpdateMultipleEdges(edgeIds, edgeUpdates);
+    }
+    // Se há um edge único selecionado
+    else if (selectedEdge) {
+      onUpdateEdge(selectedEdge.id, edgeUpdates);
+    }
+
+    // Mostrar feedback visual
+    setShowSuccess(true);
+    setTimeout(() => setShowSuccess(false), 1500);
   };
+
+  // Limpar template
+  const clearTemplate = () => {
+    setTemplate(null);
+  };
+
+  // Verificar se há template disponível
+  const hasNodeTemplate = template && template.type === 'node';
+  const hasEdgeTemplate = template && template.type === 'edge';
+
+  // Verificar se pode aplicar template de nó
+  const canApplyNodeTemplate = hasNodeTemplate && (selectedNode || selectedNodes.length > 0);
+  
+  // Verificar se pode aplicar template de edge
+  const canApplyEdgeTemplate = hasEdgeTemplate && (selectedEdge || selectedEdges.length > 0);
 
   return (
-    <div className="space-y-3">
-      {/* Feedback Message */}
-      {feedbackMessage && (
-        <div className="bg-blue-50 border border-blue-200 rounded-md p-2">
-          <div className="flex items-center">
-            <span className="text-blue-500 mr-2">ℹ️</span>
-            <p className="text-sm text-blue-800">{feedbackMessage}</p>
-          </div>
-        </div>
-      )}
-
-      {/* Compatibility Warning */}
-      {showCompatibilityWarning && (
-        <div className="bg-orange-50 border border-orange-200 rounded-md p-3">
-          <div className="flex items-start">
-            <span className="text-orange-500 mr-2 mt-0.5">⚠️</span>
-            <div className="flex-1">
-              <p className="text-sm text-orange-800 mb-2">
-                Template copiado é de <strong>{customTemplate?.type === 'node' ? 'nó' : 'conexão'}</strong>, 
-                mas sua seleção é incompatível.
-              </p>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setShowCompatibilityWarning(false)}
-                  className="px-2 py-1 text-xs bg-orange-200 text-orange-800 rounded hover:bg-orange-300"
-                >
-                  Entendi
-                </button>
-                <button
-                  onClick={() => {
-                    if (customTemplate?.type === 'node' && selectedEdge) {
-                      copyEdgeTemplate();
-                    } else if (customTemplate?.type === 'edge' && selectedNode) {
-                      copyNodeTemplate();
-                    }
-                  }}
-                  className="px-2 py-1 text-xs bg-blue-500 text-white rounded hover:bg-blue-600"
-                >
-                  Copiar {customTemplate?.type === 'node' ? 'Conexão' : 'Nó'} Selecionado
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Custom Template Section */}
-      <div className="border-t pt-3">
-        <h4 className="font-semibold text-sm text-gray-800 mb-3">Template Personalizado</h4>
-        
-        {/* Copy Template Button */}
-        <div className="space-y-2">
-          {(selectedNode || selectedEdge) && (
-            <button
-              onClick={selectedNode ? copyNodeTemplate : copyEdgeTemplate}
-              className="w-full py-2 px-3 bg-purple-500 text-white rounded-md text-sm font-medium hover:bg-purple-600 transition-colors flex items-center justify-center gap-2"
-            >
-              <span>📋</span>
-              Custom Template
-            </button>
-          )}
-
-          {/* Template Status */}
-          {customTemplate && (
-            <div className="bg-gray-50 border rounded-md p-3">
-              <div className="flex items-center gap-3">
-                {renderTemplatePreview()}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-gray-800">
-                      ✅ {customTemplate.preview.name}
-                    </span>
-                    <span className="px-1.5 py-0.5 bg-purple-100 text-purple-800 text-xs rounded">
-                      {customTemplate.type === 'node' ? 'Nó' : 'Conexão'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-500 truncate">
-                    {customTemplate.preview.description}
-                  </p>
-                </div>
-                <button
-                  onClick={clearCustomTemplate}
-                  className="p-1 text-gray-400 hover:text-red-600 transition-colors"
-                  title="Limpar template"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Apply Template Button */}
-          {customTemplate && hasElementsSelected() && (
-            <button
-              onClick={applyCustomTemplate}
-              className="w-full py-2 px-3 bg-green-500 text-white rounded-md text-sm font-medium hover:bg-green-600 transition-colors flex items-center justify-center gap-2"
-            >
-              <span>🎨</span>
-              Apply Custom Template
-              {(selectedNodes.length > 1 || selectedEdges.length > 1) && (
-                <span className="bg-green-400 text-green-900 px-1.5 py-0.5 rounded text-xs">
-                  {selectedNodes.length > 1 ? selectedNodes.length : selectedEdges.length}
-                </span>
-              )}
-            </button>
-          )}
-        </div>
-
-        {/* Instructions */}
-        <div className="mt-3 text-xs text-gray-500 space-y-1">
-          <p><strong>📋 Copiar:</strong> Selecione um elemento e clique "Custom Template"</p>
-          <p><strong>🎨 Aplicar:</strong> Selecione elemento(s) e clique "Apply Custom Template"</p>
-          <p><strong>🔄 Múltiplo:</strong> Template pode ser aplicado várias vezes</p>
-          <p><strong>⚠️ Compatibilidade:</strong> Nós só aplicam em nós, conexões só em conexões</p>
-        </div>
+    <div className="border rounded-lg p-3 bg-gray-50">
+      <div className="flex items-center justify-between mb-2">
+        <label className="text-sm font-medium text-gray-700">
+          🎨 Template Personalizado
+        </label>
+        {(hasNodeTemplate || hasEdgeTemplate) && (
+          <button
+            onClick={clearTemplate}
+            className="text-xs text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded"
+            title="Limpar template"
+          >
+            ✕
+          </button>
+        )}
       </div>
+
+      {/* Seção de Nós */}
+      {(selectedNode || selectedNodes.length > 0) && (
+        <div className="mb-3">
+          <div className="flex gap-2 mb-2">
+            <button
+              onClick={copyNodeTemplate}
+              disabled={!selectedNode}
+              className="flex-1 px-2 py-1 text-xs bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+              title={selectedNode ? "Copiar estilo deste nó" : "Selecione um nó para copiar"}
+            >
+              📋 Copiar Nó
+            </button>
+            
+            {canApplyNodeTemplate && (
+              <button
+                onClick={applyNodeTemplate}
+                className="flex-1 px-2 py-1 text-xs bg-green-500 text-white rounded hover:bg-green-600 transition-colors animate-pulse"
+                title={selectedNodes.length > 1 ? 
+                  `Aplicar template em ${selectedNodes.length} nós` : 
+                  "Aplicar template no nó selecionado"}
+              >
+                ✨ Apply {selectedNodes.length > 1 ? `(${selectedNodes.length})` : ''}
+              </button>
+            )}
+          </div>
+          
+          {hasNodeTemplate && (
+            <div className="text-xs text-gray-600 bg-white p-2 rounded border">
+              <div className="flex items-center justify-between">
+                <span>📄 Template de Nó Copiado</span>
+                <div 
+                  className="w-4 h-4 border rounded" 
+                  style={{ 
+                    backgroundColor: template.data.backgroundColor,
+                    borderColor: template.data.borderColor 
+                  }}
+                />
+              </div>
+              {canApplyNodeTemplate && (
+                <div className="mt-1 text-green-600 font-medium">
+                  ✓ Pronto para aplicar
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Seção de Edges */}
+      {(selectedEdge || selectedEdges.length > 0) && (
+        <div>
+          <div className="flex gap-2 mb-2">
+            <button
+              onClick={copyEdgeTemplate}
+              disabled={!selectedEdge}
+              className="flex-1 px-2 py-1 text-xs bg-purple-500 text-white rounded hover:bg-purple-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+              title={selectedEdge ? "Copiar estilo desta conexão" : "Selecione uma conexão para copiar"}
+            >
+              📋 Copiar Conexão
+            </button>
+            
+            {canApplyEdgeTemplate && (
+              <button
+                onClick={applyEdgeTemplate}
+                className="flex-1 px-2 py-1 text-xs bg-green-500 text-white rounded hover:bg-green-600 transition-colors animate-pulse"
+                title={selectedEdges.length > 1 ? 
+                  `Aplicar template em ${selectedEdges.length} conexões` : 
+                  "Aplicar template na conexão selecionada"}
+              >
+                ✨ Apply {selectedEdges.length > 1 ? `(${selectedEdges.length})` : ''}
+              </button>
+            )}
+          </div>
+          
+          {hasEdgeTemplate && (
+            <div className="text-xs text-gray-600 bg-white p-2 rounded border">
+              <div className="flex items-center justify-between">
+                <span>🔗 Template de Conexão Copiado</span>
+                <div 
+                  className="w-8 h-1 rounded" 
+                  style={{ 
+                    backgroundColor: template.data.color,
+                    opacity: template.data.opacity 
+                  }}
+                />
+              </div>
+              {canApplyEdgeTemplate && (
+                <div className="mt-1 text-green-600 font-medium">
+                  ✓ Pronto para aplicar
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Feedback de sucesso */}
+      {showSuccess && (
+        <div className="mt-2 p-2 bg-green-100 border border-green-300 rounded text-xs text-green-800 text-center animate-fade-in">
+          ✅ Template aplicado com sucesso!
+        </div>
+      )}
+
+      {/* Instruções quando não há elementos selecionados */}
+      {!selectedNode && !selectedEdge && selectedNodes.length === 0 && selectedEdges.length === 0 && (
+        <div className="text-xs text-gray-500 text-center py-2">
+          Selecione um elemento para usar templates
+        </div>
+      )}
     </div>
   );
 };
