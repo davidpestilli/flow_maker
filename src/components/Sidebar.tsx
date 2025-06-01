@@ -678,7 +678,7 @@ const Sidebar = ({
                       </div>
                     </div>
 
-                    {/* Custom Template System */}
+                    {/* Custom Template System para Nodes*/}
                     <CustomTemplateSystem
                       selectedNode={selectedNode}
                       selectedEdge={selectedEdge}
@@ -691,6 +691,41 @@ const Sidebar = ({
                       onApplyNodeTemplate={onApplyNodeTemplate}
                       onApplyEdgeTemplate={onApplyEdgeTemplate}
                       onClearTemplate={onClearTemplate}
+                      // NOVO: Passar os estados atuais da sidebar
+                      currentNodeData={{
+                        text: nodeText,
+                        fontSize,
+                        fontFamily,
+                        textAlign,
+                        isBold,
+                        isItalic,
+                        isStrikethrough,
+                        textColor,
+                        backgroundColor,
+                        borderColor,
+                        borderWidth,
+                        borderRadius,
+                        nodeWidth,
+                        nodeHeight,
+                        padding,
+                        hasShadow,
+                        shadowOpacity,
+                        nodeOpacity,
+                        selectedIcon,
+                      }}
+                      currentEdgeData={{
+                        label: edgeLabel,
+                        color: edgeColor,
+                        width: edgeWidth,
+                        style: edgeStyle,
+                        opacity: edgeOpacity,
+                        type: edgeType,
+                        animated: edgeAnimated,
+                        labelColor: edgeLabelColor,
+                        arrowType,
+                        arrowSize,
+                        hasStartArrow,
+                      }}
                     />
                     {/* Cor de Fundo */}
                     <ColorPalette 
@@ -1156,6 +1191,41 @@ const Sidebar = ({
                     onApplyNodeTemplate={onApplyNodeTemplate}
                     onApplyEdgeTemplate={onApplyEdgeTemplate}
                     onClearTemplate={onClearTemplate}
+                    // ADICIONAR: As mesmas props dos dados atuais
+                    currentNodeData={{
+                      text: nodeText,
+                      fontSize,
+                      fontFamily,
+                      textAlign,
+                      isBold,
+                      isItalic,
+                      isStrikethrough,
+                      textColor,
+                      backgroundColor,
+                      borderColor,
+                      borderWidth,
+                      borderRadius,
+                      nodeWidth,
+                      nodeHeight,
+                      padding,
+                      hasShadow,
+                      shadowOpacity,
+                      nodeOpacity,
+                      selectedIcon,
+                    }}
+                    currentEdgeData={{
+                      label: edgeLabel,
+                      color: edgeColor,
+                      width: edgeWidth,
+                      style: edgeStyle,
+                      opacity: edgeOpacity,
+                      type: edgeType,
+                      animated: edgeAnimated,
+                      labelColor: edgeLabelColor,
+                      arrowType,
+                      arrowSize,
+                      hasStartArrow,
+                    }}
                   />
                 </div>
 

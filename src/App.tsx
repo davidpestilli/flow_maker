@@ -59,85 +59,34 @@ const App = () => {
   };
 
   // NOVA: Função para copiar template de nó
-  const copyNodeTemplate = () => {
-    if (!selectedNode) return;
-
-    const nodeTemplate = {
-      type: 'node',
-      data: {
-        // Propriedades de estilo
-        backgroundColor: selectedNode.data.backgroundColor,
-        borderColor: selectedNode.data.borderColor,
-        borderWidth: selectedNode.data.borderWidth,
-        borderRadius: selectedNode.data.borderRadius,
-        
-        // Propriedades de texto
-        textColor: selectedNode.data.textColor,
-        fontSize: selectedNode.data.fontSize,
-        fontFamily: selectedNode.data.fontFamily,
-        textAlign: selectedNode.data.textAlign,
-        isBold: selectedNode.data.isBold,
-        isItalic: selectedNode.data.isItalic,
-        isStrikethrough: selectedNode.data.isStrikethrough,
-        
-        // Propriedades de layout
-        nodeWidth: selectedNode.data.nodeWidth,
-        nodeHeight: selectedNode.data.nodeHeight,
-        padding: selectedNode.data.padding,
-        
-        // Propriedades de efeitos
-        hasShadow: selectedNode.data.hasShadow,
-        shadowOpacity: selectedNode.data.shadowOpacity,
-        nodeOpacity: selectedNode.data.nodeOpacity,
-        
-        // Ícone
-        selectedIcon: selectedNode.data.selectedIcon,
-      },
-      sourceNodeId: selectedNode.id
-    };
-
-    setGlobalTemplate(nodeTemplate);
-    
-    // Mostrar feedback visual
-    setShowTemplateSuccess(true);
-    setTimeout(() => setShowTemplateSuccess(false), 2000);
+const copyNodeTemplate = (templateData: any) => {
+  const nodeTemplate = {
+    type: 'node',
+    data: templateData,
+    sourceNodeId: selectedNode?.id
   };
+
+  setGlobalTemplate(nodeTemplate);
+  
+  // Mostrar feedback visual
+  setShowTemplateSuccess(true);
+  setTimeout(() => setShowTemplateSuccess(false), 2000);
+};
 
   // NOVA: Função para copiar template de edge
-  const copyEdgeTemplate = () => {
-    if (!selectedEdge) return;
-
-    const edgeTemplate = {
-      type: 'edge',
-      data: {
-        // Propriedades de estilo
-        color: selectedEdge.style?.stroke || '#374151',
-        width: selectedEdge.style?.strokeWidth || 2,
-        style: selectedEdge.style?.strokeDasharray ? 
-          (selectedEdge.style.strokeDasharray === "2,2" ? "dotted" : "dashed") : "solid",
-        opacity: selectedEdge.style?.opacity || 1,
-        
-        // Propriedades de comportamento
-        type: selectedEdge.type || 'smoothstep',
-        animated: selectedEdge.animated || false,
-        
-        // Propriedades de texto
-        label: selectedEdge.label || '',
-        labelColor: selectedEdge.labelStyle?.fill || '#374151',
-        
-        // Propriedades de setas
-        markerEnd: selectedEdge.markerEnd,
-        markerStart: selectedEdge.markerStart,
-      },
-      sourceEdgeId: selectedEdge.id
-    };
-
-    setGlobalTemplate(edgeTemplate);
-    
-    // Mostrar feedback visual
-    setShowTemplateSuccess(true);
-    setTimeout(() => setShowTemplateSuccess(false), 2000);
+const copyEdgeTemplate = (templateData: any) => {
+  const edgeTemplate = {
+    type: 'edge',
+    data: templateData,
+    sourceEdgeId: selectedEdge?.id
   };
+
+  setGlobalTemplate(edgeTemplate);
+  
+  // Mostrar feedback visual
+  setShowTemplateSuccess(true);
+  setTimeout(() => setShowTemplateSuccess(false), 2000);
+};
 
   // NOVA: Função para aplicar template em nó
   const applyNodeTemplate = () => {
