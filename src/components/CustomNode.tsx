@@ -243,6 +243,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
   };
 
   // Renderiza os handles de conexão - APENAS UM HANDLE POR POSIÇÃO
+  // Cada handle funcionará tanto como source quanto como target
   const renderHandles = () => {
     const handleStyle = {
       background: '#3b82f6',
@@ -250,69 +251,52 @@ const CustomNode = ({ data, selected }: NodeProps) => {
       width: '12px',
       height: '12px',
       zIndex: 10,
+      // Remover transições que causam movimento no hover
+      transition: 'background-color 0.2s ease',
     };
+
+    const handleClassName = "hover:!bg-blue-600";
 
     return (
       <>
-        {/* Um handle por posição que pode ser source E target */}
+        {/* Handle superior - funciona como source E target */}
         <Handle
           type="source"
           position={Position.Top}
           id="top"
-          className="hover:!bg-blue-600 hover:!scale-110 transition-all duration-200"
+          className={handleClassName}
           style={handleStyle}
-        />
-        <Handle
-          type="target"
-          position={Position.Top}
-          id="top"
-          className="hover:!bg-blue-600 hover:!scale-110 transition-all duration-200"
-          style={handleStyle}
+          isConnectable={true}
         />
         
+        {/* Handle direito - funciona como source E target */}
         <Handle
           type="source"
           position={Position.Right}
           id="right"
-          className="hover:!bg-blue-600 hover:!scale-110 transition-all duration-200"
+          className={handleClassName}
           style={handleStyle}
-        />
-        <Handle
-          type="target"
-          position={Position.Right}
-          id="right"
-          className="hover:!bg-blue-600 hover:!scale-110 transition-all duration-200"
-          style={handleStyle}
+          isConnectable={true}
         />
 
+        {/* Handle inferior - funciona como source E target */}
         <Handle
           type="source"
           position={Position.Bottom}
           id="bottom"
-          className="hover:!bg-blue-600 hover:!scale-110 transition-all duration-200"
+          className={handleClassName}
           style={handleStyle}
-        />
-        <Handle
-          type="target"
-          position={Position.Bottom}
-          id="bottom"
-          className="hover:!bg-blue-600 hover:!scale-110 transition-all duration-200"
-          style={handleStyle}
+          isConnectable={true}
         />
 
+        {/* Handle esquerdo - funciona como source E target */}
         <Handle
           type="source"
           position={Position.Left}
           id="left"
-          className="hover:!bg-blue-600 hover:!scale-110 transition-all duration-200"
+          className={handleClassName}
           style={handleStyle}
-        />
-        <Handle
-          type="target"
-          position={Position.Left}
-          id="left"
-          className="hover:!bg-blue-600 hover:!scale-110 transition-all duration-200"
-          style={handleStyle}
+          isConnectable={true}
         />
       </>
     );

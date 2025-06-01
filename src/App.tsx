@@ -7,6 +7,8 @@ import Criacao from "./pages/Criacao";
 const App = () => {
   const [selectedNode, setSelectedNode] = useState<Node | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<Edge | null>(null);
+  const [selectedNodes, setSelectedNodes] = useState<Node[]>([]); // NOVO
+  const [selectedEdges, setSelectedEdges] = useState<Edge[]>([]); // NOVO
   const updateNodeFuncRef = useRef<((nodeId: string, updates: any) => void) | null>(null);
   const updateEdgeFuncRef = useRef<((edgeId: string, updates: any) => void) | null>(null);
 
@@ -38,6 +40,23 @@ const App = () => {
     if (updateEdgeFuncRef.current) {
       updateEdgeFuncRef.current(edgeId, updates);
     }
+  };
+
+  // NOVO: Funções para atualização múltipla
+  const handleUpdateMultipleNodes = (nodeIds: string[], updates: any) => {
+    nodeIds.forEach(nodeId => {
+      if (updateNodeFuncRef.current) {
+        updateNodeFuncRef.current(nodeId, updates);
+      }
+    });
+  };
+
+  const handleUpdateMultipleEdges = (edgeIds: string[], updates: any) => {
+    edgeIds.forEach(edgeId => {
+      if (updateEdgeFuncRef.current) {
+        updateEdgeFuncRef.current(edgeId, updates);
+      }
+    });
   };
 
   const setUpdateNodeFunc = (func: (nodeId: string, updates: any) => void) => {
@@ -81,8 +100,12 @@ const App = () => {
           <Sidebar 
             selectedNode={selectedNode}
             selectedEdge={selectedEdge}
+            selectedNodes={selectedNodes}  // NOVO
+            selectedEdges={selectedEdges}  // NOVO
             onUpdateNode={handleUpdateNode}
             onUpdateEdge={handleUpdateEdge}
+            onUpdateMultipleNodes={handleUpdateMultipleNodes}  // NOVO
+            onUpdateMultipleEdges={handleUpdateMultipleEdges}  // NOVO
           />
         </div>
         

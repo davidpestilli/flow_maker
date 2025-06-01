@@ -1,15 +1,29 @@
 import React, { useState, useEffect } from "react";
 import type { Node, Edge } from "reactflow";
 import { MarkerType } from "reactflow";
+import CustomTemplateSystem from './CustomTemplateSystem';
 
 interface SidebarProps {
   selectedNode: Node | null;
   selectedEdge: Edge | null;
+  selectedNodes?: Node[];
+  selectedEdges?: Edge[];
   onUpdateNode: (nodeId: string, updates: any) => void;
   onUpdateEdge: (edgeId: string, updates: any) => void;
+  onUpdateMultipleNodes?: (nodeIds: string[], updates: any) => void;
+  onUpdateMultipleEdges?: (edgeIds: string[], updates: any) => void;
 }
 
-const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: SidebarProps) => {
+const Sidebar = ({ 
+  selectedNode, 
+  selectedEdge, 
+  selectedNodes = [],
+  selectedEdges = [],
+  onUpdateNode, 
+  onUpdateEdge,
+  onUpdateMultipleNodes,
+  onUpdateMultipleEdges
+}: SidebarProps) => {
   // Estados para nós - Texto e Tipografia
   const [nodeText, setNodeText] = useState("");
   const [fontSize, setFontSize] = useState(14);
@@ -42,7 +56,7 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
   // Estados para abas
   const [activeTab, setActiveTab] = useState("style");
 
-  // Estados para edges (mantidos do código original)
+  // Estados para edges
   const [edgeLabel, setEdgeLabel] = useState("");
   const [edgeColor, setEdgeColor] = useState("#374151");
   const [edgeWidth, setEdgeWidth] = useState(2);
@@ -75,7 +89,8 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
     "#fef3c7", "#dbeafe", "#dcfce7", "#fce7f3", "#e0e7ff", "#f3e8ff", "#cffafe", "#ecfdf5"
   ];
 
-  // Atualiza os valores quando um novo nó é selecionado
+  // CORREÇÃO: Atualiza os valores quando um novo nó é selecionado
+  // Usar apenas selectedNode.id como dependência para evitar loop infinito
   useEffect(() => {
     if (selectedNode) {
       setNodeText(selectedNode.data.text || selectedNode.data.label || "");
@@ -98,9 +113,9 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
       setNodeOpacity(selectedNode.data.nodeOpacity || 1);
       setSelectedIcon(selectedNode.data.selectedIcon || "");
     }
-  }, [selectedNode]);
+  }, [selectedNode?.id]); // CORREÇÃO: Usar apenas selectedNode?.id
 
-  // Atualiza os valores quando um novo edge é selecionado (mantido do código original)
+  // CORREÇÃO: Atualiza os valores quando um novo edge é selecionado
   useEffect(() => {
     if (selectedEdge) {
       setEdgeLabel(selectedEdge.label ? String(selectedEdge.label) : "");
@@ -122,7 +137,7 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
       setArrowSize(typeof selectedEdge.markerEnd === 'object' && selectedEdge.markerEnd?.width ? selectedEdge.markerEnd.width : 20);
       setHasStartArrow(!!selectedEdge.markerStart);
     }
-  }, [selectedEdge]);
+  }, [selectedEdge?.id]); // CORREÇÃO: Usar apenas selectedEdge?.id
 
   const onDragStart = (event: React.DragEvent, nodeType: string) => {
     event.dataTransfer.setData("application/reactflow", nodeType);
@@ -143,7 +158,7 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
     }
   };
 
-  // Função para atualizar nó com todos os dados
+  // CORREÇÃO: Função para atualizar nó sem causar loop infinito
   const updateNodeData = (updates: any) => {
     if (selectedNode) {
       onUpdateNode(selectedNode.id, updates);
@@ -267,7 +282,7 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
     updateNodeData({ selectedIcon: icon });
   };
 
-  // Handlers para edges (mantidos do código original)
+  // Handlers para edges (mantidos)
   const handleEdgeLabelChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newLabel = e.target.value;
     setEdgeLabel(newLabel);
@@ -522,7 +537,7 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
         overflowX: 'hidden'
       }}>
         <div className="p-3">
-          {/* Seção de Formas - VERSÃO MELHORADA */}
+          {/* Seção de Formas */}
           <div className="mb-6">
             <p className="font-semibold mb-3 text-gray-800">Formas</p>
             
@@ -532,7 +547,6 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
                 onDragStart={(e) => onDragStart(e, "rectangle")}
                 draggable
               >
-                {/* Ícone SVG do Retângulo */}
                 <svg width="20" height="16" viewBox="0 0 20 16" className="text-blue-500">
                   <rect x="1" y="1" width="18" height="14" fill="none" stroke="currentColor" strokeWidth="2" rx="2"/>
                 </svg>
@@ -544,7 +558,6 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
                 onDragStart={(e) => onDragStart(e, "ellipse")}
                 draggable
               >
-                {/* Ícone SVG da Elipse */}
                 <svg width="20" height="16" viewBox="0 0 20 16" className="text-green-500">
                   <ellipse cx="10" cy="8" rx="9" ry="7" fill="none" stroke="currentColor" strokeWidth="2"/>
                 </svg>
@@ -556,7 +569,6 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
                 onDragStart={(e) => onDragStart(e, "circle")}
                 draggable
               >
-                {/* Ícone SVG do Círculo */}
                 <svg width="18" height="18" viewBox="0 0 18 18" className="text-purple-500">
                   <circle cx="9" cy="9" r="8" fill="none" stroke="currentColor" strokeWidth="2"/>
                 </svg>
@@ -568,7 +580,6 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
                 onDragStart={(e) => onDragStart(e, "triangle")}
                 draggable
               >
-                {/* Ícone SVG do Triângulo */}
                 <svg width="18" height="16" viewBox="0 0 18 16" className="text-orange-500">
                   <polygon points="9,1 17,15 1,15" fill="none" stroke="currentColor" strokeWidth="2"/>
                 </svg>
@@ -650,6 +661,18 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
                         ))}
                       </div>
                     </div>
+
+                    {/* Custom Template System */}
+                    <CustomTemplateSystem
+                      selectedNode={selectedNode}
+                      selectedEdge={selectedEdge}
+                      selectedNodes={selectedNodes}
+                      selectedEdges={selectedEdges}
+                      onUpdateNode={onUpdateNode}
+                      onUpdateEdge={onUpdateEdge}
+                      onUpdateMultipleNodes={onUpdateMultipleNodes}
+                      onUpdateMultipleEdges={onUpdateMultipleEdges}
+                    />
 
                     {/* Cor de Fundo */}
                     <ColorPalette 
@@ -1038,12 +1061,84 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
             {/* Edição de Edges */}
             {selectedEdge && !selectedNode && (
               <div className="space-y-4">
-                {/* Debug Info */}
-                <div className="text-xs text-gray-500 bg-green-50 p-2 rounded border-l-2 border-green-400">
-                  <strong>Conexão:</strong> {selectedEdge.id}
+                {/* Seção de Templates para Edges */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Templates de Conexão
+                  </label>
+                  
+                  {/* Templates pré-definidos para edges */}
+                  <div className="grid grid-cols-1 gap-2 mb-3">
+                    <button
+                      onClick={() => {
+                        const normalFlow = {
+                          color: "#374151",
+                          width: 2,
+                          style: "solid",
+                          opacity: 1,
+                          type: "smoothstep",
+                          animated: false,
+                          arrowType: "ArrowClosed",
+                          arrowSize: 20,
+                          hasStartArrow: false,
+                        };
+                        onUpdateEdge(selectedEdge.id, {
+                          style: { stroke: normalFlow.color, strokeWidth: normalFlow.width },
+                          type: normalFlow.type,
+                          animated: normalFlow.animated,
+                          markerEnd: { type: normalFlow.arrowType, width: normalFlow.arrowSize, height: normalFlow.arrowSize, color: normalFlow.color }
+                        });
+                      }}
+                      className="p-2 text-xs border rounded hover:bg-gray-50 transition-colors text-left"
+                    >
+                      🔗 Fluxo Normal
+                    </button>
+                    
+                    <button
+                      onClick={() => {
+                        const dataFlow = {
+                          color: "#3b82f6",
+                          width: 3,
+                          style: "dashed",
+                          opacity: 0.8,
+                          type: "smoothstep",
+                          animated: true,
+                          arrowType: "ArrowClosed",
+                          arrowSize: 18,
+                          hasStartArrow: false,
+                        };
+                        onUpdateEdge(selectedEdge.id, {
+                          style: { 
+                            stroke: dataFlow.color, 
+                            strokeWidth: dataFlow.width,
+                            strokeDasharray: "5,5",
+                            opacity: dataFlow.opacity
+                          },
+                          type: dataFlow.type,
+                          animated: dataFlow.animated,
+                          markerEnd: { type: dataFlow.arrowType, width: dataFlow.arrowSize, height: dataFlow.arrowSize, color: dataFlow.color }
+                        });
+                      }}
+                      className="p-2 text-xs border rounded hover:bg-gray-50 transition-colors text-left"
+                    >
+                      📊 Fluxo de Dados
+                    </button>
+                  </div>
+
+                  {/* Custom Template System para Edges */}
+                  <CustomTemplateSystem
+                    selectedNode={selectedNode}
+                    selectedEdge={selectedEdge}
+                    selectedNodes={selectedNodes}
+                    selectedEdges={selectedEdges}
+                    onUpdateNode={onUpdateNode}
+                    onUpdateEdge={onUpdateEdge}
+                    onUpdateMultipleNodes={onUpdateMultipleNodes}
+                    onUpdateMultipleEdges={onUpdateMultipleEdges}
+                  />
                 </div>
-                
-                {/* Label da Conexão */}
+
+                {/* Resto dos controles de edge (mantidos iguais) */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Texto da Conexão
@@ -1057,7 +1152,6 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
                   />
                 </div>
 
-                {/* Cor do Texto */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Cor do Texto
@@ -1078,7 +1172,6 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
                   </div>
                 </div>
 
-                {/* Cor da Linha */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Cor da Linha
@@ -1098,7 +1191,6 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
                     />
                   </div>
                   
-                  {/* Cores Predefinidas para Edges */}
                   <div className="grid grid-cols-6 gap-1">
                     {presetColors.slice(0, 12).map((color) => (
                       <button
@@ -1128,156 +1220,6 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
                   </div>
                 </div>
 
-                {/* Espessura da Linha */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Espessura: {edgeWidth}px
-                  </label>
-                  <input
-                    type="range"
-                    min="1"
-                    max="8"
-                    value={edgeWidth}
-                    onChange={handleEdgeWidthChange}
-                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                  />
-                  <div className="flex justify-between text-xs text-gray-500 mt-1">
-                    <span>1px</span>
-                    <span>8px</span>
-                  </div>
-                </div>
-
-                {/* Estilo da Linha */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Estilo da Linha
-                  </label>
-                  <select
-                    value={edgeStyle}
-                    onChange={handleEdgeStyleChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  >
-                    <option value="solid">Sólida</option>
-                    <option value="dashed">Tracejada</option>
-                    <option value="dotted">Pontilhada</option>
-                  </select>
-                </div>
-
-                {/* Opacidade da Linha */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Opacidade: {Math.round(edgeOpacity * 100)}%
-                  </label>
-                  <input
-                    type="range"
-                    min="0.1"
-                    max="1"
-                    step="0.1"
-                    value={edgeOpacity}
-                    onChange={handleEdgeOpacityChange}
-                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                  />
-                  <div className="flex justify-between text-xs text-gray-500 mt-1">
-                    <span>10%</span>
-                    <span>100%</span>
-                  </div>
-                </div>
-
-                {/* Tipo de Conexão */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Tipo de Conexão
-                  </label>
-                  <select
-                    value={edgeType}
-                    onChange={handleEdgeTypeChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  >
-                    <option value="smoothstep">Suave (SmoothStep)</option>
-                    <option value="straight">Reta</option>
-                    <option value="step">Degraus</option>
-                    <option value="default">Bezier</option>
-                    <option value="simplebezier">Bezier Simples</option>
-                  </select>
-                </div>
-
-                {/* Animação */}
-                <div>
-                  <label className="flex items-center space-x-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={edgeAnimated}
-                      onChange={handleEdgeAnimatedChange}
-                      className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
-                    />
-                    <span className="text-sm font-medium text-gray-700">
-                      Animação da linha
-                    </span>
-                  </label>
-                  <p className="text-xs text-gray-500 mt-1">
-                    Adiciona movimento visual à conexão
-                  </p>
-                </div>
-
-                {/* Tipo de Seta */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Tipo de Seta
-                  </label>
-                  <select
-                    value={arrowType}
-                    onChange={handleArrowTypeChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  >
-                    <option value={MarkerType.ArrowClosed}>Seta Fechada</option>
-                    <option value="none">Sem Seta</option>
-                  </select>
-                  <p className="text-xs text-gray-500 mt-1">
-                    ReactFlow suporta principalmente setas fechadas
-                  </p>
-                </div>
-
-                {/* Tamanho da Seta */}
-                {arrowType !== "none" && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Tamanho da Seta: {arrowSize}px
-                    </label>
-                    <input
-                      type="range"
-                      min="10"
-                      max="40"
-                      value={arrowSize}
-                      onChange={handleArrowSizeChange}
-                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                    />
-                    <div className="flex justify-between text-xs text-gray-500 mt-1">
-                      <span>10px</span>
-                      <span>40px</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Seta no Início */}
-                {arrowType !== "none" && (
-                  <div>
-                    <label className="flex items-center space-x-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={hasStartArrow}
-                        onChange={handleStartArrowChange}
-                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
-                      />
-                      <span className="text-sm font-medium text-gray-700">
-                        Seta dupla (início e fim)
-                      </span>
-                    </label>
-                    <p className="text-xs text-gray-500 mt-1">
-                      Adiciona seta no início da conexão
-                    </p>
-                  </div>
-                )}
-
                 {/* Preview da Linha */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -1286,7 +1228,6 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
                   <div className="bg-white p-4 border rounded-md">
                     <svg width="100%" height="60">
                       <defs>
-                        {/* Definir marcadores para preview */}
                         {arrowType === MarkerType.ArrowClosed && (
                           <marker
                             id="arrowEnd"
@@ -1392,6 +1333,126 @@ const Sidebar = ({ selectedNode, selectedEdge, onUpdateNode, onUpdateEdge }: Sid
                     <strong>Tipo:</strong> {selectedEdge.type || "smoothstep"}
                   </p>
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Espessura: {edgeWidth}px
+                  </label>
+                  <input
+                    type="range"
+                    min="1"
+                    max="8"
+                    value={edgeWidth}
+                    onChange={handleEdgeWidthChange}
+                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Estilo da Linha
+                  </label>
+                  <select
+                    value={edgeStyle}
+                    onChange={handleEdgeStyleChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+                  >
+                    <option value="solid">Sólida</option>
+                    <option value="dashed">Tracejada</option>
+                    <option value="dotted">Pontilhada</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Opacidade: {Math.round(edgeOpacity * 100)}%
+                  </label>
+                  <input
+                    type="range"
+                    min="0.1"
+                    max="1"
+                    step="0.1"
+                    value={edgeOpacity}
+                    onChange={handleEdgeOpacityChange}
+                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Tipo de Conexão
+                  </label>
+                  <select
+                    value={edgeType}
+                    onChange={handleEdgeTypeChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+                  >
+                    <option value="smoothstep">Suave (SmoothStep)</option>
+                    <option value="straight">Reta</option>
+                    <option value="step">Degraus</option>
+                    <option value="default">Bezier</option>
+                    <option value="simplebezier">Bezier Simples</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="flex items-center space-x-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={edgeAnimated}
+                      onChange={handleEdgeAnimatedChange}
+                      className="w-4 h-4 text-blue-600"
+                    />
+                    <span className="text-sm font-medium text-gray-700">
+                      Animação da linha
+                    </span>
+                  </label>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Tipo de Seta
+                  </label>
+                  <select
+                    value={arrowType}
+                    onChange={handleArrowTypeChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+                  >
+                    <option value={MarkerType.ArrowClosed}>Seta Fechada</option>
+                    <option value="none">Sem Seta</option>
+                  </select>
+                </div>
+
+                {arrowType !== "none" && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Tamanho da Seta: {arrowSize}px
+                    </label>
+                    <input
+                      type="range"
+                      min="10"
+                      max="40"
+                      value={arrowSize}
+                      onChange={handleArrowSizeChange}
+                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                    />
+                  </div>
+                )}
+
+                {arrowType !== "none" && (
+                  <div>
+                    <label className="flex items-center space-x-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={hasStartArrow}
+                        onChange={handleStartArrowChange}
+                        className="w-4 h-4 text-blue-600"
+                      />
+                      <span className="text-sm font-medium text-gray-700">
+                        Seta dupla (início e fim)
+                      </span>
+                    </label>
+                  </div>
+                )}
               </div>
             )}
 

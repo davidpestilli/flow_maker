@@ -31,6 +31,8 @@ interface CriacaoCanvasProps {
   onEdgeSelect: (edge: Edge | null) => void;
   setUpdateNodeFunc: (func: (nodeId: string, updates: any) => void) => void;
   setUpdateEdgeFunc: (func: (edgeId: string, updates: any) => void) => void;
+  onMultipleNodesSelect?: (nodes: Node[]) => void;
+  onMultipleEdgesSelect?: (edges: Edge[]) => void;
 }
 
 const CriacaoCanvas = ({ 
@@ -39,52 +41,30 @@ const CriacaoCanvas = ({
   onNodeSelect, 
   onEdgeSelect, 
   setUpdateNodeFunc, 
-  setUpdateEdgeFunc 
+  setUpdateEdgeFunc,
+  onMultipleNodesSelect,
+  onMultipleEdgesSelect
 }: CriacaoCanvasProps) => {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const { project } = useReactFlow();
 
-  // Atualiza o selectedNode quando os nodes mudam
-  useEffect(() => {
-    if (selectedNode) {
-      const updatedNode = nodes.find(n => n.id === selectedNode.id);
-      if (updatedNode && JSON.stringify(updatedNode.data) !== JSON.stringify(selectedNode.data)) {
-        console.log('Syncing selected node with updated data'); // Debug
-        onNodeSelect(updatedNode);
-      }
-    }
-  }, [nodes, selectedNode, onNodeSelect]);
-
-  // Atualiza o selectedEdge quando os edges mudam
-  useEffect(() => {
-    if (selectedEdge) {
-      const updatedEdge = edges.find(e => e.id === selectedEdge.id);
-      if (updatedEdge && JSON.stringify(updatedEdge) !== JSON.stringify(selectedEdge)) {
-        console.log('Syncing selected edge with updated data'); // Debug
-        onEdgeSelect(updatedEdge);
-      }
-    }
-  }, [edges, selectedEdge, onEdgeSelect]);
-
   const onConnect = useCallback(
     (params: Edge | Connection) => {
-      console.log('Connection params:', params); // Debug
+      console.log('Connection params:', params);
 
-      // Verificar se os parâmetros são válidos
       if (!params.source || !params.target) {
         console.error('Invalid connection params:', params);
         return;
       }
 
-      // INVERTER source e target para que a direção visual seja intuitiva
-      // Quando você arrasta de A para B, quer que a seta aponte de A para B
+      // Criar conexão normal (sem inversão)
       const newEdge: Edge = {
         id: `edge-${+new Date()}`,
-        source: params.target,  // Inverter
-        target: params.source,  // Inverter  
-        sourceHandle: params.targetHandle || null,  // Inverter handles também
-        targetHandle: params.sourceHandle || null,  // Inverter handles também
+        source: params.source,
+        target: params.target,
+        sourceHandle: params.sourceHandle || null,
+        targetHandle: params.targetHandle || null,
         type: 'smoothstep',
         animated: true,
         style: { 
@@ -99,7 +79,6 @@ const CriacaoCanvas = ({
           height: 20,
           color: '#374151',
         },
-        // Armazena as propriedades originais como dados do edge
         data: {
           originalStroke: '#374151',
           originalStrokeWidth: 2,
@@ -116,8 +95,7 @@ const CriacaoCanvas = ({
         }
       };
 
-      console.log('Creating edge (with direction correction):', newEdge); // Debug
-
+      console.log('Creating edge:', newEdge);
       setEdges((eds) => addEdge(newEdge, eds));
     },
     [setEdges]
@@ -135,15 +113,11 @@ const CriacaoCanvas = ({
         y: event.clientY - bounds.top,
       });
 
-      // Dados iniciais completos para compatibilidade com o novo editor
       const newNodeData = { 
-        // Propriedades básicas (originais)
         label: type,
-        text: type, // Texto inicial igual ao tipo
+        text: type,
         backgroundColor: "#ffffff",
         borderColor: "#9ca3af",
-        
-        // Propriedades de texto com valores padrão
         textColor: "#000000",
         fontSize: 14,
         fontFamily: "Inter",
@@ -151,32 +125,25 @@ const CriacaoCanvas = ({
         isBold: false,
         isItalic: false,
         isStrikethrough: false,
-        
-        // Propriedades de layout com valores padrão
         nodeWidth: "auto",
         nodeHeight: "auto",
         padding: 16,
         borderWidth: 2,
         borderRadius: 8,
-        
-        // Propriedades de efeitos com valores padrão
         hasShadow: true,
         shadowOpacity: 0.1,
         nodeOpacity: 1,
-        
-        // Propriedades de ícones
         selectedIcon: "",
       };
 
       const newNode: Node = {
         id: `node-${+new Date()}`,
-        type: "custom", // IMPORTANTE: usar o tipo custom
+        type: "custom",
         position,
         data: newNodeData,
       };
 
-      console.log('Creating new node with data:', newNodeData); // DEBUG
-
+      console.log('Creating new node with data:', newNodeData);
       setNodes((nds) => nds.concat(newNode));
     },
     [project, setNodes]
@@ -189,13 +156,13 @@ const CriacaoCanvas = ({
 
   // Função que realmente atualiza os nodes no canvas
   const handleUpdateNode = useCallback((nodeId: string, updates: any) => {
-    console.log('CriacaoCanvas: Updating node', nodeId, 'with:', updates); // Debug
+    console.log('CriacaoCanvas: Updating node', nodeId, 'with:', updates);
     
     setNodes((nds) =>
       nds.map((node) => {
         if (node.id === nodeId) {
           const updatedNode = { ...node, data: { ...node.data, ...updates } };
-          console.log('CriacaoCanvas: Node updated - Full data:', updatedNode.data); // DEBUG
+          console.log('CriacaoCanvas: Node updated - Full data:', updatedNode.data);
           return updatedNode;
         }
         return node;
@@ -205,7 +172,7 @@ const CriacaoCanvas = ({
 
   // Função que realmente atualiza os edges no canvas
   const handleUpdateEdge = useCallback((edgeId: string, updates: any) => {
-    console.log('CriacaoCanvas: Updating edge', edgeId, 'with:', updates); // Debug
+    console.log('CriacaoCanvas: Updating edge', edgeId, 'with:', updates);
     
     setEdges((eds) =>
       eds.map((edge) => {
@@ -214,7 +181,6 @@ const CriacaoCanvas = ({
             ...edge, 
             ...updates,
             style: edge.style ? { ...edge.style, ...updates.style } : updates.style,
-            // Lidar corretamente com markerEnd e markerStart nulos
             markerEnd: updates.markerEnd === null ? undefined : 
               (updates.markerEnd ? 
                 (edge.markerEnd && typeof edge.markerEnd === 'object' && typeof updates.markerEnd === 'object' ? 
@@ -227,7 +193,6 @@ const CriacaoCanvas = ({
                   { ...edge.markerStart, ...updates.markerStart } : 
                   updates.markerStart) 
                 : edge.markerStart),
-            // Armazena as propriedades originais como dados do edge
             data: {
               ...edge.data,
               originalStroke: updates.style?.stroke || edge.data?.originalStroke || edge.style?.stroke,
@@ -248,7 +213,7 @@ const CriacaoCanvas = ({
                 edge.data?.originalLabelStyle,
             }
           };
-          console.log('CriacaoCanvas: Edge updated:', updatedEdge); // Debug
+          console.log('CriacaoCanvas: Edge updated:', updatedEdge);
           return updatedEdge;
         }
         return edge;
@@ -265,10 +230,10 @@ const CriacaoCanvas = ({
   // Detecta seleção através do clique no nó
   const handleNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
     event.stopPropagation();
-    console.log('Node clicked:', node); // Debug
-    console.log('Node data on click:', node.data); // DEBUG EXTRA
+    console.log('Node clicked:', node);
+    console.log('Node data on click:', node.data);
     onNodeSelect(node);
-    onEdgeSelect(null); // Desseleciona edge
+    onEdgeSelect(null);
     
     // Desseleciona todos os edges mas volta para suas propriedades originais
     setEdges((eds) =>
@@ -279,7 +244,6 @@ const CriacaoCanvas = ({
         animated: edge.data?.originalAnimated !== undefined ? edge.data.originalAnimated : edge.animated,
         style: {
           ...edge.style,
-          // Volta para as propriedades originais armazenadas no data
           stroke: edge.data?.originalStroke || edge.style?.stroke || '#374151',
           strokeWidth: edge.data?.originalStrokeWidth || edge.style?.strokeWidth || 2,
           opacity: edge.data?.originalOpacity || edge.style?.opacity || 1,
@@ -301,23 +265,17 @@ const CriacaoCanvas = ({
     );
   }, [onNodeSelect, onEdgeSelect, setEdges]);
 
-  // Captura mudanças nos nós incluindo seleção
+  // CORREÇÃO: Simplificar captura de mudanças nos nós
   const handleNodesChange = useCallback((changes: NodeChange[]) => {
     onNodesChange(changes);
     
-    // Verifica se houve mudança de seleção
+    // Apenas processa seleções simples, sem sincronização complexa
     const selectionChange = changes.find(change => change.type === 'select');
-    if (selectionChange) {
-      if (selectionChange.selected) {
-        // Busca o nó nos nodes atuais
-        const selectedNode = nodes.find(n => n.id === selectionChange.id);
-        if (selectedNode) {
-          console.log('Node selected:', selectedNode); // Debug
-          onNodeSelect(selectedNode);
-        }
-      } else {
-        console.log('Node deselected'); // Debug
-        onNodeSelect(null);
+    if (selectionChange && selectionChange.selected) {
+      const selectedNode = nodes.find(n => n.id === selectionChange.id);
+      if (selectedNode) {
+        console.log('Node selected via nodes change:', selectedNode);
+        onNodeSelect(selectedNode);
       }
     }
   }, [onNodesChange, nodes, onNodeSelect]);
@@ -325,23 +283,19 @@ const CriacaoCanvas = ({
   // Handler para cliques em edges
   const handleEdgeClick = useCallback((event: React.MouseEvent, edge: Edge) => {
     event.stopPropagation();
-    console.log('Edge clicked:', edge); // Debug
+    console.log('Edge clicked:', edge);
     
-    // Seleciona o edge clicado
     onEdgeSelect(edge);
-    onNodeSelect(null); // Desseleciona nó
+    onNodeSelect(null);
     
-    // Atualiza o estado dos edges para marcar como selecionado
     setEdges((eds) =>
       eds.map((e) => ({
         ...e,
         selected: e.id === edge.id,
-        // Mantém as propriedades originais para edges não selecionados
         type: e.id === edge.id ? e.type : (e.data?.originalType || e.type || 'smoothstep'),
         animated: e.id === edge.id ? e.animated : (e.data?.originalAnimated !== undefined ? e.data.originalAnimated : e.animated),
         style: {
           ...e.style,
-          // Para o edge selecionado, usa azul. Para os outros, volta para propriedades originais
           stroke: e.id === edge.id ? '#3b82f6' : (e.data?.originalStroke || e.style?.stroke || '#374151'),
           strokeWidth: e.id === edge.id ? 4 : (e.data?.originalStrokeWidth || e.style?.strokeWidth || 2),
           opacity: e.id === edge.id ? e.style?.opacity : (e.data?.originalOpacity || e.style?.opacity || 1),
@@ -370,7 +324,6 @@ const CriacaoCanvas = ({
     onNodeSelect(null);
     onEdgeSelect(null);
     
-    // Desseleciona todos os edges e volta para suas propriedades originais
     setEdges((eds) =>
       eds.map((edge) => ({
         ...edge,
@@ -379,7 +332,6 @@ const CriacaoCanvas = ({
         animated: edge.data?.originalAnimated !== undefined ? edge.data.originalAnimated : edge.animated,
         style: {
           ...edge.style,
-          // Volta para as propriedades originais armazenadas no data
           stroke: edge.data?.originalStroke || edge.style?.stroke || '#374151',
           strokeWidth: edge.data?.originalStrokeWidth || edge.style?.strokeWidth || 2,
           opacity: edge.data?.originalOpacity || edge.style?.opacity || 1,
@@ -397,6 +349,42 @@ const CriacaoCanvas = ({
     );
   }, [onNodeSelect, onEdgeSelect, setEdges]);
 
+  // Handler para mudanças de seleção múltipla
+  const handleSelectionChange = useCallback((selectedElements: any) => {
+    const selectedNodes = selectedElements.nodes || [];
+    const selectedEdges = selectedElements.edges || [];
+    
+    console.log('Selection changed:', { nodes: selectedNodes, edges: selectedEdges });
+    
+    if (typeof onMultipleNodesSelect === 'function') {
+      onMultipleNodesSelect(selectedNodes);
+    }
+    if (typeof onMultipleEdgesSelect === 'function') {
+      onMultipleEdgesSelect(selectedEdges);
+    }
+    
+    if (selectedNodes.length === 1 && selectedEdges.length === 0) {
+      onNodeSelect(selectedNodes[0]);
+      onEdgeSelect(null);
+    } else if (selectedEdges.length === 1 && selectedNodes.length === 0) {
+      onEdgeSelect(selectedEdges[0]);
+      onNodeSelect(null);
+    } else if (selectedNodes.length === 0 && selectedEdges.length === 0) {
+      onNodeSelect(null);
+      onEdgeSelect(null);
+    } else {
+      onNodeSelect(null);
+      onEdgeSelect(null);
+    }
+  }, [onNodeSelect, onEdgeSelect, onMultipleNodesSelect, onMultipleEdgesSelect]);
+
+  // Função personalizada para validar conexões
+  const isValidConnection = useCallback((connection: Connection) => {
+    // Permite conectar qualquer handle a qualquer handle
+    // Mesmo que ambos sejam do tipo "source"
+    return true;
+  }, []);
+
   return (
     <ReactFlow
       nodes={nodes}
@@ -409,6 +397,7 @@ const CriacaoCanvas = ({
       onPaneClick={handlePaneClick}
       onNodeClick={handleNodeClick}
       onEdgeClick={handleEdgeClick}
+      onSelectionChange={handleSelectionChange}
       nodeTypes={nodeTypes}
       connectionMode={ConnectionMode.Loose}
       connectOnClick={false}
@@ -426,23 +415,21 @@ const CriacaoCanvas = ({
       selectNodesOnDrag={false}
       multiSelectionKeyCode="Shift"
       deleteKeyCode="Delete"
+      isValidConnection={isValidConnection}
       fitView
       style={{ width: '100%', height: '100%' }}
     >
-      {/* MiniMap com suporte às novas propriedades de cor */}
       <MiniMap 
         nodeColor={(node) => {
-          // Usa a cor de fundo do nó se disponível (nova funcionalidade)
           if (node.data.backgroundColor) {
             return node.data.backgroundColor;
           }
-          // Cores padrão por tipo (mantidas para compatibilidade)
           switch (node.data.label) {
-            case 'rectangle': return '#3b82f6'; // azul
-            case 'ellipse': return '#10b981';   // verde
-            case 'circle': return '#6366f1';    // roxo
-            case 'triangle': return '#f59e0b';  // laranja
-            default: return '#6b7280';          // cinza
+            case 'rectangle': return '#3b82f6';
+            case 'ellipse': return '#10b981';
+            case 'circle': return '#6366f1';
+            case 'triangle': return '#f59e0b';
+            default: return '#6b7280';
           }
         }}
         nodeStrokeWidth={3}
@@ -458,7 +445,6 @@ const CriacaoCanvas = ({
         color="#e5e7eb"
       />
       
-      {/* Instruções melhoradas para o usuário */}
       <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-md border max-w-xs">
         <h3 className="font-semibold text-sm mb-2 text-gray-800">🎨 Como usar:</h3>
         <ul className="text-xs text-gray-600 space-y-1">
@@ -488,7 +474,9 @@ const Criacao = ({
   onNodeSelect, 
   onEdgeSelect, 
   setUpdateNodeFunc, 
-  setUpdateEdgeFunc 
+  setUpdateEdgeFunc,
+  onMultipleNodesSelect,
+  onMultipleEdgesSelect
 }: CriacaoCanvasProps) => {
   return (
     <div style={{ width: '100%', height: '100%' }}>
@@ -500,11 +488,12 @@ const Criacao = ({
           onEdgeSelect={onEdgeSelect}
           setUpdateNodeFunc={setUpdateNodeFunc}
           setUpdateEdgeFunc={setUpdateEdgeFunc}
+          onMultipleNodesSelect={onMultipleNodesSelect}
+          onMultipleEdgesSelect={onMultipleEdgesSelect}
         />
       </ReactFlowProvider>
     </div>
   );
 };
-
 
 export default Criacao;
