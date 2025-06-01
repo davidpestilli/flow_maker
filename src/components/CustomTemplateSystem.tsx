@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import type { Node, Edge } from 'reactflow';
 
 interface CustomTemplateSystemProps {
@@ -6,10 +6,14 @@ interface CustomTemplateSystemProps {
   selectedEdge: Edge | null;
   selectedNodes?: Node[];
   selectedEdges?: Edge[];
-  onUpdateNode: (nodeId: string, updates: any) => void;
-  onUpdateEdge: (edgeId: string, updates: any) => void;
-  onUpdateMultipleNodes?: (nodeIds: string[], updates: any) => void;
-  onUpdateMultipleEdges?: (edgeIds: string[], updates: any) => void;
+  // NOVO: Props do estado global
+  globalTemplate: any;
+  showTemplateSuccess: boolean;
+  onCopyNodeTemplate: () => void;
+  onCopyEdgeTemplate: () => void;
+  onApplyNodeTemplate: () => void;
+  onApplyEdgeTemplate: () => void;
+  onClearTemplate: () => void;
 }
 
 const CustomTemplateSystem = ({
@@ -17,179 +21,18 @@ const CustomTemplateSystem = ({
   selectedEdge,
   selectedNodes = [],
   selectedEdges = [],
-  onUpdateNode,
-  onUpdateEdge,
-  onUpdateMultipleNodes,
-  onUpdateMultipleEdges
+  globalTemplate,
+  showTemplateSuccess,
+  onCopyNodeTemplate,
+  onCopyEdgeTemplate,
+  onApplyNodeTemplate,
+  onApplyEdgeTemplate,
+  onClearTemplate
 }: CustomTemplateSystemProps) => {
-  const [template, setTemplate] = useState<any>(null);
-  const [showSuccess, setShowSuccess] = useState(false);
-
-  // Função para copiar template de nó
-  const copyNodeTemplate = () => {
-    if (!selectedNode) return;
-
-    const nodeTemplate = {
-      type: 'node',
-      data: {
-        // Propriedades de estilo
-        backgroundColor: selectedNode.data.backgroundColor,
-        borderColor: selectedNode.data.borderColor,
-        borderWidth: selectedNode.data.borderWidth,
-        borderRadius: selectedNode.data.borderRadius,
-        
-        // Propriedades de texto
-        textColor: selectedNode.data.textColor,
-        fontSize: selectedNode.data.fontSize,
-        fontFamily: selectedNode.data.fontFamily,
-        textAlign: selectedNode.data.textAlign,
-        isBold: selectedNode.data.isBold,
-        isItalic: selectedNode.data.isItalic,
-        isStrikethrough: selectedNode.data.isStrikethrough,
-        
-        // Propriedades de layout
-        nodeWidth: selectedNode.data.nodeWidth,
-        nodeHeight: selectedNode.data.nodeHeight,
-        padding: selectedNode.data.padding,
-        
-        // Propriedades de efeitos
-        hasShadow: selectedNode.data.hasShadow,
-        shadowOpacity: selectedNode.data.shadowOpacity,
-        nodeOpacity: selectedNode.data.nodeOpacity,
-        
-        // Ícone
-        selectedIcon: selectedNode.data.selectedIcon,
-      },
-      sourceNodeId: selectedNode.id
-    };
-
-    setTemplate(nodeTemplate);
-    
-    // Mostrar feedback visual
-    setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 2000);
-  };
-
-  // Função para copiar template de edge
-  const copyEdgeTemplate = () => {
-    if (!selectedEdge) return;
-
-    const edgeTemplate = {
-      type: 'edge',
-      data: {
-        // Propriedades de estilo
-        color: selectedEdge.style?.stroke || '#374151',
-        width: selectedEdge.style?.strokeWidth || 2,
-        style: selectedEdge.style?.strokeDasharray ? 
-          (selectedEdge.style.strokeDasharray === "2,2" ? "dotted" : "dashed") : "solid",
-        opacity: selectedEdge.style?.opacity || 1,
-        
-        // Propriedades de comportamento
-        type: selectedEdge.type || 'smoothstep',
-        animated: selectedEdge.animated || false,
-        
-        // Propriedades de texto
-        label: selectedEdge.label || '',
-        labelColor: selectedEdge.labelStyle?.fill || '#374151',
-        
-        // Propriedades de setas
-        markerEnd: selectedEdge.markerEnd,
-        markerStart: selectedEdge.markerStart,
-      },
-      sourceEdgeId: selectedEdge.id
-    };
-
-    setTemplate(edgeTemplate);
-    
-    // Mostrar feedback visual
-    setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 2000);
-  };
-
-  // Função para aplicar template em nó
-  const applyNodeTemplate = () => {
-    if (!template || template.type !== 'node') return;
-
-    // Se há múltiplos nós selecionados
-    if (selectedNodes.length > 1 && onUpdateMultipleNodes) {
-      const nodeIds = selectedNodes.map(node => node.id);
-      onUpdateMultipleNodes(nodeIds, template.data);
-    }
-    // Se há um nó único selecionado
-    else if (selectedNode) {
-      onUpdateNode(selectedNode.id, template.data);
-    }
-
-    // Mostrar feedback visual
-    setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 1500);
-  };
-
-  // Função para aplicar template em edge
-  const applyEdgeTemplate = () => {
-    if (!template || template.type !== 'edge') return;
-
-    const edgeUpdates: any = {
-      style: {
-        stroke: template.data.color,
-        strokeWidth: template.data.width,
-        opacity: template.data.opacity,
-      },
-      type: template.data.type,
-      animated: template.data.animated,
-    };
-
-    // Adicionar strokeDasharray baseado no estilo
-    if (template.data.style === "dashed") {
-      edgeUpdates.style.strokeDasharray = "5,5";
-    } else if (template.data.style === "dotted") {
-      edgeUpdates.style.strokeDasharray = "2,2";
-    }
-
-    // Adicionar label se existir
-    if (template.data.label) {
-      edgeUpdates.label = template.data.label;
-      edgeUpdates.labelStyle = { fill: template.data.labelColor };
-    }
-
-    // Adicionar markers
-    if (template.data.markerEnd) {
-      edgeUpdates.markerEnd = {
-        ...template.data.markerEnd,
-        color: template.data.color
-      };
-    }
-
-    if (template.data.markerStart) {
-      edgeUpdates.markerStart = {
-        ...template.data.markerStart,
-        color: template.data.color
-      };
-    }
-
-    // Se há múltiplos edges selecionados
-    if (selectedEdges.length > 1 && onUpdateMultipleEdges) {
-      const edgeIds = selectedEdges.map(edge => edge.id);
-      onUpdateMultipleEdges(edgeIds, edgeUpdates);
-    }
-    // Se há um edge único selecionado
-    else if (selectedEdge) {
-      onUpdateEdge(selectedEdge.id, edgeUpdates);
-    }
-
-    // Mostrar feedback visual
-    setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 1500);
-  };
-
-  // Limpar template
-  const clearTemplate = () => {
-    setTemplate(null);
-  };
 
   // Verificar se há template disponível
-  const hasNodeTemplate = template && template.type === 'node';
-  const hasEdgeTemplate = template && template.type === 'edge';
+  const hasNodeTemplate = globalTemplate && globalTemplate.type === 'node';
+  const hasEdgeTemplate = globalTemplate && globalTemplate.type === 'edge';
 
   // Verificar se pode aplicar template de nó
   const canApplyNodeTemplate = hasNodeTemplate && (selectedNode || selectedNodes.length > 0);
@@ -205,7 +48,7 @@ const CustomTemplateSystem = ({
         </label>
         {(hasNodeTemplate || hasEdgeTemplate) && (
           <button
-            onClick={clearTemplate}
+            onClick={onClearTemplate}
             className="text-xs text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded"
             title="Limpar template"
           >
@@ -219,7 +62,7 @@ const CustomTemplateSystem = ({
         <div className="mb-3">
           <div className="flex gap-2 mb-2">
             <button
-              onClick={copyNodeTemplate}
+              onClick={onCopyNodeTemplate}
               disabled={!selectedNode}
               className="flex-1 px-2 py-1 text-xs bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
               title={selectedNode ? "Copiar estilo deste nó" : "Selecione um nó para copiar"}
@@ -229,7 +72,7 @@ const CustomTemplateSystem = ({
             
             {canApplyNodeTemplate && (
               <button
-                onClick={applyNodeTemplate}
+                onClick={onApplyNodeTemplate}
                 className="flex-1 px-2 py-1 text-xs bg-green-500 text-white rounded hover:bg-green-600 transition-colors animate-pulse"
                 title={selectedNodes.length > 1 ? 
                   `Aplicar template em ${selectedNodes.length} nós` : 
@@ -247,8 +90,8 @@ const CustomTemplateSystem = ({
                 <div 
                   className="w-4 h-4 border rounded" 
                   style={{ 
-                    backgroundColor: template.data.backgroundColor,
-                    borderColor: template.data.borderColor 
+                    backgroundColor: globalTemplate.data.backgroundColor,
+                    borderColor: globalTemplate.data.borderColor 
                   }}
                 />
               </div>
@@ -267,7 +110,7 @@ const CustomTemplateSystem = ({
         <div>
           <div className="flex gap-2 mb-2">
             <button
-              onClick={copyEdgeTemplate}
+              onClick={onCopyEdgeTemplate}
               disabled={!selectedEdge}
               className="flex-1 px-2 py-1 text-xs bg-purple-500 text-white rounded hover:bg-purple-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
               title={selectedEdge ? "Copiar estilo desta conexão" : "Selecione uma conexão para copiar"}
@@ -277,7 +120,7 @@ const CustomTemplateSystem = ({
             
             {canApplyEdgeTemplate && (
               <button
-                onClick={applyEdgeTemplate}
+                onClick={onApplyEdgeTemplate}
                 className="flex-1 px-2 py-1 text-xs bg-green-500 text-white rounded hover:bg-green-600 transition-colors animate-pulse"
                 title={selectedEdges.length > 1 ? 
                   `Aplicar template em ${selectedEdges.length} conexões` : 
@@ -295,8 +138,8 @@ const CustomTemplateSystem = ({
                 <div 
                   className="w-8 h-1 rounded" 
                   style={{ 
-                    backgroundColor: template.data.color,
-                    opacity: template.data.opacity 
+                    backgroundColor: globalTemplate.data.color,
+                    opacity: globalTemplate.data.opacity 
                   }}
                 />
               </div>
@@ -311,7 +154,7 @@ const CustomTemplateSystem = ({
       )}
 
       {/* Feedback de sucesso */}
-      {showSuccess && (
+      {showTemplateSuccess && (
         <div className="mt-2 p-2 bg-green-100 border border-green-300 rounded text-xs text-green-800 text-center animate-fade-in">
           ✅ Template aplicado com sucesso!
         </div>

@@ -12,6 +12,14 @@ interface SidebarProps {
   onUpdateEdge: (edgeId: string, updates: any) => void;
   onUpdateMultipleNodes?: (nodeIds: string[], updates: any) => void;
   onUpdateMultipleEdges?: (edgeIds: string[], updates: any) => void;
+  // NOVAS PROPS DO TEMPLATE:
+  globalTemplate: any;
+  showTemplateSuccess: boolean;
+  onCopyNodeTemplate: () => void;
+  onCopyEdgeTemplate: () => void;
+  onApplyNodeTemplate: () => void;
+  onApplyEdgeTemplate: () => void;
+  onClearTemplate: () => void;
 }
 
 const Sidebar = ({ 
@@ -22,7 +30,15 @@ const Sidebar = ({
   onUpdateNode, 
   onUpdateEdge,
   onUpdateMultipleNodes,
-  onUpdateMultipleEdges
+  onUpdateMultipleEdges,
+  // NOVAS PROPS:
+  globalTemplate,
+  showTemplateSuccess,
+  onCopyNodeTemplate,
+  onCopyEdgeTemplate,
+  onApplyNodeTemplate,
+  onApplyEdgeTemplate,
+  onClearTemplate
 }: SidebarProps) => {
   // Estados para nós - Texto e Tipografia
   const [nodeText, setNodeText] = useState("");
@@ -668,10 +684,13 @@ const Sidebar = ({
                       selectedEdge={selectedEdge}
                       selectedNodes={selectedNodes}
                       selectedEdges={selectedEdges}
-                      onUpdateNode={onUpdateNode}
-                      onUpdateEdge={onUpdateEdge}
-                      onUpdateMultipleNodes={onUpdateMultipleNodes}
-                      onUpdateMultipleEdges={onUpdateMultipleEdges}
+                      globalTemplate={globalTemplate}
+                      showTemplateSuccess={showTemplateSuccess}
+                      onCopyNodeTemplate={onCopyNodeTemplate}
+                      onCopyEdgeTemplate={onCopyEdgeTemplate}
+                      onApplyNodeTemplate={onApplyNodeTemplate}
+                      onApplyEdgeTemplate={onApplyEdgeTemplate}
+                      onClearTemplate={onClearTemplate}
                     />
 
                     {/* Cor de Fundo */}
@@ -1131,10 +1150,13 @@ const Sidebar = ({
                     selectedEdge={selectedEdge}
                     selectedNodes={selectedNodes}
                     selectedEdges={selectedEdges}
-                    onUpdateNode={onUpdateNode}
-                    onUpdateEdge={onUpdateEdge}
-                    onUpdateMultipleNodes={onUpdateMultipleNodes}
-                    onUpdateMultipleEdges={onUpdateMultipleEdges}
+                    globalTemplate={globalTemplate}
+                    showTemplateSuccess={showTemplateSuccess}
+                    onCopyNodeTemplate={onCopyNodeTemplate}
+                    onCopyEdgeTemplate={onCopyEdgeTemplate}
+                    onApplyNodeTemplate={onApplyNodeTemplate}
+                    onApplyEdgeTemplate={onApplyEdgeTemplate}
+                    onClearTemplate={onClearTemplate}
                   />
                 </div>
 
