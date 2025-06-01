@@ -11,36 +11,30 @@ const App = () => {
   const updateEdgeFuncRef = useRef<((edgeId: string, updates: any) => void) | null>(null);
 
   const handleNodeSelect = (node: Node | null) => {
-    console.log('App: Node selected:', node); // Debug
+    console.log('App: Node selected:', node);
     setSelectedNode(node);
-    // Quando seleciona um nó, desseleciona edge
     if (node) {
       setSelectedEdge(null);
     }
   };
 
   const handleEdgeSelect = (edge: Edge | null) => {
-    console.log('App: Edge selected:', edge); // Debug
+    console.log('App: Edge selected:', edge);
     setSelectedEdge(edge);
-    // Quando seleciona um edge, desseleciona nó
     if (edge) {
       setSelectedNode(null);
     }
   };
 
   const handleUpdateNode = (nodeId: string, updates: any) => {
-    console.log('App: handleUpdateNode called with:', nodeId, updates); // Debug
-    
-    // Chama a função real de atualização do canvas
+    console.log('App: handleUpdateNode called with:', nodeId, updates);
     if (updateNodeFuncRef.current) {
       updateNodeFuncRef.current(nodeId, updates);
     }
   };
 
   const handleUpdateEdge = (edgeId: string, updates: any) => {
-    console.log('App: handleUpdateEdge called with:', edgeId, updates); // Debug
-    
-    // Chama a função real de atualização do canvas
+    console.log('App: handleUpdateEdge called with:', edgeId, updates);
     if (updateEdgeFuncRef.current) {
       updateEdgeFuncRef.current(edgeId, updates);
     }
@@ -55,23 +49,59 @@ const App = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen">
-      <Navbar />
-      <div className="flex flex-1">
-        <Sidebar 
-          selectedNode={selectedNode}
-          selectedEdge={selectedEdge}
-          onUpdateNode={handleUpdateNode}
-          onUpdateEdge={handleUpdateEdge}
-        />
-        <Criacao 
-          selectedNode={selectedNode}
-          selectedEdge={selectedEdge}
-          onNodeSelect={handleNodeSelect}
-          onEdgeSelect={handleEdgeSelect}
-          setUpdateNodeFunc={setUpdateNodeFunc}
-          setUpdateEdgeFunc={setUpdateEdgeFunc}
-        />
+    <div style={{ 
+      display: 'flex', 
+      flexDirection: 'column', 
+      height: '100vh', 
+      width: '100vw',
+      overflow: 'hidden'
+    }}>
+      {/* Navbar */}
+      <div style={{ flexShrink: 0, zIndex: 10 }}>
+        <Navbar />
+      </div>
+      
+      {/* Content */}
+      <div style={{ 
+        display: 'flex', 
+        flex: 1, 
+        minHeight: 0,
+        width: '100%'
+      }}>
+        {/* Sidebar */}
+        <div style={{ 
+          width: '320px', 
+          minWidth: '320px',
+          maxWidth: '320px',
+          height: '100%',
+          overflow: 'hidden',
+          backgroundColor: '#f3f4f6',
+          borderRight: '1px solid #d1d5db'
+        }}>
+          <Sidebar 
+            selectedNode={selectedNode}
+            selectedEdge={selectedEdge}
+            onUpdateNode={handleUpdateNode}
+            onUpdateEdge={handleUpdateEdge}
+          />
+        </div>
+        
+        {/* Canvas */}
+        <div style={{ 
+          flex: 1,
+          height: '100%',
+          minWidth: 0,
+          position: 'relative'
+        }}>
+          <Criacao 
+            selectedNode={selectedNode}
+            selectedEdge={selectedEdge}
+            onNodeSelect={handleNodeSelect}
+            onEdgeSelect={handleEdgeSelect}
+            setUpdateNodeFunc={setUpdateNodeFunc}
+            setUpdateEdgeFunc={setUpdateEdgeFunc}
+          />
+        </div>
       </div>
     </div>
   );

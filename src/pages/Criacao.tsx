@@ -398,66 +398,65 @@ const CriacaoCanvas = ({
   }, [onNodeSelect, onEdgeSelect, setEdges]);
 
   return (
-    <div className="flex-1 h-full">
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        onNodesChange={handleNodesChange}
-        onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        onDrop={onDrop}
-        onDragOver={onDragOver}
-        onPaneClick={handlePaneClick}
-        onNodeClick={handleNodeClick}
-        onEdgeClick={handleEdgeClick}
-        nodeTypes={nodeTypes}
-        connectionMode={ConnectionMode.Loose}
-        connectOnClick={false}
-        elementsSelectable={true}
-        nodesDraggable={true}
-        nodesConnectable={true}
-        edgesUpdatable={true}
-        snapToGrid={true}
-        snapGrid={[15, 15]}
-        defaultEdgeOptions={{
-          animated: true,
-          type: 'smoothstep',
-          style: { cursor: 'pointer' },
+    <ReactFlow
+      nodes={nodes}
+      edges={edges}
+      onNodesChange={handleNodesChange}
+      onEdgesChange={onEdgesChange}
+      onConnect={onConnect}
+      onDrop={onDrop}
+      onDragOver={onDragOver}
+      onPaneClick={handlePaneClick}
+      onNodeClick={handleNodeClick}
+      onEdgeClick={handleEdgeClick}
+      nodeTypes={nodeTypes}
+      connectionMode={ConnectionMode.Loose}
+      connectOnClick={false}
+      elementsSelectable={true}
+      nodesDraggable={true}
+      nodesConnectable={true}
+      edgesUpdatable={true}
+      snapToGrid={true}
+      snapGrid={[15, 15]}
+      defaultEdgeOptions={{
+        animated: true,
+        type: 'smoothstep',
+        style: { cursor: 'pointer' },
+      }}
+      selectNodesOnDrag={false}
+      multiSelectionKeyCode="Shift"
+      deleteKeyCode="Delete"
+      fitView
+      style={{ width: '100%', height: '100%' }}
+    >
+      {/* MiniMap com suporte às novas propriedades de cor */}
+      <MiniMap 
+        nodeColor={(node) => {
+          // Usa a cor de fundo do nó se disponível (nova funcionalidade)
+          if (node.data.backgroundColor) {
+            return node.data.backgroundColor;
+          }
+          // Cores padrão por tipo (mantidas para compatibilidade)
+          switch (node.data.label) {
+            case 'rectangle': return '#3b82f6'; // azul
+            case 'ellipse': return '#10b981';   // verde
+            case 'circle': return '#6366f1';    // roxo
+            case 'triangle': return '#f59e0b';  // laranja
+            default: return '#6b7280';          // cinza
+          }
         }}
-        selectNodesOnDrag={false}
-        multiSelectionKeyCode="Shift"
-        deleteKeyCode="Delete"
-        fitView
-      >
-        {/* MiniMap com suporte às novas propriedades de cor */}
-        <MiniMap 
-          nodeColor={(node) => {
-            // Usa a cor de fundo do nó se disponível (nova funcionalidade)
-            if (node.data.backgroundColor) {
-              return node.data.backgroundColor;
-            }
-            // Cores padrão por tipo (mantidas para compatibilidade)
-            switch (node.data.label) {
-              case 'rectangle': return '#3b82f6'; // azul
-              case 'ellipse': return '#10b981';   // verde
-              case 'circle': return '#6366f1';    // roxo
-              case 'triangle': return '#f59e0b';  // laranja
-              default: return '#6b7280';          // cinza
-            }
-          }}
-          nodeStrokeWidth={3}
-          maskColor="rgb(240, 240, 240, 0.6)"
-        />
-        <Controls 
-          showInteractive={false}
-        />
-        <Background 
-          variant={BackgroundVariant.Dots} 
-          gap={12} 
-          size={1} 
-          color="#e5e7eb"
-        />
-      </ReactFlow>
+        nodeStrokeWidth={3}
+        maskColor="rgb(240, 240, 240, 0.6)"
+      />
+      <Controls 
+        showInteractive={false}
+      />
+      <Background 
+        variant={BackgroundVariant.Dots} 
+        gap={12} 
+        size={1} 
+        color="#e5e7eb"
+      />
       
       {/* Instruções melhoradas para o usuário */}
       <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-md border max-w-xs">
@@ -478,11 +477,11 @@ const CriacaoCanvas = ({
           </p>
         </div>
       </div>
-    </div>
+    </ReactFlow>
   );
 };
 
-// Componente principal exportado (mantido igual)
+// Componente principal exportado
 const Criacao = ({ 
   selectedNode, 
   selectedEdge, 
@@ -492,7 +491,7 @@ const Criacao = ({
   setUpdateEdgeFunc 
 }: CriacaoCanvasProps) => {
   return (
-    <div className="flex-1 h-full">
+    <div style={{ width: '100%', height: '100%' }}>
       <ReactFlowProvider>
         <CriacaoCanvas 
           selectedNode={selectedNode}
@@ -506,5 +505,6 @@ const Criacao = ({
     </div>
   );
 };
+
 
 export default Criacao;
