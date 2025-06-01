@@ -7,6 +7,7 @@ import ReactFlow, {
   BackgroundVariant,
   useNodesState,
   useEdgesState,
+  MarkerType,
 } from 'reactflow';
 import type { Node, Edge } from 'reactflow';
 import CustomNode from '../components/CustomNode';
@@ -202,6 +203,102 @@ const SubFlowModal = ({
   );
 };
 
+// NOVA FUNÇÃO: Normalizar edges para garantir que sejam visíveis
+const normalizeEdgesForViewing = (edges: Edge[]): Edge[] => {
+  return edges.map(edge => {
+    // Determinar estilo baseado nos dados salvos ou usar padrões
+    const originalStroke = edge.data?.originalStroke || edge.style?.stroke || '#374151';
+    const originalStrokeWidth = edge.data?.originalStrokeWidth || edge.style?.strokeWidth || 2;
+    const originalOpacity = edge.data?.originalOpacity || edge.style?.opacity || 1;
+    const originalType = edge.data?.originalType || edge.type || 'smoothstep';
+    const originalAnimated = edge.data?.originalAnimated !== undefined ? edge.data.originalAnimated : (edge.animated !== false);
+
+    // Construir estilo normalizado
+    const normalizedStyle = {
+      stroke: originalStroke,
+      strokeWidth: originalStrokeWidth,
+      opacity: originalOpacity,
+      cursor: 'default', // Não é clicável no modo de visualização
+      // Preservar strokeDasharray se existir
+      ...(edge.style?.strokeDasharray && { strokeDasharray: edge.style.strokeDasharray })
+    };
+
+    // Construir marker end normalizado
+    let normalizedMarkerEnd = edge.markerEnd;
+    if (edge.data?.originalMarkerEnd) {
+      normalizedMarkerEnd = {
+        ...edge.data.originalMarkerEnd,
+        color: originalStroke
+      };
+    } else if (edge.markerEnd && typeof edge.markerEnd === 'object') {
+      normalizedMarkerEnd = {
+        ...edge.markerEnd,
+        color: originalStroke
+      };
+    } else if (!edge.markerEnd) {
+      // Se não tem marker, usar padrão
+      normalizedMarkerEnd = {
+        type: MarkerType.ArrowClosed,
+        width: 20,
+        height: 20,
+        color: originalStroke,
+      };
+    }
+
+    // Construir marker start normalizado
+    let normalizedMarkerStart = edge.markerStart;
+    if (edge.data?.originalMarkerStart && edge.data.originalMarkerStart !== null) {
+      normalizedMarkerStart = {
+        ...edge.data.originalMarkerStart,
+        color: originalStroke
+      };
+    } else if (edge.markerStart && typeof edge.markerStart === 'object') {
+      normalizedMarkerStart = {
+        ...edge.markerStart,
+        color: originalStroke
+      };
+    }
+
+    // Construir label style normalizado
+    let normalizedLabelStyle = edge.labelStyle;
+    if (edge.data?.originalLabelStyle) {
+      normalizedLabelStyle = edge.data.originalLabelStyle;
+    } else if (!edge.labelStyle && edge.label) {
+      normalizedLabelStyle = { fill: originalStroke };
+    }
+
+    // CORREÇÃO CRÍTICA: Normalizar handles para garantir conexão
+    const normalizedSourceHandle = edge.sourceHandle || null;
+    const normalizedTargetHandle = edge.targetHandle || null;
+
+    console.log(`Edge ${edge.id}: source=${edge.source}, target=${edge.target}, sourceHandle=${normalizedSourceHandle}, targetHandle=${normalizedTargetHandle}`);
+
+    return {
+      ...edge,
+      type: originalType,
+      animated: originalAnimated,
+      style: normalizedStyle,
+      markerEnd: normalizedMarkerEnd,
+      markerStart: normalizedMarkerStart,
+      labelStyle: normalizedLabelStyle,
+      selected: false, // Garantir que não esteja selecionado
+      // CORREÇÃO: Garantir que os handles estejam definidos corretamente
+      sourceHandle: normalizedSourceHandle,
+      targetHandle: normalizedTargetHandle,
+      // Preservar dados originais para referência
+      data: {
+        ...edge.data,
+        _viewerNormalized: true
+      }
+    };
+  });
+};
+
+// Definir nodeTypes FORA do componente para evitar recriação
+const nodeTypes = {
+  custom: CustomNode,
+};
+
 // Componente principal do visualizador
 const InteractiveFlowViewerContent = ({ flow, publishedFlows, onClose, isSubFlow = false }: InteractiveFlowViewerProps) => {
   const [showContentModal, setShowContentModal] = useState(false);
@@ -209,12 +306,13 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, onClose, isSubFlow
   const [modalContent, setModalContent] = useState<ModalContent>({});
   const [selectedSubFlow, setSelectedSubFlow] = useState<any>(null);
 
-  // Preparar nós com indicadores visuais para interatividade
+  // Preparar nós com indicadores visuais para interatividade e garantir tipo correto
   const interactiveNodes = flow.nodes.map(node => {
     const isInteractive = node.data.isInteractive && node.data.actionType !== 'none';
     
     return {
       ...node,
+      type: 'custom', // CORREÇÃO: Garantir que o tipo seja sempre 'custom'
       data: {
         ...node.data,
         // Não modificar o texto do nó - mantém original
@@ -222,12 +320,22 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, onClose, isSubFlow
         // Adicionar flag para renderização especial no modo interativo
         _isInteractiveMode: true,
         _isClickable: isInteractive
-      }
+      },
+      selected: false, // Garantir que não esteja selecionado
+      dragging: false
     };
   });
 
+  // CORREÇÃO PRINCIPAL: Normalizar edges para garantir visibilidade e handles corretos
+  const normalizedEdges = normalizeEdgesForViewing(flow.edges);
+
   const [nodes, setNodes] = useNodesState(interactiveNodes);
-  const [edges, setEdges] = useEdgesState(flow.edges);
+  const [edges, setEdges] = useEdgesState(normalizedEdges);
+
+  // Debug: Log para verificar se as edges estão sendo processadas corretamente
+  console.log('InteractiveFlowViewer: Original flow:', flow);
+  console.log('InteractiveFlowViewer: Processed nodes:', interactiveNodes);
+  console.log('InteractiveFlowViewer: Processed edges:', normalizedEdges);
 
   // Handler para cliques em nós
   const handleNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
@@ -263,10 +371,8 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, onClose, isSubFlow
     }
   }, [publishedFlows]);
 
-  // Definir nodeTypes
-  const nodeTypes = {
-    custom: CustomNode,
-  };
+  // Definir nodeTypes (movido para fora para evitar recriação)
+  // const nodeTypes = { custom: CustomNode }; // REMOVIDO - já definido no topo
 
   return (
     <>
@@ -274,13 +380,37 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, onClose, isSubFlow
         nodes={nodes}
         edges={edges}
         onNodeClick={handleNodeClick}
-        nodeTypes={nodeTypes}
+        nodeTypes={nodeTypes} // Usando nodeTypes definido fora do componente
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}
+        edgesUpdatable={false}
         zoomOnScroll={true}
         panOnScroll={true}
+        // IMPORTANTE: Configurações para garantir que as edges sejam renderizadas
+        defaultEdgeOptions={{
+          animated: false, // Será definido individualmente
+          type: 'smoothstep',
+          style: { 
+            stroke: '#374151', 
+            strokeWidth: 2 
+          },
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            width: 20,
+            height: 20,
+            color: '#374151',
+          }
+        }}
+        // CORREÇÃO: Configurações para handles
+        connectionMode={'loose' as any}
+        snapToGrid={false}
+        onlyRenderVisibleElements={false}
         fitView
+        fitViewOptions={{
+          padding: 0.1,
+          includeHiddenNodes: false
+        }}
         style={{ width: '100%', height: '100%' }}
       >
         <Background 
@@ -313,9 +443,19 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, onClose, isSubFlow
           <li>• <strong>Use o scroll</strong> para navegar</li>
           <li>• <strong>ESC ou X</strong> para fechar modais</li>
         </ul>
+        
+        {/* Debug info - mais detalhado */}
+        <div className="mt-2 pt-2 border-t border-gray-200">
+          <p className="text-xs text-gray-500">
+            Nós: {nodes.length} | Conexões: {edges.length}
+          </p>
+          <p className="text-xs text-gray-400">
+            Conectividade: {edges.filter(e => e.source && e.target).length}/{edges.length}
+          </p>
+        </div>
       </div>
 
-{/* Instruções de uso para sub-fluxograma */}
+      {/* Instruções de uso para sub-fluxograma */}
       {isSubFlow && (
         <div className="absolute top-36 right-1 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
           <h3 className="font-semibold text-sm mb-2 text-gray-800">🔗 Sub-fluxograma</h3>

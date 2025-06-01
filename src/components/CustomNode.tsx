@@ -35,6 +35,10 @@ const CustomNode = ({ data, selected }: NodeProps) => {
   // Ícone com fallback seguro
   const selectedIcon = data.selectedIcon || "";
 
+  // NOVO: Verificar se estamos no modo interativo
+  const isInteractiveMode = data._isInteractiveMode || false;
+  const isClickable = data._isClickable || false;
+
   // Função para gerar o estilo do texto
   const getTextStyle = () => {
     return {
@@ -79,12 +83,31 @@ const CustomNode = ({ data, selected }: NodeProps) => {
           </span>
         )}
         <span style={{ wordBreak: 'break-word' }}>{text}</span>
+        {/* NOVO: Indicador visual para nós clicáveis no modo interativo */}
+        {isInteractiveMode && isClickable && (
+          <span style={{ 
+            marginLeft: '4px', 
+            fontSize: '10px', 
+            opacity: 0.7,
+            color: '#3b82f6'
+          }}>
+            📍
+          </span>
+        )}
       </div>
     );
   };
 
   const renderShape = () => {
     const selectedClass = selected ? 'ring-2 ring-blue-400 ring-offset-1' : '';
+    
+    // NOVO: Adicionar estilo para nós clicáveis no modo interativo
+    const interactiveStyle = isInteractiveMode && isClickable ? {
+      cursor: 'pointer',
+      boxShadow: hasShadow ? 
+        `0 4px 6px rgba(0, 0, 0, ${shadowOpacity}), 0 0 0 2px rgba(59, 130, 246, 0.3)` : 
+        '0 0 0 2px rgba(59, 130, 246, 0.3)'
+    } : {};
     
     // Estilo base comum a todos os elementos
     const baseStyle = {
@@ -95,12 +118,13 @@ const CustomNode = ({ data, selected }: NodeProps) => {
       padding: `${padding}px`,
       boxShadow: hasShadow ? `0 4px 6px rgba(0, 0, 0, ${shadowOpacity})` : 'none',
       opacity: nodeOpacity,
-      cursor: 'pointer',
+      cursor: isInteractiveMode && isClickable ? 'pointer' : 'default',
       transition: 'all 0.2s ease',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       overflow: 'hidden',
+      ...interactiveStyle
     };
 
     switch (label) {
@@ -109,7 +133,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
         
         return (
           <div 
-            className={`border shadow-md cursor-pointer transition-all duration-200 ${selectedClass}`}
+            className={`border shadow-md transition-all duration-200 ${selectedClass}`}
             style={{
               ...baseStyle,
               borderRadius: '50%',
@@ -129,7 +153,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
         
         return (
           <div 
-            className={`border shadow-md cursor-pointer transition-all duration-200 ${selectedClass}`}
+            className={`border shadow-md transition-all duration-200 ${selectedClass}`}
             style={{
               ...baseStyle,
               borderRadius: '50%',
@@ -149,7 +173,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
         
         return (
           <div 
-            className={`border shadow-md cursor-pointer transition-all duration-200 ${selectedClass}`}
+            className={`border shadow-md transition-all duration-200 ${selectedClass}`}
             style={{
               ...baseStyle,
               borderRadius: `${borderRadius}px`,
@@ -175,6 +199,8 @@ const CustomNode = ({ data, selected }: NodeProps) => {
               height: `${triangleHeight}px`,
               opacity: nodeOpacity,
               filter: hasShadow ? `drop-shadow(0 4px 6px rgba(0, 0, 0, ${shadowOpacity}))` : 'none',
+              cursor: isInteractiveMode && isClickable ? 'pointer' : 'default',
+              ...interactiveStyle
             }}
           >
             <svg 
@@ -186,11 +212,11 @@ const CustomNode = ({ data, selected }: NodeProps) => {
                 fill={backgroundColor}
                 stroke={selected ? "#3b82f6" : borderColor}
                 strokeWidth={selected ? Math.max(borderWidth, 3) : borderWidth}
-                className="cursor-pointer transition-all duration-200"
+                className="transition-all duration-200"
               />
             </svg>
             <div 
-              className="absolute inset-0 flex items-center justify-center cursor-pointer pointer-events-none"
+              className="absolute inset-0 flex items-center justify-center pointer-events-none"
               style={{
                 padding: `${padding}px`,
                 paddingTop: `${padding + 20}px`, // Ajuste para posicionamento no triângulo
@@ -214,6 +240,17 @@ const CustomNode = ({ data, selected }: NodeProps) => {
                   </span>
                 )}
                 <span>{text}</span>
+                {/* Indicador para triângulos clicáveis */}
+                {isInteractiveMode && isClickable && (
+                  <span style={{ 
+                    marginLeft: '4px', 
+                    fontSize: '10px', 
+                    opacity: 0.7,
+                    color: '#3b82f6'
+                  }}>
+                    📍
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -225,7 +262,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
         
         return (
           <div 
-            className={`border shadow-md cursor-pointer transition-all duration-200 ${selectedClass}`}
+            className={`border shadow-md transition-all duration-200 ${selectedClass}`}
             style={{
               ...baseStyle,
               borderRadius: `${borderRadius}px`,
@@ -242,8 +279,8 @@ const CustomNode = ({ data, selected }: NodeProps) => {
     }
   };
 
-  // Renderiza os handles de conexão - APENAS UM HANDLE POR POSIÇÃO
-  // Cada handle funcionará tanto como source quanto como target
+  // Renderiza os handles de conexão
+  // CORREÇÃO: Sempre renderizar handles, mesmo no modo de visualização
   const renderHandles = () => {
     const handleStyle = {
       background: '#3b82f6',
@@ -251,11 +288,13 @@ const CustomNode = ({ data, selected }: NodeProps) => {
       width: '12px',
       height: '12px',
       zIndex: 10,
-      // Remover transições que causam movimento no hover
+      // NOVO: No modo de visualização, tornar handles invisíveis mas funcionais
+      opacity: isInteractiveMode ? 0 : 1,
+      pointerEvents: isInteractiveMode ? 'none' : 'auto',
       transition: 'background-color 0.2s ease',
-    };
+    } as const;
 
-    const handleClassName = "hover:!bg-blue-600";
+    const handleClassName = isInteractiveMode ? "" : "hover:!bg-blue-600";
 
     return (
       <>
@@ -266,7 +305,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
           id="top"
           className={handleClassName}
           style={handleStyle}
-          isConnectable={true}
+          isConnectable={!isInteractiveMode}
         />
         
         {/* Handle direito - funciona como source E target */}
@@ -276,7 +315,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
           id="right"
           className={handleClassName}
           style={handleStyle}
-          isConnectable={true}
+          isConnectable={!isInteractiveMode}
         />
 
         {/* Handle inferior - funciona como source E target */}
@@ -286,7 +325,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
           id="bottom"
           className={handleClassName}
           style={handleStyle}
-          isConnectable={true}
+          isConnectable={!isInteractiveMode}
         />
 
         {/* Handle esquerdo - funciona como source E target */}
@@ -296,7 +335,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
           id="left"
           className={handleClassName}
           style={handleStyle}
-          isConnectable={true}
+          isConnectable={!isInteractiveMode}
         />
       </>
     );
@@ -306,15 +345,6 @@ const CustomNode = ({ data, selected }: NodeProps) => {
     <div className="relative flex items-center justify-center">
       {renderShape()}
       {renderHandles()}
-      
-      {/* Indicador de interatividade - renderizado apenas no modo interativo */}
-      {data._isInteractiveMode && data._isClickable && (
-        <div className="absolute -bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-1">
-          <div className="w-1 h-1 bg-blue-500 rounded-full animate-pulse"></div>
-          <div className="w-1 h-1 bg-blue-500 rounded-full animate-pulse" style={{animationDelay: '0.2s'}}></div>
-          <div className="w-1 h-1 bg-blue-500 rounded-full animate-pulse" style={{animationDelay: '0.4s'}}></div>
-        </div>
-      )}
     </div>
   );
 };
