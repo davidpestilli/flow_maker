@@ -69,56 +69,56 @@ const CriacaoCanvas = ({
 
   const onConnect = useCallback(
     (params: Edge | Connection) => {
-      // INVERTER a direção para que seja intuitiva:
-      // Se você arrasta de B para A, a seta deve apontar de B para A
-      const correctedParams = {
-        ...params,
-        source: params.target,    // Inverter source
-        target: params.source,    // Inverter target
-        sourceHandle: params.targetHandle,  // Inverter handles também
-        targetHandle: params.sourceHandle,
+      console.log('Connection params:', params); // Debug
+
+      // Verificar se os parâmetros são válidos
+      if (!params.source || !params.target) {
+        console.error('Invalid connection params:', params);
+        return;
+      }
+
+      // INVERTER source e target para que a direção visual seja intuitiva
+      // Quando você arrasta de A para B, quer que a seta aponte de A para B
+      const newEdge: Edge = {
+        id: `edge-${+new Date()}`,
+        source: params.target,  // Inverter
+        target: params.source,  // Inverter  
+        sourceHandle: params.targetHandle || null,  // Inverter handles também
+        targetHandle: params.sourceHandle || null,  // Inverter handles também
+        type: 'smoothstep',
+        animated: true,
+        style: { 
+          stroke: '#374151', 
+          strokeWidth: 2,
+          opacity: 1,
+          cursor: 'pointer'
+        },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          width: 20,
+          height: 20,
+          color: '#374151',
+        },
+        // Armazena as propriedades originais como dados do edge
+        data: {
+          originalStroke: '#374151',
+          originalStrokeWidth: 2,
+          originalOpacity: 1,
+          originalType: 'smoothstep',
+          originalAnimated: true,
+          originalMarkerEnd: {
+            type: MarkerType.ArrowClosed,
+            width: 20,
+            height: 20,
+            color: '#374151',
+          },
+          originalLabelStyle: { fill: '#374151' },
+        }
       };
 
-      // Adicionar edge com estilo personalizado e direção corrigida
-      setEdges((eds) =>
-        addEdge(
-          {
-            ...correctedParams,
-            type: 'smoothstep' as const, // Tipo de linha suave
-            animated: true, // Adiciona animação à linha
-            style: { 
-              stroke: '#374151', 
-              strokeWidth: 2,
-              opacity: 1,
-              cursor: 'pointer' // Indica que é clicável
-            },
-            markerEnd: {
-              type: MarkerType.ArrowClosed,
-              width: 20,
-              height: 20,
-              color: '#374151',
-            },
-            // Adiciona ID único para facilitar seleção
-            id: `edge-${+new Date()}`,
-            // Armazena as propriedades originais como dados do edge
-            data: {
-              originalStroke: '#374151',
-              originalStrokeWidth: 2,
-              originalOpacity: 1,
-              originalType: 'smoothstep',
-              originalAnimated: true,
-              originalMarkerEnd: {
-                type: MarkerType.ArrowClosed,
-                width: 20,
-                height: 20,
-                color: '#374151',
-              },
-              originalLabelStyle: { fill: '#374151' },
-            }
-          },
-          eds
-        )
-      );
+      console.log('Creating edge (with direction correction):', newEdge); // Debug
+
+      setEdges((eds) => addEdge(newEdge, eds));
     },
     [setEdges]
   );
@@ -409,8 +409,8 @@ const CriacaoCanvas = ({
         onDragOver={onDragOver}
         onPaneClick={handlePaneClick}
         onNodeClick={handleNodeClick}
-        onEdgeClick={handleEdgeClick} // Adiciona handler para cliques em edges
-        nodeTypes={nodeTypes} // IMPORTANTE: Registrar os nodeTypes
+        onEdgeClick={handleEdgeClick}
+        nodeTypes={nodeTypes}
         connectionMode={ConnectionMode.Loose}
         connectOnClick={false}
         elementsSelectable={true}
@@ -421,12 +421,12 @@ const CriacaoCanvas = ({
         snapGrid={[15, 15]}
         defaultEdgeOptions={{
           animated: true,
-          type: 'smoothstep' as const,
-          style: { cursor: 'pointer' }, // Mostra que edges são clicáveis
+          type: 'smoothstep',
+          style: { cursor: 'pointer' },
         }}
-        selectNodesOnDrag={false} // Evita seleção acidental ao arrastar
-        multiSelectionKeyCode="Shift" // Permite seleção múltipla com Shift
-        deleteKeyCode="Delete" // Permite deletar com Delete
+        selectNodesOnDrag={false}
+        multiSelectionKeyCode="Shift"
+        deleteKeyCode="Delete"
         fitView
       >
         {/* MiniMap com suporte às novas propriedades de cor */}
@@ -449,7 +449,7 @@ const CriacaoCanvas = ({
           maskColor="rgb(240, 240, 240, 0.6)"
         />
         <Controls 
-          showInteractive={false} // Remove o botão de interação
+          showInteractive={false}
         />
         <Background 
           variant={BackgroundVariant.Dots} 
