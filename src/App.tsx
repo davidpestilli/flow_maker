@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import type { Node, Edge } from "reactflow";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
@@ -19,6 +19,26 @@ const App = () => {
   // Estado do template persistente
   const [globalTemplate, setGlobalTemplate] = useState<any>(null);
   const [showTemplateSuccess, setShowTemplateSuccess] = useState(false);
+
+  // Estados para arquivos
+  const [flowTitle, setFlowTitle] = useState("Novo Fluxograma");
+  const [publishedFlows, setPublishedFlows] = useState<Array<{
+    id: string;
+    title: string;
+    nodes: Node[];
+    edges: Edge[];
+    publishedAt: Date;
+  }>>([]);
+  const [currentNodes, setCurrentNodes] = useState<Node[]>([]);
+  const [currentEdges, setCurrentEdges] = useState<Edge[]>([]);
+
+  // useEffect para resetar dados quando trocar de aba
+  useEffect(() => {
+    if (activeTab === 'creator') {
+      // Resetar título quando voltar para Creator (opcional)
+      // setFlowTitle("Novo Fluxograma");
+    }
+  }, [activeTab]);
 
   // Handler para mudança de aba
   const handleTabChange = (tab: 'creator' | 'publisher') => {
@@ -75,35 +95,61 @@ const App = () => {
     updateEdgeFuncRef.current = func;
   };
 
-  // NOVA: Função para copiar template de nó
-const copyNodeTemplate = (templateData: any) => {
-  const nodeTemplate = {
-    type: 'node',
-    data: templateData,
-    sourceNodeId: selectedNode?.id
+  // Handlers para arquivos
+  const handleFlowTitleChange = (title: string) => {
+    setFlowTitle(title);
   };
 
-  setGlobalTemplate(nodeTemplate);
-  
-  // Mostrar feedback visual
-  setShowTemplateSuccess(true);
-  setTimeout(() => setShowTemplateSuccess(false), 2000);
-};
+  const handlePublishFlow = () => {
+    const flowData = {
+      id: `flow-${Date.now()}`,
+      title: flowTitle,
+      nodes: currentNodes,
+      edges: currentEdges,
+      publishedAt: new Date()
+    };
+    
+    setPublishedFlows(prev => [...prev, flowData]);
+    
+    // Opcional: Trocar automaticamente para a aba Publisher
+    setActiveTab('publisher');
+  };
+
+  // Função para receber dados do canvas (chamada pelo Criacao.tsx)
+  const handleCanvasDataUpdate = (nodes: Node[], edges: Edge[]) => {
+    setCurrentNodes(nodes);
+    setCurrentEdges(edges);
+  };
+
+  // NOVA: Função para copiar template de nó
+  const copyNodeTemplate = (templateData: any) => {
+    const nodeTemplate = {
+      type: 'node',
+      data: templateData,
+      sourceNodeId: selectedNode?.id
+    };
+
+    setGlobalTemplate(nodeTemplate);
+    
+    // Mostrar feedback visual
+    setShowTemplateSuccess(true);
+    setTimeout(() => setShowTemplateSuccess(false), 2000);
+  };
 
   // NOVA: Função para copiar template de edge
-const copyEdgeTemplate = (templateData: any) => {
-  const edgeTemplate = {
-    type: 'edge',
-    data: templateData,
-    sourceEdgeId: selectedEdge?.id
-  };
+  const copyEdgeTemplate = (templateData: any) => {
+    const edgeTemplate = {
+      type: 'edge',
+      data: templateData,
+      sourceEdgeId: selectedEdge?.id
+    };
 
-  setGlobalTemplate(edgeTemplate);
-  
-  // Mostrar feedback visual
-  setShowTemplateSuccess(true);
-  setTimeout(() => setShowTemplateSuccess(false), 2000);
-};
+    setGlobalTemplate(edgeTemplate);
+    
+    // Mostrar feedback visual
+    setShowTemplateSuccess(true);
+    setTimeout(() => setShowTemplateSuccess(false), 2000);
+  };
 
   // NOVA: Função para aplicar template em nó
   const applyNodeTemplate = () => {
@@ -116,70 +162,70 @@ const copyEdgeTemplate = (templateData: any) => {
     setTimeout(() => setShowTemplateSuccess(false), 1500);
   };
 
-// ATUALIZADA: Função para aplicar template em edge
-const applyEdgeTemplate = () => {
-  if (!globalTemplate || globalTemplate.type !== 'edge' || !selectedEdge) return;
+  // ATUALIZADA: Função para aplicar template em edge
+  const applyEdgeTemplate = () => {
+    if (!globalTemplate || globalTemplate.type !== 'edge' || !selectedEdge) return;
 
-  const edgeUpdates: any = {
-    style: {
-      stroke: globalTemplate.data.color,
-      strokeWidth: globalTemplate.data.width,
-      opacity: globalTemplate.data.opacity,
-    },
-    type: globalTemplate.data.type,
-    animated: globalTemplate.data.animated,
-  };
-
-  // Adicionar strokeDasharray baseado no estilo
-  if (globalTemplate.data.style === "dashed") {
-    edgeUpdates.style.strokeDasharray = "5,5";
-  } else if (globalTemplate.data.style === "dotted") {
-    edgeUpdates.style.strokeDasharray = "2,2";
-  }
-
-  // Adicionar label se existir
-  if (globalTemplate.data.label) {
-    edgeUpdates.label = globalTemplate.data.label;
-    edgeUpdates.labelStyle = { 
-      fill: globalTemplate.data.labelColor,
-      fontWeight: globalTemplate.data.labelBold ? 'bold' : 'normal',
-      fontStyle: globalTemplate.data.labelItalic ? 'italic' : 'normal',
-      textDecoration: globalTemplate.data.labelUnderline ? 'underline' : 'none'
-    };
-  }
-
-  // CORRIGIR: Adicionar markers com verificação do arrowType
-  if (globalTemplate.data.arrowType && globalTemplate.data.arrowType !== "none") {
-    edgeUpdates.markerEnd = {
-      type: globalTemplate.data.arrowType,
-      width: globalTemplate.data.arrowSize || 20,
-      height: globalTemplate.data.arrowSize || 20,
-      color: globalTemplate.data.color
+    const edgeUpdates: any = {
+      style: {
+        stroke: globalTemplate.data.color,
+        strokeWidth: globalTemplate.data.width,
+        opacity: globalTemplate.data.opacity,
+      },
+      type: globalTemplate.data.type,
+      animated: globalTemplate.data.animated,
     };
 
-    // Adicionar seta inicial se necessário
-    if (globalTemplate.data.hasStartArrow) {
-      edgeUpdates.markerStart = {
+    // Adicionar strokeDasharray baseado no estilo
+    if (globalTemplate.data.style === "dashed") {
+      edgeUpdates.style.strokeDasharray = "5,5";
+    } else if (globalTemplate.data.style === "dotted") {
+      edgeUpdates.style.strokeDasharray = "2,2";
+    }
+
+    // Adicionar label se existir
+    if (globalTemplate.data.label) {
+      edgeUpdates.label = globalTemplate.data.label;
+      edgeUpdates.labelStyle = { 
+        fill: globalTemplate.data.labelColor,
+        fontWeight: globalTemplate.data.labelBold ? 'bold' : 'normal',
+        fontStyle: globalTemplate.data.labelItalic ? 'italic' : 'normal',
+        textDecoration: globalTemplate.data.labelUnderline ? 'underline' : 'none'
+      };
+    }
+
+    // CORRIGIR: Adicionar markers com verificação do arrowType
+    if (globalTemplate.data.arrowType && globalTemplate.data.arrowType !== "none") {
+      edgeUpdates.markerEnd = {
         type: globalTemplate.data.arrowType,
         width: globalTemplate.data.arrowSize || 20,
         height: globalTemplate.data.arrowSize || 20,
         color: globalTemplate.data.color
       };
+
+      // Adicionar seta inicial se necessário
+      if (globalTemplate.data.hasStartArrow) {
+        edgeUpdates.markerStart = {
+          type: globalTemplate.data.arrowType,
+          width: globalTemplate.data.arrowSize || 20,
+          height: globalTemplate.data.arrowSize || 20,
+          color: globalTemplate.data.color
+        };
+      } else {
+        edgeUpdates.markerStart = null;
+      }
     } else {
+      // Remover setas se o template não tem setas
+      edgeUpdates.markerEnd = null;
       edgeUpdates.markerStart = null;
     }
-  } else {
-    // Remover setas se o template não tem setas
-    edgeUpdates.markerEnd = null;
-    edgeUpdates.markerStart = null;
-  }
 
-  handleUpdateEdge(selectedEdge.id, edgeUpdates);
+    handleUpdateEdge(selectedEdge.id, edgeUpdates);
 
-  // Mostrar feedback visual
-  setShowTemplateSuccess(true);
-  setTimeout(() => setShowTemplateSuccess(false), 1500);
-};
+    // Mostrar feedback visual
+    setShowTemplateSuccess(true);
+    setTimeout(() => setShowTemplateSuccess(false), 1500);
+  };
 
   // NOVA: Função para limpar template
   const clearTemplate = () => {
@@ -244,6 +290,12 @@ const applyEdgeTemplate = () => {
                 onApplyNodeTemplate={applyNodeTemplate}
                 onApplyEdgeTemplate={applyEdgeTemplate}
                 onClearTemplate={clearTemplate}
+                // NOVAS Props para arquivos
+                flowTitle={flowTitle}
+                onFlowTitleChange={handleFlowTitleChange}
+                onPublishFlow={handlePublishFlow}
+                nodes={currentNodes}
+                edges={currentEdges}
               />
             </div>
             
@@ -258,13 +310,14 @@ const applyEdgeTemplate = () => {
                 setUpdateEdgeFunc={setUpdateEdgeFunc}
                 onMultipleNodesSelect={handleMultipleNodesSelect}
                 onMultipleEdgesSelect={handleMultipleEdgesSelect}
+                onCanvasDataUpdate={handleCanvasDataUpdate}
               />
             </div>
           </>
         ) : (
           /* Aba Publisher ocupa toda a largura */
           <div style={{ flex: 1, height: '100%' }}>
-            <Publisher />
+            <Publisher publishedFlows={publishedFlows} />
           </div>
         )}
       </div>

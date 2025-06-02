@@ -21,6 +21,12 @@ interface SidebarProps {
   onApplyNodeTemplate: () => void;
   onApplyEdgeTemplate: () => void;
   onClearTemplate: () => void;
+  // NOVAS PROPS PARA ARQUIVOS:
+  flowTitle: string;
+  onFlowTitleChange: (title: string) => void;
+  onPublishFlow: () => void;
+  nodes: Node[];
+  edges: Edge[];
 }
 
 const Sidebar = ({ 
@@ -38,7 +44,13 @@ const Sidebar = ({
   onCopyEdgeTemplate,
   onApplyNodeTemplate,
   onApplyEdgeTemplate,
-  onClearTemplate
+  onClearTemplate,
+  // PROPS PARA ARQUIVOS:
+  flowTitle,
+  onFlowTitleChange,
+  onPublishFlow,
+  nodes,
+  edges
 }: SidebarProps) => {
   // Estados centralizados para nós - Texto e Tipografia
   const [nodeText, setNodeText] = useState("");
@@ -85,6 +97,10 @@ const Sidebar = ({
   const [edgeLabelBold, setEdgeLabelBold] = useState(false);
   const [edgeLabelItalic, setEdgeLabelItalic] = useState(false);
   const [edgeLabelUnderline, setEdgeLabelUnderline] = useState(false);
+
+  // Estados para arquivos
+  const [localFlowTitle, setLocalFlowTitle] = useState(flowTitle);
+  const [showPublishSuccess, setShowPublishSuccess] = useState(false);
 
   // Sincronizar estados quando um novo nó é selecionado
   useEffect(() => {
@@ -138,6 +154,11 @@ const Sidebar = ({
       setHasStartArrow(!!selectedEdge.markerStart);
     }
   }, [selectedEdge?.id]);
+
+  // Sincronizar título local com o título global
+  useEffect(() => {
+    setLocalFlowTitle(flowTitle);
+  }, [flowTitle]);
 
   // Objeto com todos os dados do nó para passar ao componente filho
   const nodeData = {
@@ -295,6 +316,39 @@ const Sidebar = ({
     }
   };
 
+  // Handlers para arquivos
+  const handleFlowTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newTitle = e.target.value;
+    setLocalFlowTitle(newTitle);
+    onFlowTitleChange(newTitle);
+  };
+
+  const handlePublishFlow = () => {
+    if (!localFlowTitle.trim()) {
+      alert("Por favor, dê um nome ao fluxograma antes de publicar.");
+      return;
+    }
+    
+    if (nodes.length === 0) {
+      alert("Adicione pelo menos um elemento ao fluxograma antes de publicar.");
+      return;
+    }
+    
+    onPublishFlow();
+    setShowPublishSuccess(true);
+    setTimeout(() => setShowPublishSuccess(false), 2000);
+  };
+
+  // Objeto com dados dos arquivos para passar ao componente filho
+  const fileData = {
+    localFlowTitle,
+    showPublishSuccess,
+    handleFlowTitleChange,
+    handlePublishFlow,
+    nodes,
+    edges
+  };
+
   return (
     <div style={{ 
       display: 'flex', 
@@ -335,6 +389,8 @@ const Sidebar = ({
           onApplyNodeTemplate={onApplyNodeTemplate}
           onApplyEdgeTemplate={onApplyEdgeTemplate}
           onClearTemplate={onClearTemplate}
+          // NOVA PROP PARA ARQUIVOS:
+          fileData={fileData}
         />
       </div>
     </div>

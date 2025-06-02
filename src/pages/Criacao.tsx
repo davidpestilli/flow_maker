@@ -33,6 +33,7 @@ interface CriacaoCanvasProps {
   setUpdateEdgeFunc: (func: (edgeId: string, updates: any) => void) => void;
   onMultipleNodesSelect?: (nodes: Node[]) => void;
   onMultipleEdgesSelect?: (edges: Edge[]) => void;
+  onCanvasDataUpdate?: (nodes: Node[], edges: Edge[]) => void;
 }
 
 const CriacaoCanvas = ({ 
@@ -43,7 +44,8 @@ const CriacaoCanvas = ({
   setUpdateNodeFunc, 
   setUpdateEdgeFunc,
   onMultipleNodesSelect,
-  onMultipleEdgesSelect
+  onMultipleEdgesSelect,
+  onCanvasDataUpdate
 }: CriacaoCanvasProps) => {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
@@ -226,6 +228,13 @@ const CriacaoCanvas = ({
     setUpdateNodeFunc(handleUpdateNode);
     setUpdateEdgeFunc(handleUpdateEdge);
   }, [handleUpdateNode, handleUpdateEdge, setUpdateNodeFunc, setUpdateEdgeFunc]);
+
+  // Enviar dados do canvas para o App quando houver mudanças
+  useEffect(() => {
+    if (onCanvasDataUpdate) {
+      onCanvasDataUpdate(nodes, edges);
+    }
+  }, [nodes, edges, onCanvasDataUpdate]);
 
   // Detecta seleção através do clique no nó
   const handleNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
@@ -476,7 +485,8 @@ const Criacao = ({
   setUpdateNodeFunc, 
   setUpdateEdgeFunc,
   onMultipleNodesSelect,
-  onMultipleEdgesSelect
+  onMultipleEdgesSelect,
+  onCanvasDataUpdate
 }: CriacaoCanvasProps) => {
   return (
     <div style={{ width: '100%', height: '100%' }}>
@@ -490,6 +500,7 @@ const Criacao = ({
           setUpdateEdgeFunc={setUpdateEdgeFunc}
           onMultipleNodesSelect={onMultipleNodesSelect}
           onMultipleEdgesSelect={onMultipleEdgesSelect}
+          onCanvasDataUpdate={onCanvasDataUpdate}
         />
       </ReactFlowProvider>
     </div>
