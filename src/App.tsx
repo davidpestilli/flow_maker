@@ -3,8 +3,12 @@ import type { Node, Edge } from "reactflow";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import Criacao from "./pages/Criacao";
+import Publisher from "./pages/Publisher";
 
 const App = () => {
+  // Estado para controlar a aba ativa
+  const [activeTab, setActiveTab] = useState<'creator' | 'publisher'>('creator');
+  
   const [selectedNode, setSelectedNode] = useState<Node | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<Edge | null>(null);
   const [selectedNodes, setSelectedNodes] = useState<Node[]>([]);
@@ -15,6 +19,17 @@ const App = () => {
   // Estado do template persistente
   const [globalTemplate, setGlobalTemplate] = useState<any>(null);
   const [showTemplateSuccess, setShowTemplateSuccess] = useState(false);
+
+  // Handler para mudança de aba
+  const handleTabChange = (tab: 'creator' | 'publisher') => {
+    setActiveTab(tab);
+    
+    // Limpar seleções quando trocar de aba
+    setSelectedNode(null);
+    setSelectedEdge(null);
+    setSelectedNodes([]);
+    setSelectedEdges([]);
+  };
 
   const handleNodeSelect = (node: Node | null) => {
     console.log('App: Node selected:', node); // Debug
@@ -199,49 +214,59 @@ const applyEdgeTemplate = () => {
 
   return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <Navbar />
+      <Navbar activeTab={activeTab} onTabChange={handleTabChange} />
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
-        {/* SIDEBAR COM LARGURA FIXA */}
-        <div style={{ 
-          width: '320px', 
-          flexShrink: 0, 
-          backgroundColor: 'white', 
-          borderRight: '1px solid #d1d5db',
-          height: '100%'
-        }}>
-          <Sidebar 
-            selectedNode={selectedNode}
-            selectedEdge={selectedEdge}
-            selectedNodes={selectedNodes}  // NOVO
-            selectedEdges={selectedEdges}  // NOVO
-            onUpdateNode={handleUpdateNode}
-            onUpdateEdge={handleUpdateEdge}
-            onUpdateMultipleNodes={handleUpdateMultipleNodes}  // NOVO
-            onUpdateMultipleEdges={handleUpdateMultipleEdges}  // NOVO
-            // Props do template
-            globalTemplate={globalTemplate}
-            showTemplateSuccess={showTemplateSuccess}
-            onCopyNodeTemplate={copyNodeTemplate}
-            onCopyEdgeTemplate={copyEdgeTemplate}
-            onApplyNodeTemplate={applyNodeTemplate}
-            onApplyEdgeTemplate={applyEdgeTemplate}
-            onClearTemplate={clearTemplate}
-          />
-        </div>
-        
-        {/* CANVAS OCUPA O RESTO DO ESPAÇO */}
-        <div style={{ flex: 1, height: '100%' }}>
-          <Criacao 
-            selectedNode={selectedNode}
-            selectedEdge={selectedEdge}
-            onNodeSelect={handleNodeSelect}
-            onEdgeSelect={handleEdgeSelect}
-            setUpdateNodeFunc={setUpdateNodeFunc}
-            setUpdateEdgeFunc={setUpdateEdgeFunc}
-            onMultipleNodesSelect={handleMultipleNodesSelect} // NOVO
-            onMultipleEdgesSelect={handleMultipleEdgesSelect} // NOVO
-          />
-        </div>
+        {/* Renderizar conteúdo baseado na aba ativa */}
+        {activeTab === 'creator' ? (
+          <>
+            {/* SIDEBAR COM LARGURA FIXA - apenas na aba Creator */}
+            <div style={{ 
+              width: '320px', 
+              flexShrink: 0, 
+              backgroundColor: 'white', 
+              borderRight: '1px solid #d1d5db',
+              height: '100%'
+            }}>
+              <Sidebar 
+                selectedNode={selectedNode}
+                selectedEdge={selectedEdge}
+                selectedNodes={selectedNodes}
+                selectedEdges={selectedEdges}
+                onUpdateNode={handleUpdateNode}
+                onUpdateEdge={handleUpdateEdge}
+                onUpdateMultipleNodes={handleUpdateMultipleNodes}
+                onUpdateMultipleEdges={handleUpdateMultipleEdges}
+                // Props do template
+                globalTemplate={globalTemplate}
+                showTemplateSuccess={showTemplateSuccess}
+                onCopyNodeTemplate={copyNodeTemplate}
+                onCopyEdgeTemplate={copyEdgeTemplate}
+                onApplyNodeTemplate={applyNodeTemplate}
+                onApplyEdgeTemplate={applyEdgeTemplate}
+                onClearTemplate={clearTemplate}
+              />
+            </div>
+            
+            {/* CANVAS OCUPA O RESTO DO ESPAÇO */}
+            <div style={{ flex: 1, height: '100%' }}>
+              <Criacao 
+                selectedNode={selectedNode}
+                selectedEdge={selectedEdge}
+                onNodeSelect={handleNodeSelect}
+                onEdgeSelect={handleEdgeSelect}
+                setUpdateNodeFunc={setUpdateNodeFunc}
+                setUpdateEdgeFunc={setUpdateEdgeFunc}
+                onMultipleNodesSelect={handleMultipleNodesSelect}
+                onMultipleEdgesSelect={handleMultipleEdgesSelect}
+              />
+            </div>
+          </>
+        ) : (
+          /* Aba Publisher ocupa toda a largura */
+          <div style={{ flex: 1, height: '100%' }}>
+            <Publisher />
+          </div>
+        )}
       </div>
     </div>
   );
