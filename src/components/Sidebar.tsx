@@ -1168,68 +1168,10 @@ const Sidebar = ({
               <div className="space-y-4">
                 {/* Seção de Templates para Edges */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Templates de Conexão
-                  </label>
                   
                   {/* Templates pré-definidos para edges */}
                   <div className="grid grid-cols-1 gap-2 mb-3">
-                    <button
-                      onClick={() => {
-                        const normalFlow = {
-                          color: "#374151",
-                          width: 2,
-                          style: "solid",
-                          opacity: 1,
-                          type: "smoothstep",
-                          animated: false,
-                          arrowType: "ArrowClosed",
-                          arrowSize: 20,
-                          hasStartArrow: false,
-                        };
-                        onUpdateEdge(selectedEdge.id, {
-                          style: { stroke: normalFlow.color, strokeWidth: normalFlow.width },
-                          type: normalFlow.type,
-                          animated: normalFlow.animated,
-                          markerEnd: { type: normalFlow.arrowType, width: normalFlow.arrowSize, height: normalFlow.arrowSize, color: normalFlow.color }
-                        });
-                      }}
-                      className="p-2 text-xs border rounded hover:bg-gray-50 transition-colors text-left"
-                    >
-                      🔗 Fluxo Normal
-                    </button>
-                    
-                    <button
-                      onClick={() => {
-                        const dataFlow = {
-                          color: "#3b82f6",
-                          width: 3,
-                          style: "dashed",
-                          opacity: 0.8,
-                          type: "smoothstep",
-                          animated: true,
-                          arrowType: "ArrowClosed",
-                          arrowSize: 18,
-                          hasStartArrow: false,
-                        };
-                        onUpdateEdge(selectedEdge.id, {
-                          style: { 
-                            stroke: dataFlow.color, 
-                            strokeWidth: dataFlow.width,
-                            strokeDasharray: "5,5",
-                            opacity: dataFlow.opacity
-                          },
-                          type: dataFlow.type,
-                          animated: dataFlow.animated,
-                          markerEnd: { type: dataFlow.arrowType, width: dataFlow.arrowSize, height: dataFlow.arrowSize, color: dataFlow.color }
-                        });
-                      }}
-                      className="p-2 text-xs border rounded hover:bg-gray-50 transition-colors text-left"
-                    >
-                      📊 Fluxo de Dados
-                    </button>
                   </div>
-
                   {/* Custom Template System para Edges */}
                   <CustomTemplateSystem
                     selectedNode={selectedNode}
