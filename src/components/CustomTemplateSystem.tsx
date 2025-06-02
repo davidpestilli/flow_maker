@@ -88,6 +88,9 @@ const CustomTemplateSystem = ({
       
       // Propriedades de label
       labelColor: edge.labelStyle?.fill || "#374151",
+      labelBold: edge.labelStyle?.fontWeight === 'bold' || false,
+      labelItalic: edge.labelStyle?.fontStyle === 'italic' || false,
+      labelUnderline: edge.labelStyle?.textDecoration === 'underline' || false,
       
       // Propriedades de setas
       markerEnd: edge.markerEnd,
@@ -136,6 +139,9 @@ const CustomTemplateSystem = ({
         opacity: currentEdgeData.opacity,
         style: currentEdgeData.style,
         labelColor: currentEdgeData.labelColor,
+        labelBold: currentEdgeData.labelBold,
+        labelItalic: currentEdgeData.labelItalic,
+        labelUnderline: currentEdgeData.labelUnderline,
         arrowType: currentEdgeData.arrowType,
         arrowSize: currentEdgeData.arrowSize,
         hasStartArrow: currentEdgeData.hasStartArrow,

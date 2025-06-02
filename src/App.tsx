@@ -7,10 +7,12 @@ import Criacao from "./pages/Criacao";
 const App = () => {
   const [selectedNode, setSelectedNode] = useState<Node | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<Edge | null>(null);
+  const [selectedNodes, setSelectedNodes] = useState<Node[]>([]);
+  const [selectedEdges, setSelectedEdges] = useState<Edge[]>([]);
   const updateNodeFuncRef = useRef<((nodeId: string, updates: any) => void) | null>(null);
   const updateEdgeFuncRef = useRef<((edgeId: string, updates: any) => void) | null>(null);
 
-  // NOVO: Estado do template persistente
+  // Estado do template persistente
   const [globalTemplate, setGlobalTemplate] = useState<any>(null);
   const [showTemplateSuccess, setShowTemplateSuccess] = useState(false);
 
@@ -99,7 +101,7 @@ const copyEdgeTemplate = (templateData: any) => {
     setTimeout(() => setShowTemplateSuccess(false), 1500);
   };
 
-  // NOVA: Função para aplicar template em edge
+  // ATUALIZADA: Função para aplicar template em edge
   const applyEdgeTemplate = () => {
     if (!globalTemplate || globalTemplate.type !== 'edge' || !selectedEdge) return;
 
@@ -123,7 +125,13 @@ const copyEdgeTemplate = (templateData: any) => {
     // Adicionar label se existir
     if (globalTemplate.data.label) {
       edgeUpdates.label = globalTemplate.data.label;
-      edgeUpdates.labelStyle = { fill: globalTemplate.data.labelColor };
+      edgeUpdates.labelStyle = { 
+        fill: globalTemplate.data.labelColor,
+        // ADICIONAR ESTAS LINHAS:
+        fontWeight: globalTemplate.data.labelBold ? 'bold' : 'normal',
+        fontStyle: globalTemplate.data.labelItalic ? 'italic' : 'normal',
+        textDecoration: globalTemplate.data.labelUnderline ? 'underline' : 'none'
+      };
     }
 
     // Adicionar markers
@@ -153,6 +161,32 @@ const copyEdgeTemplate = (templateData: any) => {
     setGlobalTemplate(null);
   };
 
+  // Funções para atualização múltipla
+  const handleUpdateMultipleNodes = (nodeIds: string[], updates: any) => {
+    nodeIds.forEach(nodeId => {
+      if (updateNodeFuncRef.current) {
+        updateNodeFuncRef.current(nodeId, updates);
+      }
+    });
+  };
+
+  const handleUpdateMultipleEdges = (edgeIds: string[], updates: any) => {
+    edgeIds.forEach(edgeId => {
+      if (updateEdgeFuncRef.current) {
+        updateEdgeFuncRef.current(edgeId, updates);
+      }
+    });
+  };
+
+  // Handlers para seleção múltipla
+  const handleMultipleNodesSelect = (nodes: Node[]) => {
+    setSelectedNodes(nodes);
+  };
+
+  const handleMultipleEdgesSelect = (edges: Edge[]) => {
+    setSelectedEdges(edges);
+  };
+
   return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Navbar />
@@ -168,9 +202,13 @@ const copyEdgeTemplate = (templateData: any) => {
           <Sidebar 
             selectedNode={selectedNode}
             selectedEdge={selectedEdge}
+            selectedNodes={selectedNodes}  // NOVO
+            selectedEdges={selectedEdges}  // NOVO
             onUpdateNode={handleUpdateNode}
             onUpdateEdge={handleUpdateEdge}
-            // NOVO: Props do template
+            onUpdateMultipleNodes={handleUpdateMultipleNodes}  // NOVO
+            onUpdateMultipleEdges={handleUpdateMultipleEdges}  // NOVO
+            // Props do template
             globalTemplate={globalTemplate}
             showTemplateSuccess={showTemplateSuccess}
             onCopyNodeTemplate={copyNodeTemplate}
@@ -190,6 +228,8 @@ const copyEdgeTemplate = (templateData: any) => {
             onEdgeSelect={handleEdgeSelect}
             setUpdateNodeFunc={setUpdateNodeFunc}
             setUpdateEdgeFunc={setUpdateEdgeFunc}
+            onMultipleNodesSelect={handleMultipleNodesSelect} // NOVO
+            onMultipleEdgesSelect={handleMultipleEdgesSelect} // NOVO
           />
         </div>
       </div>

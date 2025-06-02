@@ -84,6 +84,10 @@ const Sidebar = ({
   const [arrowType, setArrowType] = useState<MarkerType | "none">(MarkerType.ArrowClosed);
   const [arrowSize, setArrowSize] = useState(20);
   const [hasStartArrow, setHasStartArrow] = useState(false);
+  // NOVOS ESTADOS para formatação do label do edge
+  const [edgeLabelBold, setEdgeLabelBold] = useState(false);
+  const [edgeLabelItalic, setEdgeLabelItalic] = useState(false);
+  const [edgeLabelUnderline, setEdgeLabelUnderline] = useState(false);
 
   // Presets de nós
   const nodePresets = [
@@ -143,6 +147,11 @@ const Sidebar = ({
       setEdgeType(selectedEdge.type || "smoothstep");
       setEdgeAnimated(selectedEdge.animated !== false);
       setEdgeLabelColor(selectedEdge.labelStyle?.fill || "#374151");
+      
+      // ADICIONAR ESTAS LINHAS:
+      setEdgeLabelBold(selectedEdge.labelStyle?.fontWeight === 'bold' || false);
+      setEdgeLabelItalic(selectedEdge.labelStyle?.fontStyle === 'italic' || false);
+      setEdgeLabelUnderline(selectedEdge.labelStyle?.textDecoration === 'underline' || false);
       
       if (selectedEdge.markerEnd && typeof selectedEdge.markerEnd === 'object' && selectedEdge.markerEnd?.type) {
         setArrowType(selectedEdge.markerEnd.type);
@@ -479,6 +488,46 @@ const Sidebar = ({
     }
   };
 
+  // NOVOS HANDLERS para formatação do label do edge
+  const handleEdgeLabelBoldChange = () => {
+    const newBold = !edgeLabelBold;
+    setEdgeLabelBold(newBold);
+    if (selectedEdge) {
+      onUpdateEdge(selectedEdge.id, { 
+        labelStyle: { 
+          ...selectedEdge.labelStyle,
+          fontWeight: newBold ? 'bold' : 'normal'
+        }
+      });
+    }
+  };
+
+  const handleEdgeLabelItalicChange = () => {
+    const newItalic = !edgeLabelItalic;
+    setEdgeLabelItalic(newItalic);
+    if (selectedEdge) {
+      onUpdateEdge(selectedEdge.id, { 
+        labelStyle: { 
+          ...selectedEdge.labelStyle,
+          fontStyle: newItalic ? 'italic' : 'normal'
+        }
+      });
+    }
+  };
+
+  const handleEdgeLabelUnderlineChange = () => {
+    const newUnderline = !edgeLabelUnderline;
+    setEdgeLabelUnderline(newUnderline);
+    if (selectedEdge) {
+      onUpdateEdge(selectedEdge.id, { 
+        labelStyle: { 
+          ...selectedEdge.labelStyle,
+          textDecoration: newUnderline ? 'underline' : 'none'
+        }
+      });
+    }
+  };
+
   // Componente de abas
   const TabButton = ({ id, label, icon, isActive, onClick }: any) => (
     <button
@@ -722,6 +771,9 @@ const Sidebar = ({
                         type: edgeType,
                         animated: edgeAnimated,
                         labelColor: edgeLabelColor,
+                        labelBold: edgeLabelBold,        // NOVO
+                        labelItalic: edgeLabelItalic,    // NOVO
+                        labelUnderline: edgeLabelUnderline, // NOVO
                         arrowType,
                         arrowSize,
                         hasStartArrow,
@@ -1222,6 +1274,9 @@ const Sidebar = ({
                       type: edgeType,
                       animated: edgeAnimated,
                       labelColor: edgeLabelColor,
+                      labelBold: edgeLabelBold,        // NOVO
+                      labelItalic: edgeLabelItalic,    // NOVO
+                      labelUnderline: edgeLabelUnderline, // NOVO
                       arrowType,
                       arrowSize,
                       hasStartArrow,
@@ -1229,7 +1284,7 @@ const Sidebar = ({
                   />
                 </div>
 
-                {/* Resto dos controles de edge (mantidos iguais) */}
+                {/* Texto da Conexão */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Texto da Conexão
@@ -1243,6 +1298,7 @@ const Sidebar = ({
                   />
                 </div>
 
+                {/* Cor do Texto */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Cor do Texto
@@ -1263,6 +1319,49 @@ const Sidebar = ({
                   </div>
                 </div>
 
+                {/* NOVA SEÇÃO: Formatação do Texto */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Formatação do Texto
+                  </label>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={handleEdgeLabelBoldChange}
+                      className={`px-3 py-2 text-sm font-bold border rounded transition-colors ${
+                        edgeLabelBold 
+                          ? 'bg-blue-500 text-white border-blue-500' 
+                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                      }`}
+                      title="Negrito"
+                    >
+                      <strong>B</strong>
+                    </button>
+                    <button
+                      onClick={handleEdgeLabelItalicChange}
+                      className={`px-3 py-2 text-sm italic border rounded transition-colors ${
+                        edgeLabelItalic 
+                          ? 'bg-blue-500 text-white border-blue-500' 
+                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                      }`}
+                      title="Itálico"
+                    >
+                      <em>I</em>
+                    </button>
+                    <button
+                      onClick={handleEdgeLabelUnderlineChange}
+                      className={`px-3 py-2 text-sm border rounded transition-colors ${
+                        edgeLabelUnderline 
+                          ? 'bg-blue-500 text-white border-blue-500' 
+                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                      }`}
+                      title="Sublinhado"
+                    >
+                      <span style={{ textDecoration: 'underline' }}>U</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Cor da Linha */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Cor da Linha
@@ -1379,6 +1478,9 @@ const Sidebar = ({
                           fontSize="12"
                           fill={edgeLabelColor}
                           fillOpacity={edgeOpacity}
+                          fontWeight={edgeLabelBold ? 'bold' : 'normal'}
+                          fontStyle={edgeLabelItalic ? 'italic' : 'normal'}
+                          textDecoration={edgeLabelUnderline ? 'underline' : 'none'}
                         >
                           {edgeLabel}
                         </text>
@@ -1402,6 +1504,7 @@ const Sidebar = ({
                         </circle>
                       )}
                     </svg>
+                    
                     <div className="text-xs text-gray-500 mt-2 text-center">
                       {edgeType === "smoothstep" && "Linha com curvas suaves"}
                       {edgeType === "straight" && "Linha reta"}
