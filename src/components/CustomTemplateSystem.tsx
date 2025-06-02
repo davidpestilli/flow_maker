@@ -13,7 +13,6 @@ interface CustomTemplateSystemProps {
   onApplyNodeTemplate: () => void;
   onApplyEdgeTemplate: () => void;
   onClearTemplate: () => void;
-  // NOVO: Estados atuais da sidebar
   currentNodeData?: any;
   currentEdgeData?: any;
 }
@@ -30,73 +29,10 @@ const CustomTemplateSystem = ({
   onApplyNodeTemplate,
   onApplyEdgeTemplate,
   onClearTemplate,
-  currentNodeData, // NOVO
-  currentEdgeData, // NOVO
+  currentNodeData,
+  currentEdgeData,
 }: CustomTemplateSystemProps) => {
   
-  // Função para extrair template de nó diretamente dos dados atuais
-  const extractNodeTemplate = (node: Node) => {
-    return {
-      // Propriedades de texto
-      text: node.data.text || node.data.label,
-      fontSize: node.data.fontSize || 14,
-      fontFamily: node.data.fontFamily || "Inter",
-      textAlign: node.data.textAlign || "center",
-      isBold: node.data.isBold || false,
-      isItalic: node.data.isItalic || false,
-      isStrikethrough: node.data.isStrikethrough || false,
-      textColor: node.data.textColor || "#000000",
-      
-      // Propriedades de estilo
-      backgroundColor: node.data.backgroundColor || "#ffffff",
-      borderColor: node.data.borderColor || "#9ca3af",
-      borderWidth: node.data.borderWidth || 2,
-      borderRadius: node.data.borderRadius || 8,
-      
-      // Propriedades de layout
-      nodeWidth: node.data.nodeWidth || "auto",
-      nodeHeight: node.data.nodeHeight || "auto",
-      padding: node.data.padding || 16,
-      
-      // Propriedades de efeitos
-      hasShadow: node.data.hasShadow !== false,
-      shadowOpacity: node.data.shadowOpacity || 0.1,
-      nodeOpacity: node.data.nodeOpacity || 1,
-      
-      // Ícone
-      selectedIcon: node.data.selectedIcon || "",
-    };
-  };
-
-  // Função para extrair template de edge diretamente dos dados atuais
-  const extractEdgeTemplate = (edge: Edge) => {
-    return {
-      // Propriedades básicas
-      label: edge.label ? String(edge.label) : "",
-      type: edge.type || "smoothstep",
-      animated: edge.animated !== false,
-      
-      // Propriedades de estilo
-      color: edge.style?.stroke || "#374151",
-      width: typeof edge.style?.strokeWidth === 'number' ? 
-        edge.style.strokeWidth : 
-        parseInt(edge.style?.strokeWidth as string) || 2,
-      opacity: typeof edge.style?.opacity === 'number' ? 
-        edge.style.opacity : 
-        parseFloat(edge.style?.opacity as string) || 1,
-      strokeDasharray: edge.style?.strokeDasharray,
-      
-      // Propriedades de label
-      labelColor: edge.labelStyle?.fill || "#374151",
-      labelBold: edge.labelStyle?.fontWeight === 'bold' || false,
-      labelItalic: edge.labelStyle?.fontStyle === 'italic' || false,
-      labelUnderline: edge.labelStyle?.textDecoration === 'underline' || false,
-      
-      // Propriedades de setas
-      markerEnd: edge.markerEnd,
-      markerStart: edge.markerStart,
-    };
-  };
 
   const handleCopyNodeTemplate = () => {
     if (selectedNode && currentNodeData) {
@@ -127,29 +63,29 @@ const CustomTemplateSystem = ({
     }
   };
 
-  const handleCopyEdgeTemplate = () => {
-    if (selectedEdge && currentEdgeData) {
-      // Usar os dados atuais da sidebar em vez dos dados do edge
-      const templateData = {
-        label: currentEdgeData.label,
-        type: currentEdgeData.type,
-        animated: currentEdgeData.animated,
-        color: currentEdgeData.color,
-        width: currentEdgeData.width,
-        opacity: currentEdgeData.opacity,
-        style: currentEdgeData.style,
-        labelColor: currentEdgeData.labelColor,
-        labelBold: currentEdgeData.labelBold,
-        labelItalic: currentEdgeData.labelItalic,
-        labelUnderline: currentEdgeData.labelUnderline,
-        arrowType: currentEdgeData.arrowType,
-        arrowSize: currentEdgeData.arrowSize,
-        hasStartArrow: currentEdgeData.hasStartArrow,
-      };
-      console.log('Copying edge template with CURRENT sidebar data:', templateData);
-      onCopyEdgeTemplate(templateData);
-    }
-  };
+const handleCopyEdgeTemplate = () => {
+  if (selectedEdge && currentEdgeData) {
+    // Usar os dados atuais da sidebar em vez dos dados do edge
+    const templateData = {
+      label: currentEdgeData.label,
+      type: currentEdgeData.type,
+      animated: currentEdgeData.animated,
+      color: currentEdgeData.color,
+      width: currentEdgeData.width,
+      opacity: currentEdgeData.opacity,
+      style: currentEdgeData.style,
+      labelColor: currentEdgeData.labelColor,
+      labelBold: currentEdgeData.labelBold,
+      labelItalic: currentEdgeData.labelItalic,
+      labelUnderline: currentEdgeData.labelUnderline,
+      arrowType: currentEdgeData.arrowType,  // MODIFICAR: usar arrowType em vez de markerEnd/markerStart
+      arrowSize: currentEdgeData.arrowSize,
+      hasStartArrow: currentEdgeData.hasStartArrow,
+    };
+    console.log('Copying edge template with CURRENT sidebar data:', templateData);
+    onCopyEdgeTemplate(templateData);
+  }
+};
 
   const hasNodeTemplate = globalTemplate && globalTemplate.type === 'node';
   const hasEdgeTemplate = globalTemplate && globalTemplate.type === 'edge';

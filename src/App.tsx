@@ -101,60 +101,70 @@ const copyEdgeTemplate = (templateData: any) => {
     setTimeout(() => setShowTemplateSuccess(false), 1500);
   };
 
-  // ATUALIZADA: Função para aplicar template em edge
-  const applyEdgeTemplate = () => {
-    if (!globalTemplate || globalTemplate.type !== 'edge' || !selectedEdge) return;
+// ATUALIZADA: Função para aplicar template em edge
+const applyEdgeTemplate = () => {
+  if (!globalTemplate || globalTemplate.type !== 'edge' || !selectedEdge) return;
 
-    const edgeUpdates: any = {
-      style: {
-        stroke: globalTemplate.data.color,
-        strokeWidth: globalTemplate.data.width,
-        opacity: globalTemplate.data.opacity,
-      },
-      type: globalTemplate.data.type,
-      animated: globalTemplate.data.animated,
+  const edgeUpdates: any = {
+    style: {
+      stroke: globalTemplate.data.color,
+      strokeWidth: globalTemplate.data.width,
+      opacity: globalTemplate.data.opacity,
+    },
+    type: globalTemplate.data.type,
+    animated: globalTemplate.data.animated,
+  };
+
+  // Adicionar strokeDasharray baseado no estilo
+  if (globalTemplate.data.style === "dashed") {
+    edgeUpdates.style.strokeDasharray = "5,5";
+  } else if (globalTemplate.data.style === "dotted") {
+    edgeUpdates.style.strokeDasharray = "2,2";
+  }
+
+  // Adicionar label se existir
+  if (globalTemplate.data.label) {
+    edgeUpdates.label = globalTemplate.data.label;
+    edgeUpdates.labelStyle = { 
+      fill: globalTemplate.data.labelColor,
+      fontWeight: globalTemplate.data.labelBold ? 'bold' : 'normal',
+      fontStyle: globalTemplate.data.labelItalic ? 'italic' : 'normal',
+      textDecoration: globalTemplate.data.labelUnderline ? 'underline' : 'none'
+    };
+  }
+
+  // CORRIGIR: Adicionar markers com verificação do arrowType
+  if (globalTemplate.data.arrowType && globalTemplate.data.arrowType !== "none") {
+    edgeUpdates.markerEnd = {
+      type: globalTemplate.data.arrowType,
+      width: globalTemplate.data.arrowSize || 20,
+      height: globalTemplate.data.arrowSize || 20,
+      color: globalTemplate.data.color
     };
 
-    // Adicionar strokeDasharray baseado no estilo
-    if (globalTemplate.data.style === "dashed") {
-      edgeUpdates.style.strokeDasharray = "5,5";
-    } else if (globalTemplate.data.style === "dotted") {
-      edgeUpdates.style.strokeDasharray = "2,2";
-    }
-
-    // Adicionar label se existir
-    if (globalTemplate.data.label) {
-      edgeUpdates.label = globalTemplate.data.label;
-      edgeUpdates.labelStyle = { 
-        fill: globalTemplate.data.labelColor,
-        // ADICIONAR ESTAS LINHAS:
-        fontWeight: globalTemplate.data.labelBold ? 'bold' : 'normal',
-        fontStyle: globalTemplate.data.labelItalic ? 'italic' : 'normal',
-        textDecoration: globalTemplate.data.labelUnderline ? 'underline' : 'none'
-      };
-    }
-
-    // Adicionar markers
-    if (globalTemplate.data.markerEnd) {
-      edgeUpdates.markerEnd = {
-        ...globalTemplate.data.markerEnd,
-        color: globalTemplate.data.color
-      };
-    }
-
-    if (globalTemplate.data.markerStart) {
+    // Adicionar seta inicial se necessário
+    if (globalTemplate.data.hasStartArrow) {
       edgeUpdates.markerStart = {
-        ...globalTemplate.data.markerStart,
+        type: globalTemplate.data.arrowType,
+        width: globalTemplate.data.arrowSize || 20,
+        height: globalTemplate.data.arrowSize || 20,
         color: globalTemplate.data.color
       };
+    } else {
+      edgeUpdates.markerStart = null;
     }
+  } else {
+    // Remover setas se o template não tem setas
+    edgeUpdates.markerEnd = null;
+    edgeUpdates.markerStart = null;
+  }
 
-    handleUpdateEdge(selectedEdge.id, edgeUpdates);
+  handleUpdateEdge(selectedEdge.id, edgeUpdates);
 
-    // Mostrar feedback visual
-    setShowTemplateSuccess(true);
-    setTimeout(() => setShowTemplateSuccess(false), 1500);
-  };
+  // Mostrar feedback visual
+  setShowTemplateSuccess(true);
+  setTimeout(() => setShowTemplateSuccess(false), 1500);
+};
 
   // NOVA: Função para limpar template
   const clearTemplate = () => {
