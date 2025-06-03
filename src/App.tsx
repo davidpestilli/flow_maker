@@ -298,7 +298,6 @@ const copyNodeTemplate = () => {
   const nodeTemplate = {
     type: 'node',
     data: {
-      text: sidebarData.text,
       fontSize: sidebarData.fontSize,
       fontFamily: sidebarData.fontFamily,
       textAlign: sidebarData.textAlign,
@@ -344,7 +343,6 @@ const copyEdgeTemplate = () => {
   const edgeTemplate = {
     type: 'edge',
     data: {
-      label: sidebarData.label,
       type: sidebarData.type,
       animated: sidebarData.animated,
       color: sidebarData.color,
@@ -379,7 +377,6 @@ const copyEdgeTemplate = () => {
       console.log('Applying node template:', templateData);
       
       handleUpdateNode(selectedNode.id, {
-        text: templateData.text,
         fontSize: templateData.fontSize,
         fontFamily: templateData.fontFamily,
         textAlign: templateData.textAlign,
@@ -432,15 +429,12 @@ const copyEdgeTemplate = () => {
       }
 
       // Adicionar label se existir
-      if (templateData.label) {
-        edgeUpdates.label = templateData.label;
         edgeUpdates.labelStyle = { 
           fill: templateData.labelColor,
           fontWeight: templateData.labelBold ? 'bold' : 'normal',
           fontStyle: templateData.labelItalic ? 'italic' : 'normal',
           textDecoration: templateData.labelUnderline ? 'underline' : 'none'
         };
-      }
 
       // Adicionar markers com verificação do arrowType
       if (templateData.arrowType && templateData.arrowType !== "none") {
