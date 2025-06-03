@@ -457,7 +457,7 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
 
       {/* Instruções de uso para sub-fluxograma */}
       {isSubFlow && (
-        <div className="absolute top-36 right-1 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
+        <div className="absolute top-48 right-1 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
           <h3 className="font-semibold text-sm mb-2 text-gray-800">🔗 Sub-fluxograma</h3>
         </div>
       )}

@@ -82,17 +82,6 @@ const CustomNode = ({ data, selected }: NodeProps) => {
           </span>
         )}
         <span style={{ wordBreak: 'break-word' }}>{text}</span>
-        {/* NOVO: Indicador visual para nós clicáveis no modo interativo */}
-        {isInteractiveMode && isClickable && (
-          <span style={{ 
-            marginLeft: '4px', 
-            fontSize: '10px', 
-            opacity: 0.7,
-            color: '#3b82f6'
-          }}>
-            📍
-          </span>
-        )}
       </div>
     );
   };
@@ -238,18 +227,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
                     {selectedIcon}
                   </span>
                 )}
-                <span>{text}</span>
-                {/* Indicador para triângulos clicáveis */}
-                {isInteractiveMode && isClickable && (
-                  <span style={{ 
-                    marginLeft: '4px', 
-                    fontSize: '10px', 
-                    opacity: 0.7,
-                    color: '#3b82f6'
-                  }}>
-                    📍
-                  </span>
-                )}
+                  <span>{text}</span>
               </div>
             </div>
           </div>
@@ -344,6 +322,24 @@ const CustomNode = ({ data, selected }: NodeProps) => {
     <div className="relative flex items-center justify-center">
       {renderShape()}
       {renderHandles()}
+      
+      {/* Indicador visual abaixo do nó para conteúdo interativo */}
+      {isInteractiveMode && isClickable && (
+        <div style={{
+          position: 'absolute',
+          bottom: '-20px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          fontSize: '12px',
+          color: '#3b82f6',
+          fontWeight: 'bold',
+          textShadow: '1px 1px 2px rgba(255, 255, 255, 0.8)',
+          zIndex: 5,
+          pointerEvents: 'none'
+        }}>
+          ...
+        </div>
+      )}
     </div>
   );
 };
