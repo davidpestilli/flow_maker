@@ -38,9 +38,7 @@ interface CriacaoCanvasProps {
   setLoadCanvasDataFunc?: (func: (nodes: Node[], edges: Edge[]) => void) => void;
 }
 
-const CriacaoCanvas = ({ 
-  selectedNode, 
-  selectedEdge, 
+const CriacaoCanvas = ({
   onNodeSelect, 
   onEdgeSelect, 
   setUpdateNodeFunc, 
@@ -420,7 +418,7 @@ const CriacaoCanvas = ({
   }, [onNodeSelect, onEdgeSelect, onMultipleNodesSelect, onMultipleEdgesSelect]);
 
   // Função personalizada para validar conexões
-  const isValidConnection = useCallback((connection: Connection) => {
+  const isValidConnection = useCallback(() => {
     // Permite conectar qualquer handle a qualquer handle
     // Mesmo que ambos sejam do tipo "source"
     return true;

@@ -47,8 +47,6 @@ const Sidebar = ({
   selectedEdges = [],
   onUpdateNode, 
   onUpdateEdge,
-  onUpdateMultipleNodes,
-  onUpdateMultipleEdges,
   globalTemplate,
   showTemplateSuccess,
   onCopyNodeTemplate,

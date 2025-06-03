@@ -1,4 +1,3 @@
-import React from "react";
 import type { Node, Edge } from "reactflow";
 
 interface CustomTemplateSystemProps {

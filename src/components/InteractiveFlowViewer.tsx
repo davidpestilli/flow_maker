@@ -300,7 +300,7 @@ const nodeTypes = {
 };
 
 // Componente principal do visualizador
-const InteractiveFlowViewerContent = ({ flow, publishedFlows, onClose, isSubFlow = false }: InteractiveFlowViewerProps) => {
+const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false }: InteractiveFlowViewerProps) => {
   const [showContentModal, setShowContentModal] = useState(false);
   const [showSubFlowModal, setShowSubFlowModal] = useState(false);
   const [modalContent, setModalContent] = useState<ModalContent>({});
@@ -329,8 +329,8 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, onClose, isSubFlow
   // CORREÇÃO PRINCIPAL: Normalizar edges para garantir visibilidade e handles corretos
   const normalizedEdges = normalizeEdgesForViewing(flow.edges);
 
-  const [nodes, setNodes] = useNodesState(interactiveNodes);
-  const [edges, setEdges] = useEdgesState(normalizedEdges);
+  const [nodes] = useNodesState(interactiveNodes);
+  const [edges] = useEdgesState(normalizedEdges);
 
   // Debug: Log para verificar se as edges estão sendo processadas corretamente
   console.log('InteractiveFlowViewer: Original flow:', flow);

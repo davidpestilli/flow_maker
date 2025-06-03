@@ -408,20 +408,17 @@ const App = () => {
   };
 
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+    // CORREÇÃO PRINCIPAL: Remover altura fixa e usar estrutura flexível para scroll
+    <div className="h-screen flex flex-col">
       <Navbar activeTab={activeTab} onTabChange={handleTabChange} />
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+      
+      {/* CORREÇÃO: Container principal com altura flexível */}
+      <div className="flex-1 flex overflow-hidden">
         {/* Renderizar conteúdo baseado na aba ativa */}
         {activeTab === 'creator' ? (
           <>
             {/* SIDEBAR COM LARGURA FIXA - apenas na aba Creator */}
-            <div style={{ 
-              width: '320px', 
-              flexShrink: 0, 
-              backgroundColor: 'white', 
-              borderRight: '1px solid #d1d5db',
-              height: '100%'
-            }}>
+            <div className="w-80 flex-shrink-0 bg-white border-r border-gray-300 h-full">
               <Sidebar 
                 selectedNode={selectedNode}
                 selectedEdge={selectedEdge}
@@ -434,8 +431,8 @@ const App = () => {
                 // Props do template
                 globalTemplate={globalTemplate}
                 showTemplateSuccess={showTemplateSuccess}
-                onCopyNodeTemplate={copyNodeTemplate}
-                onCopyEdgeTemplate={copyEdgeTemplate}
+                onCopyNodeTemplate={() => copyNodeTemplate({})}
+                onCopyEdgeTemplate={() => copyEdgeTemplate({})}
                 onApplyNodeTemplate={applyNodeTemplate}
                 onApplyEdgeTemplate={applyEdgeTemplate}
                 onClearTemplate={clearTemplate}
@@ -454,7 +451,7 @@ const App = () => {
             </div>
             
             {/* CANVAS OCUPA O RESTO DO ESPAÇO */}
-            <div style={{ flex: 1, height: '100%' }}>
+            <div className="flex-1 h-full">
               <Criacao 
                 selectedNode={selectedNode}
                 selectedEdge={selectedEdge}
@@ -471,8 +468,8 @@ const App = () => {
             </div>
           </>
         ) : (
-          /* Aba Publisher ocupa toda a largura */
-          <div style={{ flex: 1, height: '100%' }}>
+          /* CORREÇÃO FINAL: Aba Publisher com position relative para permitir scroll absoluto */
+          <div style={{ position: 'relative', flex: 1 }}>
             <Publisher 
               publishedFlows={publishedFlows}
               // Props para ações de gerenciamento

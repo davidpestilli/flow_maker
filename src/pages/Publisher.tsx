@@ -1,10 +1,9 @@
-// Publisher.tsx - Atualizado com funcionalidades Supabase
+// Publisher.tsx - Scroll forçado com position absolute
 
 import React, { useState, useEffect } from 'react';
 import type { Node, Edge } from "reactflow";
 import InteractiveFlowViewer from '../components/InteractiveFlowViewer';
 import { FlowService } from '../services/flowService';
-import type { FlowData } from '../services/flowService';
 
 interface PublishedFlow {
   id: string;
@@ -38,7 +37,8 @@ const Publisher = ({
   const [supabaseConnected, setSupabaseConnected] = useState<boolean | null>(null);
   const [showSupabasePanel, setShowSupabasePanel] = useState(false);
   const [saveResults, setSaveResults] = useState<Map<string, { success: boolean; message: string }>>(new Map());
-
+  const [deleteMenuOpen, setDeleteMenuOpen] = useState<string | null>(null);
+  
   // Verificar conexão com Supabase ao carregar o componente
   useEffect(() => {
     checkSupabaseConnection();
@@ -178,31 +178,23 @@ const Publisher = ({
   // Função para excluir fluxo do Supabase
   const handleDeleteFromSupabase = async (flowId: string) => {
     if (!supabaseConnected) {
-      alert('Supabase não está conectado. Verifique a configuração.');
+      alert('Supabase não está conectado.');
       return;
     }
 
-    const confirmDelete = window.confirm(
-      'Deseja excluir este fluxo do Supabase? Esta ação não pode ser desfeita.'
-    );
-
-    if (!confirmDelete) return;
-
-    try {
-      const result = await FlowService.deleteFlow(flowId);
-      
-      if (result.success) {
-        alert('Fluxo excluído do Supabase com sucesso!');
-        // Também excluir localmente se desejado
-        if (onDeleteFlow) {
-          onDeleteFlow(flowId);
+    if (window.confirm('Excluir do Supabase E localmente? Não pode ser desfeito.')) {
+      try {
+        const result = await FlowService.deleteFlow(flowId);
+        if (result.success) {
+          if (onDeleteFlow) onDeleteFlow(flowId);
+          alert('Excluído com sucesso!');
+          setDeleteMenuOpen(null);
+        } else {
+          alert(`Erro: ${result.error}`);
         }
-      } else {
-        alert(`Erro ao excluir fluxo: ${result.error}`);
+      } catch (error) {
+        alert('Erro inesperado');
       }
-    } catch (error) {
-      console.error('Erro ao excluir fluxo:', error);
-      alert('Erro inesperado ao excluir fluxo do Supabase');
     }
   };
 
@@ -256,380 +248,704 @@ const Publisher = ({
     }
   };
 
-  const handleDelete = (flowId: string) => {
-    if (onDeleteFlow) {
-      onDeleteFlow(flowId);
-    }
-  };
-
   return (
-    <div className="h-full bg-gray-50 p-6">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-3">
-              <div className="text-4xl">📤</div>
-              <div>
-                <h1 className="text-3xl font-bold text-gray-800">Publisher</h1>
-                <p className="text-gray-600">Seus fluxogramas publicados</p>
-              </div>
-            </div>
-            
-            {/* Botão do Painel Supabase */}
-            <button
-              onClick={() => setShowSupabasePanel(!showSupabasePanel)}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center space-x-2 ${
-                supabaseConnected === true 
-                  ? 'bg-green-100 text-green-800 hover:bg-green-200' 
-                  : supabaseConnected === false 
-                  ? 'bg-red-100 text-red-800 hover:bg-red-200'
-                  : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
-              }`}
-            >
-              <span>💾</span>
-              <span>Supabase</span>
-              {supabaseConnected === true && <span className="text-green-600">●</span>}
-              {supabaseConnected === false && <span className="text-red-600">●</span>}
-            </button>
-          </div>
-
-          {/* Painel Supabase Expansível */}
-          {showSupabasePanel && (
-            <div className="bg-white p-6 rounded-lg shadow-md border mb-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-800 flex items-center space-x-2">
-                  <span>💾</span>
-                  <span>Gerenciar Supabase</span>
-                  <span className={`w-2 h-2 rounded-full ${
-                    supabaseConnected === true ? 'bg-green-500' : 
-                    supabaseConnected === false ? 'bg-red-500' : 'bg-gray-500'
-                  }`}></span>
-                </h3>
-                <button
-                  onClick={() => setShowSupabasePanel(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Carregar do Supabase */}
-                <button
-                  onClick={handleLoadFromSupabase}
-                  disabled={!supabaseConnected || loadingFromSupabase}
-                  className={`p-4 rounded-lg border text-center transition-colors ${
-                    supabaseConnected 
-                      ? 'bg-blue-50 border-blue-200 text-blue-800 hover:bg-blue-100' 
-                      : 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed'
-                  }`}
-                >
-                  <div className="text-2xl mb-2">📥</div>
-                  <div className="font-medium">
-                    {loadingFromSupabase ? 'Carregando...' : 'Carregar Fluxos'}
-                  </div>
-                  <div className="text-sm opacity-75">
-                    Importar do Supabase
-                  </div>
-                </button>
-
-                {/* Salvar Todos */}
-                <button
-                  onClick={handleSaveAllToSupabase}
-                  disabled={!supabaseConnected || publishedFlows.length === 0}
-                  className={`p-4 rounded-lg border text-center transition-colors ${
-                    supabaseConnected && publishedFlows.length > 0
-                      ? 'bg-green-50 border-green-200 text-green-800 hover:bg-green-100' 
-                      : 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed'
-                  }`}
-                >
-                  <div className="text-2xl mb-2">💾</div>
-                  <div className="font-medium">Salvar Todos</div>
-                  <div className="text-sm opacity-75">
-                    {publishedFlows.length} fluxo(s)
-                  </div>
-                </button>
-
-                {/* Status da Conexão */}
-                <button
-                  onClick={checkSupabaseConnection}
-                  className="p-4 rounded-lg border text-center transition-colors bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100"
-                >
-                  <div className="text-2xl mb-2">🔍</div>
-                  <div className="font-medium">Verificar Conexão</div>
-                  <div className="text-sm opacity-75">
-                    {supabaseConnected === true ? 'Conectado' : 
-                     supabaseConnected === false ? 'Desconectado' : 'Verificando...'}
-                  </div>
-                </button>
-              </div>
-
-              {!supabaseConnected && (
-                <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                  <p className="text-yellow-800 text-sm">
-                    <strong>⚠️ Supabase não conectado:</strong> Verifique se as variáveis de ambiente VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY estão configuradas corretamente.
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-          
-          {/* Estatísticas */}
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-blue-600">{publishedFlows.length}</div>
-                  <div className="text-sm text-gray-500">Fluxogramas</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">
-                    {publishedFlows.reduce((acc, flow) => acc + flow.nodes.length, 0)}
-                  </div>
-                  <div className="text-sm text-gray-500">Total de Nós</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-purple-600">
-                    {publishedFlows.reduce((acc, flow) => acc + flow.edges.length, 0)}
-                  </div>
-                  <div className="text-sm text-gray-500">Total de Conexões</div>
+      <>
+        {/* ESTRATÉGIA ALTERNATIVA: Position absolute para forçar scroll */}
+        <div 
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        overflowY: 'auto',
+        backgroundColor: '#f9fafb'
+      }}
+    >
+      {/* Container de conteúdo com padding adequado */}
+      <div style={{ padding: '24px', paddingBottom: '48px' }}>
+        <div style={{ maxWidth: '1152px', margin: '0 auto' }}>
+          {/* Header */}
+          <div style={{ marginBottom: '32px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ fontSize: '2.5rem' }}>📤</div>
+                <div>
+                  <h1 style={{ fontSize: '1.875rem', fontWeight: 'bold', color: '#1f2937', margin: 0 }}>Publisher</h1>
+                  <p style={{ color: '#6b7280', margin: 0 }}>Seus fluxogramas publicados</p>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Lista de Fluxogramas */}
-        {publishedFlows.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="text-6xl mb-4">📭</div>
-            <h3 className="text-xl font-semibold text-gray-800 mb-2">
-              Nenhum fluxograma publicado ainda
-            </h3>
-            <p className="text-gray-600 mb-6">
-              Vá para a aba Creator, crie seu fluxograma e clique em "Publicar"
-            </p>
-            <div className="bg-white p-6 rounded-lg shadow-md max-w-md mx-auto">
-              <h4 className="font-semibold text-gray-800 mb-3">Como publicar:</h4>
-              <ol className="text-left text-sm text-gray-600 space-y-2">
-                <li>1. 🎨 Vá para a aba <strong>Creator</strong></li>
-                <li>2. 📝 Dê um nome ao seu fluxograma</li>
-                <li>3. ✏️ Crie seus elementos e conexões</li>
-                <li>4. 📤 Clique em <strong>"Publicar Fluxograma"</strong></li>
-              </ol>
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {publishedFlows.map((flow) => {
-              const isSaving = savingFlows.has(flow.id);
-              const saveResult = saveResults.get(flow.id);
               
-              return (
-                <div 
-                  key={flow.id} 
-                  className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200 border"
-                >
-                  <div className="p-6">
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex items-center space-x-3">
-                        <div className="text-3xl">{getFlowIcon(flow.nodes)}</div>
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-gray-800 text-lg mb-1">
-                            {flow.title}
-                          </h3>
-                          <p className="text-xs text-gray-500">
-                            Publicado em {formatDate(flow.publishedAt)}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4 mb-4">
-                      <div className="text-center p-3 bg-blue-50 rounded-lg">
-                        <div className="text-lg font-semibold text-blue-600">
-                          {flow.nodes.length}
-                        </div>
-                        <div className="text-xs text-blue-500">Nós</div>
-                      </div>
-                      <div className="text-center p-3 bg-purple-50 rounded-lg">
-                        <div className="text-lg font-semibold text-purple-600">
-                          {flow.edges.length}
-                        </div>
-                        <div className="text-xs text-purple-500">Conexões</div>
-                      </div>
-                    </div>
+              {/* Botão do Painel Supabase */}
+              <button
+                onClick={() => setShowSupabasePanel(!showSupabasePanel)}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: '8px',
+                  fontWeight: '500',
+                  transition: 'colors 0.2s',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  backgroundColor: supabaseConnected === true ? '#dcfce7' : 
+                                  supabaseConnected === false ? '#fecaca' : '#f3f4f6',
+                  color: supabaseConnected === true ? '#166534' : 
+                         supabaseConnected === false ? '#991b1b' : '#374151'
+                }}
+              >
+                <span>💾</span>
+                <span>Supabase</span>
+                {supabaseConnected === true && <span style={{color: '#16a34a'}}>●</span>}
+                {supabaseConnected === false && <span style={{color: '#dc2626'}}>●</span>}
+              </button>
+            </div>
 
-                    {/* Preview dos tipos de nós */}
-                    <div className="mb-4">
-                      <p className="text-xs text-gray-500 mb-2">Elementos:</p>
-                      <div className="flex flex-wrap gap-1">
-                        {Array.from(new Set(flow.nodes.map(node => node.data.label))).map((type) => (
-                          <span 
-                            key={type}
-                            className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-full"
-                          >
-                            {type}
-                          </span>
-                        ))}
-                      </div>
+            {/* Painel Supabase Expansível */}
+            {showSupabasePanel && (
+              <div style={{ 
+                backgroundColor: 'white', 
+                padding: '24px', 
+                borderRadius: '8px', 
+                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', 
+                border: '1px solid #d1d5db', 
+                marginBottom: '24px' 
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                  <h3 style={{ 
+                    fontSize: '1.125rem', 
+                    fontWeight: '600', 
+                    color: '#1f2937', 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: '8px',
+                    margin: 0
+                  }}>
+                    <span>💾</span>
+                    <span>Gerenciar Supabase</span>
+                    <span style={{ 
+                      width: '8px', 
+                      height: '8px', 
+                      borderRadius: '50%',
+                      backgroundColor: supabaseConnected === true ? '#10b981' : 
+                                       supabaseConnected === false ? '#ef4444' : '#6b7280'
+                    }}></span>
+                  </h3>
+                  <button
+                    onClick={() => setShowSupabasePanel(false)}
+                    style={{
+                      color: '#9ca3af',
+                      backgroundColor: 'transparent',
+                      border: 'none',
+                      cursor: 'pointer',
+                      fontSize: '1.125rem'
+                    }}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div style={{ 
+                  display: 'grid', 
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
+                  gap: '16px' 
+                }}>
+                  {/* Carregar do Supabase */}
+                  <button
+                    onClick={handleLoadFromSupabase}
+                    disabled={!supabaseConnected || loadingFromSupabase}
+                    style={{
+                      padding: '16px',
+                      borderRadius: '8px',
+                      border: '1px solid',
+                      textAlign: 'center',
+                      transition: 'colors 0.2s',
+                      cursor: supabaseConnected ? 'pointer' : 'not-allowed',
+                      backgroundColor: supabaseConnected ? '#dbeafe' : '#f9fafb',
+                      borderColor: supabaseConnected ? '#93c5fd' : '#d1d5db',
+                      color: supabaseConnected ? '#1e40af' : '#9ca3af'
+                    }}
+                  >
+                    <div style={{ fontSize: '2rem', marginBottom: '8px' }}>📥</div>
+                    <div style={{ fontWeight: '500' }}>
+                      {loadingFromSupabase ? 'Carregando...' : 'Carregar Fluxos'}
                     </div>
+                    <div style={{ fontSize: '0.875rem', opacity: 0.75 }}>
+                      Importar do Supabase
+                    </div>
+                  </button>
 
-                    {/* Status de Salvamento no Supabase */}
-                    {saveResult && (
-                      <div className={`mb-3 p-2 rounded text-xs text-center ${
-                        saveResult.success 
-                          ? 'bg-green-50 text-green-800 border border-green-200' 
-                          : 'bg-red-50 text-red-800 border border-red-200'
-                      }`}>
-                        {saveResult.success ? '✅' : '❌'} {saveResult.message}
-                      </div>
-                    )}
+                  {/* Salvar Todos */}
+                  <button
+                    onClick={handleSaveAllToSupabase}
+                    disabled={!supabaseConnected || publishedFlows.length === 0}
+                    style={{
+                      padding: '16px',
+                      borderRadius: '8px',
+                      border: '1px solid',
+                      textAlign: 'center',
+                      transition: 'colors 0.2s',
+                      cursor: (supabaseConnected && publishedFlows.length > 0) ? 'pointer' : 'not-allowed',
+                      backgroundColor: (supabaseConnected && publishedFlows.length > 0) ? '#dcfce7' : '#f9fafb',
+                      borderColor: (supabaseConnected && publishedFlows.length > 0) ? '#86efac' : '#d1d5db',
+                      color: (supabaseConnected && publishedFlows.length > 0) ? '#166534' : '#9ca3af'
+                    }}
+                  >
+                    <div style={{ fontSize: '2rem', marginBottom: '8px' }}>💾</div>
+                    <div style={{ fontWeight: '500' }}>Salvar Todos</div>
+                    <div style={{ fontSize: '0.875rem', opacity: 0.75 }}>
+                      {publishedFlows.length} fluxo(s)
+                    </div>
+                  </button>
 
-                    {/* Ações Principais */}
-                    <div className="space-y-2 mb-4">
-                      <div className="flex space-x-2">
-                        <button 
-                          onClick={() => setViewingFlow(flow)}
-                          className="flex-1 px-3 py-2 bg-blue-500 text-white rounded text-sm hover:bg-blue-600 transition-colors flex items-center justify-center space-x-1"
-                        >
-                          <span>👁️</span>
-                          <span>Visualizar</span>
-                        </button>
-                        <button 
-                          onClick={() => handleEdit(flow.id)}
-                          className="flex-1 px-3 py-2 bg-green-500 text-white rounded text-sm hover:bg-green-600 transition-colors flex items-center justify-center space-x-1"
-                        >
-                          <span>✏️</span>
-                          <span>Editar</span>
-                        </button>
+                  {/* Status da Conexão */}
+                  <button
+                    onClick={checkSupabaseConnection}
+                    style={{
+                      padding: '16px',
+                      borderRadius: '8px',
+                      border: '1px solid #d1d5db',
+                      textAlign: 'center',
+                      transition: 'colors 0.2s',
+                      backgroundColor: '#f9fafb',
+                      color: '#374151',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <div style={{ fontSize: '2rem', marginBottom: '8px' }}>🔍</div>
+                    <div style={{ fontWeight: '500' }}>Verificar Conexão</div>
+                    <div style={{ fontSize: '0.875rem', opacity: 0.75 }}>
+                      {supabaseConnected === true ? 'Conectado' : 
+                       supabaseConnected === false ? 'Desconectado' : 'Verificando...'}
+                    </div>
+                  </button>
+                </div>
+
+                {!supabaseConnected && (
+                  <div style={{ 
+                    marginTop: '16px', 
+                    padding: '12px', 
+                    backgroundColor: '#fefce8', 
+                    border: '1px solid #fde68a', 
+                    borderRadius: '8px' 
+                  }}>
+                    <p style={{ color: '#92400e', fontSize: '0.875rem', margin: 0 }}>
+                      <strong>⚠️ Supabase não conectado:</strong> Verifique se as variáveis de ambiente VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY estão configuradas corretamente.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+            
+            {/* Estatísticas */}
+            <div style={{ 
+              backgroundColor: 'white', 
+              padding: '16px', 
+              borderRadius: '8px', 
+              boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)', 
+              border: '1px solid #e5e7eb' 
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#2563eb' }}>{publishedFlows.length}</div>
+                    <div style={{ fontSize: '0.875rem', color: '#6b7280' }}>Fluxogramas</div>
+                  </div>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#16a34a' }}>
+                      {publishedFlows.reduce((acc, flow) => acc + flow.nodes.length, 0)}
+                    </div>
+                    <div style={{ fontSize: '0.875rem', color: '#6b7280' }}>Total de Nós</div>
+                  </div>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#9333ea' }}>
+                      {publishedFlows.reduce((acc, flow) => acc + flow.edges.length, 0)}
+                    </div>
+                    <div style={{ fontSize: '0.875rem', color: '#6b7280' }}>Total de Conexões</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          {/* Lista de Fluxogramas */}
+          {publishedFlows.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '48px 0' }}>
+              <div style={{ fontSize: '4rem', marginBottom: '16px' }}>📭</div>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: '600', color: '#1f2937', marginBottom: '8px' }}>
+                Nenhum fluxograma publicado ainda
+              </h3>
+              <p style={{ color: '#6b7280', marginBottom: '24px' }}>
+                Vá para a aba Creator, crie seu fluxograma e clique em "Publicar"
+              </p>
+              <div style={{ 
+                backgroundColor: 'white', 
+                padding: '24px', 
+                borderRadius: '8px', 
+                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', 
+                maxWidth: '400px', 
+                margin: '0 auto' 
+              }}>
+                <h4 style={{ fontWeight: '600', color: '#1f2937', marginBottom: '12px' }}>Como publicar:</h4>
+                <ol style={{ textAlign: 'left', fontSize: '0.875rem', color: '#6b7280', paddingLeft: '20px', margin: 0 }}>
+                  <li style={{ marginBottom: '8px' }}>🎨 Vá para a aba <strong>Creator</strong></li>
+                  <li style={{ marginBottom: '8px' }}>📝 Dê um nome ao seu fluxograma</li>
+                  <li style={{ marginBottom: '8px' }}>✏️ Crie seus elementos e conexões</li>
+                  <li>📤 Clique em <strong>"Publicar Fluxograma"</strong></li>
+                </ol>
+              </div>
+            </div>
+          ) : (
+            <div style={{ 
+              display: 'grid', 
+              gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', 
+              gap: '24px' 
+            }}>
+              {publishedFlows.map((flow) => {
+                const isSaving = savingFlows.has(flow.id);
+                const saveResult = saveResults.get(flow.id);
+                
+                return (
+                  <div 
+                    key={flow.id} 
+                    style={{
+                      backgroundColor: 'white',
+                      borderRadius: '8px',
+                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+                      border: '1px solid #e5e7eb',
+                      transition: 'box-shadow 0.2s',
+                      cursor: 'pointer'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.1)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1)';
+                    }}
+                  >
+                    <div style={{ padding: '24px' }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '16px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <div style={{ fontSize: '1.875rem' }}>{getFlowIcon(flow.nodes)}</div>
+                          <div style={{ flex: 1 }}>
+                            <h3 style={{ fontWeight: '600', color: '#1f2937', fontSize: '1.125rem', marginBottom: '4px', margin: 0 }}>
+                              {flow.title}
+                            </h3>
+                            <p style={{ fontSize: '0.75rem', color: '#6b7280', margin: 0 }}>
+                              Publicado em {formatDate(flow.publishedAt)}
+                            </p>
+                          </div>
+                        </div>
                       </div>
                       
-                      {/* Ações Secundárias */}
-                      <div className="flex space-x-1">
-                        <button 
-                          onClick={() => handleDuplicate(flow.id)}
-                          className="flex-1 px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs hover:bg-gray-200 transition-colors flex items-center justify-center space-x-1"
-                          title="Duplicar fluxograma"
-                        >
-                          <span>📋</span>
-                          <span>Duplicar</span>
-                        </button>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+                        <div style={{ textAlign: 'center', padding: '12px', backgroundColor: '#dbeafe', borderRadius: '8px' }}>
+                          <div style={{ fontSize: '1.125rem', fontWeight: '600', color: '#2563eb' }}>
+                            {flow.nodes.length}
+                          </div>
+                          <div style={{ fontSize: '0.75rem', color: '#3b82f6' }}>Nós</div>
+                        </div>
+                        <div style={{ textAlign: 'center', padding: '12px', backgroundColor: '#f3e8ff', borderRadius: '8px' }}>
+                          <div style={{ fontSize: '1.125rem', fontWeight: '600', color: '#9333ea' }}>
+                            {flow.edges.length}
+                          </div>
+                          <div style={{ fontSize: '0.75rem', color: '#a855f7' }}>Conexões</div>
+                        </div>
+                      </div>
+
+                      {/* Preview dos tipos de nós */}
+                      <div style={{ marginBottom: '16px' }}>
+                        <p style={{ fontSize: '0.75rem', color: '#6b7280', marginBottom: '8px' }}>Elementos:</p>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                          {Array.from(new Set(flow.nodes.map(node => node.data.label))).map((type) => (
+                            <span 
+                              key={type}
+                              style={{
+                                padding: '2px 8px',
+                                backgroundColor: '#f3f4f6',
+                                color: '#6b7280',
+                                fontSize: '0.75rem',
+                                borderRadius: '9999px'
+                              }}
+                            >
+                              {type}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Status de Salvamento no Supabase */}
+                      {saveResult && (
+                        <div style={{
+                          marginBottom: '12px',
+                          padding: '8px',
+                          borderRadius: '4px',
+                          fontSize: '0.75rem',
+                          textAlign: 'center',
+                          backgroundColor: saveResult.success ? '#dcfce7' : '#fecaca',
+                          color: saveResult.success ? '#166534' : '#991b1b',
+                          border: `1px solid ${saveResult.success ? '#86efac' : '#fca5a5'}`
+                        }}>
+                          {saveResult.success ? '✅' : '❌'} {saveResult.message}
+                        </div>
+                      )}
+
+                      {/* Ações Principais */}
+                      <div style={{ marginBottom: '16px' }}>
+                        <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
+                          <button 
+                            onClick={() => setViewingFlow(flow)}
+                            style={{
+                              flex: 1,
+                              padding: '8px 12px',
+                              backgroundColor: '#3b82f6',
+                              color: 'white',
+                              borderRadius: '4px',
+                              fontSize: '0.875rem',
+                              border: 'none',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '4px',
+                              transition: 'background-color 0.2s'
+                            }}
+                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#2563eb'}
+                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#3b82f6'}
+                          >
+                            <span>👁️</span>
+                            <span>Visualizar</span>
+                          </button>
+                          <button 
+                            onClick={() => handleEdit(flow.id)}
+                            style={{
+                              flex: 1,
+                              padding: '8px 12px',
+                              backgroundColor: '#16a34a',
+                              color: 'white',
+                              borderRadius: '4px',
+                              fontSize: '0.875rem',
+                              border: 'none',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '4px',
+                              transition: 'background-color 0.2s'
+                            }}
+                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#15803d'}
+                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#16a34a'}
+                          >
+                            <span>✏️</span>
+                            <span>Editar</span>
+                          </button>
+                        </div>
                         
-                        {/* Botão Salvar no Supabase */}
-                        <button 
-                          onClick={() => handleSaveToSupabase(flow)}
-                          disabled={!supabaseConnected || isSaving}
-                          className={`flex-1 px-2 py-1 rounded text-xs transition-colors flex items-center justify-center space-x-1 ${
-                            supabaseConnected 
-                              ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' 
-                              : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                          }`}
-                          title="Salvar no Supabase"
-                        >
-                          <span>{isSaving ? '⏳' : '💾'}</span>
-                          <span>{isSaving ? 'Salvando...' : 'Salvar'}</span>
-                        </button>
-                        
-                        <button 
-                          onClick={() => handleDelete(flow.id)}
-                          className="flex-1 px-2 py-1 bg-red-100 text-red-700 rounded text-xs hover:bg-red-200 transition-colors flex items-center justify-center space-x-1"
-                          title="Excluir fluxograma"
-                        >
-                          <span>🗑️</span>
-                          <span>Excluir</span>
-                        </button>
+                        {/* Ações Secundárias */}
+                        <div style={{ display: 'flex', gap: '4px' }}>
+                          <button 
+                            onClick={() => handleDuplicate(flow.id)}
+                            style={{
+                              flex: 1,
+                              padding: '4px 8px',
+                              backgroundColor: '#f3f4f6',
+                              color: '#374151',
+                              borderRadius: '4px',
+                              fontSize: '0.75rem',
+                              border: 'none',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '4px',
+                              transition: 'background-color 0.2s'
+                            }}
+                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#e5e7eb'}
+                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f3f4f6'}
+                            title="Duplicar fluxograma"
+                          >
+                            <span>📋</span>
+                            <span>Duplicar</span>
+                          </button>
+                          
+                          {/* Botão Salvar no Supabase */}
+                          <button 
+                            onClick={() => handleSaveToSupabase(flow)}
+                            disabled={!supabaseConnected || isSaving}
+                            style={{
+                              flex: 1,
+                              padding: '4px 8px',
+                              borderRadius: '4px',
+                              fontSize: '0.75rem',
+                              border: 'none',
+                              cursor: supabaseConnected ? 'pointer' : 'not-allowed',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '4px',
+                              transition: 'background-color 0.2s',
+                              backgroundColor: supabaseConnected ? '#dbeafe' : '#f3f4f6',
+                              color: supabaseConnected ? '#1e40af' : '#9ca3af'
+                            }}
+                            onMouseEnter={(e) => {
+                              if (supabaseConnected) e.currentTarget.style.backgroundColor = '#bfdbfe';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = supabaseConnected ? '#dbeafe' : '#f3f4f6';
+                            }}
+                            title="Salvar no Supabase"
+                          >
+                            <span>{isSaving ? '⏳' : '💾'}</span>
+                            <span>{isSaving ? 'Salvando...' : 'Salvar'}</span>
+                          </button>
+                          
+<div style={{ flex: 1, position: 'relative' }}>
+  <button 
+    onClick={() => setDeleteMenuOpen(deleteMenuOpen === flow.id ? null : flow.id)}
+    style={{
+      width: '100%',
+      padding: '4px 8px',
+      backgroundColor: '#fecaca',
+      color: '#991b1b',
+      borderRadius: '4px',
+      fontSize: '0.75rem',
+      border: 'none',
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '4px'
+    }}
+  >
+    <span>🗑️</span>
+    <span>Excluir</span>
+    <span>▼</span>
+  </button>
+
+  {deleteMenuOpen === flow.id && (
+    <div style={{
+      position: 'absolute',
+      top: '100%',
+      right: 0,
+      marginTop: '4px',
+      backgroundColor: 'white',
+      border: '1px solid #d1d5db',
+      borderRadius: '8px',
+      boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+      zIndex: 10,
+      minWidth: '200px'
+    }}>
+      <button
+        onClick={() => {
+          if (onDeleteFlow) onDeleteFlow(flow.id);
+          setDeleteMenuOpen(null);
+        }}
+        style={{
+          width: '100%',
+          padding: '8px 16px',
+          backgroundColor: 'transparent',
+          border: 'none',
+          textAlign: 'left',
+          cursor: 'pointer',
+          fontSize: '0.875rem'
+        }}
+      >
+        🗂️ Excluir apenas localmente
+      </button>
+      <button
+        onClick={() => handleDeleteFromSupabase(flow.id)}
+        disabled={!supabaseConnected}
+        style={{
+          width: '100%',
+          padding: '8px 16px',
+          backgroundColor: 'transparent',
+          border: 'none',
+          textAlign: 'left',
+          cursor: supabaseConnected ? 'pointer' : 'not-allowed',
+          fontSize: '0.875rem',
+          color: supabaseConnected ? '#dc2626' : '#9ca3af'
+        }}
+      >
+        💾🗑️ Excluir do Supabase
+      </button>
+    </div>
+  )}
+</div>
+                        </div>
+                      </div>
+
+                      {/* ID do fluxograma para referência */}
+                      <div style={{ 
+                        fontSize: '0.75rem', 
+                        color: '#9ca3af', 
+                        borderTop: '1px solid #e5e7eb', 
+                        paddingTop: '8px' 
+                      }}>
+                        ID: {flow.id}
                       </div>
                     </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
-                    {/* ID do fluxograma para referência */}
-                    <div className="text-xs text-gray-400 border-t pt-2">
-                      ID: {flow.id}
-                    </div>
+          {/* Funcionalidades disponíveis */}
+          {publishedFlows.length > 0 && (
+            <div style={{ 
+              marginTop: '48px', 
+              backgroundColor: 'white', 
+              padding: '24px', 
+              borderRadius: '8px', 
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' 
+            }}>
+              <h3 style={{ 
+                fontWeight: '600', 
+                color: '#1f2937', 
+                marginBottom: '12px', 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '8px',
+                margin: 0
+              }}>
+                <span>🚀</span>
+                <span>Funcionalidades disponíveis</span>
+              </h3>
+              <div style={{ 
+                display: 'grid', 
+                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
+                gap: '16px', 
+                fontSize: '0.875rem', 
+                color: '#6b7280' 
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>✏️</span>
+                  <span>Editar fluxogramas</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>📋</span>
+                  <span>Duplicar fluxogramas</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>🗑️</span>
+                  <span>Excluir fluxogramas</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>👁️</span>
+                  <span>Visualização interativa</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>💾</span>
+                  <span>Salvar no Supabase</span>
+                </div>
+              </div>
+              
+              <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #e5e7eb' }}>
+                <h4 style={{ fontWeight: '600', color: '#1f2937', marginBottom: '8px', fontSize: '0.875rem' }}>🔮 Em desenvolvimento:</h4>
+                <div style={{
+                  display: 'grid', 
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
+                  gap: '16px', 
+                  fontSize: '0.875rem', 
+                  color: '#6b7280' 
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span>🖼️</span>
+                    <span>Exportar como PNG/SVG</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span>📋</span>
+                    <span>Exportar como PDF</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span>🔗</span>
+                    <span>Compartilhar links</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span>🏷️</span>
+                    <span>Tags e categorias</span>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Funcionalidades disponíveis */}
-        {publishedFlows.length > 0 && (
-          <div className="mt-12 bg-white p-6 rounded-lg shadow-md">
-            <h3 className="font-semibold text-gray-800 mb-3 flex items-center space-x-2">
-              <span>🚀</span>
-              <span>Funcionalidades disponíveis</span>
-            </h3>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm text-gray-600">
-              <div className="flex items-center space-x-2">
-                <span>✏️</span>
-                <span>Editar fluxogramas</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <span>📋</span>
-                <span>Duplicar fluxogramas</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <span>🗑️</span>
-                <span>Excluir fluxogramas</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <span>👁️</span>
-                <span>Visualização interativa</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <span>💾</span>
-                <span>Salvar no Supabase</span>
               </div>
             </div>
-            
-            <div className="mt-4 pt-4 border-t">
-              <h4 className="font-semibold text-gray-800 mb-2 text-sm">🔮 Em desenvolvimento:</h4>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-500">
-                <div className="flex items-center space-x-2">
-                  <span>🖼️</span>
-                  <span>Exportar como PNG/SVG</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <span>📋</span>
-                  <span>Exportar como PDF</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <span>🔗</span>
-                  <span>Compartilhar links</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <span>🏷️</span>
-                  <span>Tags e categorias</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Modal do Visualizador Interativo */}
       {viewingFlow && (
         <div 
-          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 50
+          }}
           onClick={closeModal}
         >
           <div 
-            className="bg-white rounded-lg shadow-xl w-[95vw] h-[90vh] overflow-hidden"
+            style={{
+              backgroundColor: 'white',
+              borderRadius: '8px',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+              width: '95vw',
+              height: '90vh',
+              overflow: 'hidden'
+            }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between p-4 border-b bg-gray-50">
-              <h3 className="text-lg font-semibold text-gray-800">
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '16px',
+              borderBottom: '1px solid #e5e7eb',
+              backgroundColor: '#f9fafb'
+            }}>
+              <h3 style={{ fontSize: '1.125rem', fontWeight: '600', color: '#1f2937', margin: 0 }}>
                 🎯 {viewingFlow.title} - Modo Interativo
               </h3>
-              <div className="flex items-center space-x-2">
-                <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{
+                  fontSize: '0.75rem',
+                  color: '#6b7280',
+                  backgroundColor: '#f3f4f6',
+                  padding: '2px 8px',
+                  borderRadius: '4px'
+                }}>
                   ESC para fechar
                 </span>
                 <button
                   onClick={closeModal}
-                  className="text-gray-400 hover:text-gray-600 text-xl font-bold w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-200 transition-colors"
+                  style={{
+                    color: '#9ca3af',
+                    fontSize: '1.25rem',
+                    fontWeight: 'bold',
+                    width: '32px',
+                    height: '32px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: '50%',
+                    border: 'none',
+                    backgroundColor: 'transparent',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = '#6b7280';
+                    e.currentTarget.style.backgroundColor = '#e5e7eb';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = '#9ca3af';
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                  }}
                   title="Fechar (ESC)"
                 >
                   ✕
@@ -637,7 +953,7 @@ const Publisher = ({
               </div>
             </div>
             
-            <div className="h-[calc(90vh-80px)] relative">
+            <div style={{ height: 'calc(90vh - 80px)', position: 'relative' }}>
               <InteractiveFlowViewer
                 flow={viewingFlow}
                 publishedFlows={publishedFlows}
@@ -646,17 +962,37 @@ const Publisher = ({
               
               <button
                 onClick={closeModal}
-                className="absolute top-4 left-4 bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg shadow-lg transition-colors z-10 flex items-center space-x-2"
+                style={{
+                  position: 'absolute',
+                  top: '16px',
+                  left: '16px',
+                  backgroundColor: '#ef4444',
+                  color: 'white',
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                  transition: 'background-color 0.2s',
+                  zIndex: 10,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  border: 'none',
+                  cursor: 'pointer'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#dc2626'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#ef4444'}
                 title="Fechar visualizador (ESC)"
               >
                 <span>✕</span>
-                <span className="text-sm">Fechar</span>
+                <span style={{ fontSize: '0.875rem' }}>Fechar</span>
               </button>
             </div>
           </div>
         </div>
       )}
     </div>
+  );
+    </>
   );
 };
 
