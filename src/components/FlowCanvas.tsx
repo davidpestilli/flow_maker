@@ -8,7 +8,7 @@ import ReactFlow, {
 } from 'reactflow';
 import type { Node, Connection, OnConnect, Edge } from 'reactflow';
 import 'reactflow/dist/style.css';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 
 const nodeTypes = {}; // personalize se necessário
 

@@ -341,7 +341,7 @@ export class FlowService {
    */
   static async testConnection(): Promise<{ success: boolean; error?: string }> {
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('flows')
         .select('count')
         .limit(1)
