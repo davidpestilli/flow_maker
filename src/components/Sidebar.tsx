@@ -21,6 +21,7 @@ interface SidebarProps {
   onApplyNodeTemplate: () => void;
   onApplyEdgeTemplate: () => void;
   onClearTemplate: () => void;
+  onUpdateCurrentData?: (nodeData: any, edgeData: any) => void;
   // PROPS PARA ARQUIVOS:
   flowTitle: string;
   onFlowTitleChange: (title: string) => void;
@@ -64,7 +65,8 @@ const Sidebar = ({
   publishedFlows = [],
   // NOVAS PROPS PARA EDIÇÃO:
   editingFlowId = null,
-  onCancelEdit
+  onCancelEdit,
+  onUpdateCurrentData
 }: SidebarProps) => {
   // Estados centralizados para nós - Texto e Tipografia
   const [nodeText, setNodeText] = useState("");
@@ -392,6 +394,13 @@ const Sidebar = ({
     editingFlowId,
     onCancelEdit: handleCancelEdit
   };
+
+  // UseEffect para enviar dados atuais para o App sempre que mudarem
+    useEffect(() => {
+      if (onUpdateCurrentData) {
+        onUpdateCurrentData(nodeData, edgeData);
+      }
+    }, [nodeData, edgeData, onUpdateCurrentData]);
 
   return (
     <div style={{ 

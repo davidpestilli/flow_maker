@@ -270,111 +270,210 @@ const App = () => {
     setCurrentEdges(edges);
   };
 
-  // Função para copiar template de nó
-  const copyNodeTemplate = (templateData: any) => {
-    const nodeTemplate = {
-      type: 'node',
-      data: templateData,
-      sourceNodeId: selectedNode?.id
-    };
+// Substituir as funções copyNodeTemplate e copyEdgeTemplate no App.tsx
+// E adicionar uma ref para capturar os dados atuais da sidebar
 
-    setGlobalTemplate(nodeTemplate);
-    
-    // Mostrar feedback visual
-    setShowTemplateSuccess(true);
-    setTimeout(() => setShowTemplateSuccess(false), 2000);
+// Adicionar essas refs no início do componente App (após as outras refs)
+const currentSidebarNodeDataRef = useRef<any>(null);
+const currentSidebarEdgeDataRef = useRef<any>(null);
+
+// Função para atualizar dados atuais da sidebar (chamada pela sidebar)
+const updateCurrentSidebarData = (nodeData: any, edgeData: any) => {
+  currentSidebarNodeDataRef.current = nodeData;
+  currentSidebarEdgeDataRef.current = edgeData;
+};
+
+// Função para copiar template de nó - CORRIGIDA
+const copyNodeTemplate = () => {
+  if (!selectedNode) return;
+  
+  // CORREÇÃO: Usar dados da sidebar em vez do nó diretamente
+  const sidebarData = currentSidebarNodeDataRef.current;
+  
+  if (!sidebarData) {
+    console.warn('Sidebar data not available, falling back to node data');
+    return;
+  }
+  
+  const nodeTemplate = {
+    type: 'node',
+    data: {
+      text: sidebarData.text,
+      fontSize: sidebarData.fontSize,
+      fontFamily: sidebarData.fontFamily,
+      textAlign: sidebarData.textAlign,
+      isBold: sidebarData.isBold,
+      isItalic: sidebarData.isItalic,
+      isStrikethrough: sidebarData.isStrikethrough,
+      textColor: sidebarData.textColor,
+      backgroundColor: sidebarData.backgroundColor,
+      borderColor: sidebarData.borderColor,
+      borderWidth: sidebarData.borderWidth,
+      borderRadius: sidebarData.borderRadius,
+      nodeWidth: sidebarData.nodeWidth,
+      nodeHeight: sidebarData.nodeHeight,
+      padding: sidebarData.padding,
+      hasShadow: sidebarData.hasShadow,
+      shadowOpacity: sidebarData.shadowOpacity,
+      nodeOpacity: sidebarData.nodeOpacity,
+      selectedIcon: sidebarData.selectedIcon,
+    },
+    sourceNodeId: selectedNode.id
   };
 
-  // Função para copiar template de edge
-  const copyEdgeTemplate = (templateData: any) => {
-    const edgeTemplate = {
-      type: 'edge',
-      data: templateData,
-      sourceEdgeId: selectedEdge?.id
-    };
+  console.log('Copying node template with SIDEBAR data:', nodeTemplate.data);
+  setGlobalTemplate(nodeTemplate);
+  
+  // Mostrar feedback visual
+  setShowTemplateSuccess(true);
+  setTimeout(() => setShowTemplateSuccess(false), 2000);
+};
 
-    setGlobalTemplate(edgeTemplate);
-    
-    // Mostrar feedback visual
-    setShowTemplateSuccess(true);
-    setTimeout(() => setShowTemplateSuccess(false), 2000);
+// Função para copiar template de edge - CORRIGIDA
+const copyEdgeTemplate = () => {
+  if (!selectedEdge) return;
+  
+  // CORREÇÃO: Usar dados da sidebar em vez do edge diretamente
+  const sidebarData = currentSidebarEdgeDataRef.current;
+  
+  if (!sidebarData) {
+    console.warn('Sidebar edge data not available, falling back to edge data');
+    return;
+  }
+  
+  const edgeTemplate = {
+    type: 'edge',
+    data: {
+      label: sidebarData.label,
+      type: sidebarData.type,
+      animated: sidebarData.animated,
+      color: sidebarData.color,
+      width: sidebarData.width,
+      opacity: sidebarData.opacity,
+      style: sidebarData.style,
+      labelColor: sidebarData.labelColor,
+      labelBold: sidebarData.labelBold,
+      labelItalic: sidebarData.labelItalic,
+      labelUnderline: sidebarData.labelUnderline,
+      arrowType: sidebarData.arrowType,
+      arrowSize: sidebarData.arrowSize,
+      hasStartArrow: sidebarData.hasStartArrow,
+    },
+    sourceEdgeId: selectedEdge.id
   };
+
+  console.log('Copying edge template with SIDEBAR data:', edgeTemplate.data);
+  setGlobalTemplate(edgeTemplate);
+  
+  // Mostrar feedback visual
+  setShowTemplateSuccess(true);
+  setTimeout(() => setShowTemplateSuccess(false), 2000);
+};
 
   // Função para aplicar template em nó
-  const applyNodeTemplate = () => {
-    if (!globalTemplate || globalTemplate.type !== 'node' || !selectedNode) return;
+    const applyNodeTemplate = () => {
+      if (!globalTemplate || globalTemplate.type !== 'node' || !selectedNode) return;
 
-    handleUpdateNode(selectedNode.id, globalTemplate.data);
+      // CORREÇÃO: Aplicar todos os dados do template
+      const templateData = globalTemplate.data;
+      console.log('Applying node template:', templateData);
+      
+      handleUpdateNode(selectedNode.id, {
+        text: templateData.text,
+        fontSize: templateData.fontSize,
+        fontFamily: templateData.fontFamily,
+        textAlign: templateData.textAlign,
+        isBold: templateData.isBold,
+        isItalic: templateData.isItalic,
+        isStrikethrough: templateData.isStrikethrough,
+        textColor: templateData.textColor,
+        backgroundColor: templateData.backgroundColor,
+        borderColor: templateData.borderColor,
+        borderWidth: templateData.borderWidth,
+        borderRadius: templateData.borderRadius,
+        nodeWidth: templateData.nodeWidth,
+        nodeHeight: templateData.nodeHeight,
+        padding: templateData.padding,
+        hasShadow: templateData.hasShadow,
+        shadowOpacity: templateData.shadowOpacity,
+        nodeOpacity: templateData.nodeOpacity,
+        selectedIcon: templateData.selectedIcon,
+      });
 
-    // Mostrar feedback visual
-    setShowTemplateSuccess(true);
-    setTimeout(() => setShowTemplateSuccess(false), 1500);
-  };
-
-  // Função para aplicar template em edge
-  const applyEdgeTemplate = () => {
-    if (!globalTemplate || globalTemplate.type !== 'edge' || !selectedEdge) return;
-
-    const edgeUpdates: any = {
-      style: {
-        stroke: globalTemplate.data.color,
-        strokeWidth: globalTemplate.data.width,
-        opacity: globalTemplate.data.opacity,
-      },
-      type: globalTemplate.data.type,
-      animated: globalTemplate.data.animated,
+      // Mostrar feedback visual
+      setShowTemplateSuccess(true);
+      setTimeout(() => setShowTemplateSuccess(false), 1500);
     };
 
-    // Adicionar strokeDasharray baseado no estilo
-    if (globalTemplate.data.style === "dashed") {
-      edgeUpdates.style.strokeDasharray = "5,5";
-    } else if (globalTemplate.data.style === "dotted") {
-      edgeUpdates.style.strokeDasharray = "2,2";
-    }
+    // Função para aplicar template em edge
+    const applyEdgeTemplate = () => {
+      if (!globalTemplate || globalTemplate.type !== 'edge' || !selectedEdge) return;
 
-    // Adicionar label se existir
-    if (globalTemplate.data.label) {
-      edgeUpdates.label = globalTemplate.data.label;
-      edgeUpdates.labelStyle = { 
-        fill: globalTemplate.data.labelColor,
-        fontWeight: globalTemplate.data.labelBold ? 'bold' : 'normal',
-        fontStyle: globalTemplate.data.labelItalic ? 'italic' : 'normal',
-        textDecoration: globalTemplate.data.labelUnderline ? 'underline' : 'none'
-      };
-    }
+      const templateData = globalTemplate.data;
+      console.log('Applying edge template:', templateData);
 
-    // Adicionar markers com verificação do arrowType
-    if (globalTemplate.data.arrowType && globalTemplate.data.arrowType !== "none") {
-      edgeUpdates.markerEnd = {
-        type: globalTemplate.data.arrowType,
-        width: globalTemplate.data.arrowSize || 20,
-        height: globalTemplate.data.arrowSize || 20,
-        color: globalTemplate.data.color
+      const edgeUpdates: any = {
+        style: {
+          stroke: templateData.color,
+          strokeWidth: templateData.width,
+          opacity: templateData.opacity,
+        },
+        type: templateData.type,
+        animated: templateData.animated,
       };
 
-      // Adicionar seta inicial se necessário
-      if (globalTemplate.data.hasStartArrow) {
-        edgeUpdates.markerStart = {
-          type: globalTemplate.data.arrowType,
-          width: globalTemplate.data.arrowSize || 20,
-          height: globalTemplate.data.arrowSize || 20,
-          color: globalTemplate.data.color
-        };
+      // Adicionar strokeDasharray baseado no estilo
+      if (templateData.style === "dashed") {
+        edgeUpdates.style.strokeDasharray = "5,5";
+      } else if (templateData.style === "dotted") {
+        edgeUpdates.style.strokeDasharray = "2,2";
       } else {
+        edgeUpdates.style.strokeDasharray = undefined;
+      }
+
+      // Adicionar label se existir
+      if (templateData.label) {
+        edgeUpdates.label = templateData.label;
+        edgeUpdates.labelStyle = { 
+          fill: templateData.labelColor,
+          fontWeight: templateData.labelBold ? 'bold' : 'normal',
+          fontStyle: templateData.labelItalic ? 'italic' : 'normal',
+          textDecoration: templateData.labelUnderline ? 'underline' : 'none'
+        };
+      }
+
+      // Adicionar markers com verificação do arrowType
+      if (templateData.arrowType && templateData.arrowType !== "none") {
+        edgeUpdates.markerEnd = {
+          type: templateData.arrowType,
+          width: templateData.arrowSize || 20,
+          height: templateData.arrowSize || 20,
+          color: templateData.color
+        };
+
+        // Adicionar seta inicial se necessário
+        if (templateData.hasStartArrow) {
+          edgeUpdates.markerStart = {
+            type: templateData.arrowType,
+            width: templateData.arrowSize || 20,
+            height: templateData.arrowSize || 20,
+            color: templateData.color
+          };
+        } else {
+          edgeUpdates.markerStart = null;
+        }
+      } else {
+        // Remover setas se o template não tem setas
+        edgeUpdates.markerEnd = null;
         edgeUpdates.markerStart = null;
       }
-    } else {
-      // Remover setas se o template não tem setas
-      edgeUpdates.markerEnd = null;
-      edgeUpdates.markerStart = null;
-    }
 
-    handleUpdateEdge(selectedEdge.id, edgeUpdates);
+      handleUpdateEdge(selectedEdge.id, edgeUpdates);
 
-    // Mostrar feedback visual
-    setShowTemplateSuccess(true);
-    setTimeout(() => setShowTemplateSuccess(false), 1500);
-  };
+      // Mostrar feedback visual
+      setShowTemplateSuccess(true);
+      setTimeout(() => setShowTemplateSuccess(false), 1500);
+    };
 
   // Função para limpar template
   const clearTemplate = () => {
@@ -419,6 +518,7 @@ const App = () => {
           <>
             {/* SIDEBAR COM LARGURA FIXA - apenas na aba Creator */}
             <div className="w-80 flex-shrink-0 bg-white border-r border-gray-300 h-full">
+
               <Sidebar 
                 selectedNode={selectedNode}
                 selectedEdge={selectedEdge}
@@ -431,8 +531,8 @@ const App = () => {
                 // Props do template
                 globalTemplate={globalTemplate}
                 showTemplateSuccess={showTemplateSuccess}
-                onCopyNodeTemplate={() => copyNodeTemplate({})}
-                onCopyEdgeTemplate={() => copyEdgeTemplate({})}
+                onCopyNodeTemplate={copyNodeTemplate}
+                onCopyEdgeTemplate={copyEdgeTemplate}
                 onApplyNodeTemplate={applyNodeTemplate}
                 onApplyEdgeTemplate={applyEdgeTemplate}
                 onClearTemplate={clearTemplate}
@@ -447,6 +547,8 @@ const App = () => {
                 // Props para edição
                 editingFlowId={editingFlowId}
                 onCancelEdit={handleCancelEdit}
+                // NOVA PROP:
+                onUpdateCurrentData={updateCurrentSidebarData}
               />
             </div>
             

@@ -1,5 +1,6 @@
 import type { Node, Edge } from "reactflow";
 
+
 interface CustomTemplateSystemProps {
   selectedNode: Node | null;
   selectedEdge: Edge | null;
@@ -7,8 +8,8 @@ interface CustomTemplateSystemProps {
   selectedEdges?: Edge[];
   globalTemplate: any;
   showTemplateSuccess: boolean;
-  onCopyNodeTemplate: (templateData: any) => void;
-  onCopyEdgeTemplate: (templateData: any) => void;
+  onCopyNodeTemplate: () => void;  // Removido parâmetro templateData
+  onCopyEdgeTemplate: () => void;  // Removido parâmetro templateData
   onApplyNodeTemplate: () => void;
   onApplyEdgeTemplate: () => void;
   onClearTemplate: () => void;
@@ -33,56 +34,17 @@ const CustomTemplateSystem = ({
 }: CustomTemplateSystemProps) => {
   
 
-  const handleCopyNodeTemplate = () => {
-    if (selectedNode && currentNodeData) {
-      // Usar os dados atuais da sidebar em vez dos dados do nó
-      const templateData = {
-        text: currentNodeData.text,
-        fontSize: currentNodeData.fontSize,
-        fontFamily: currentNodeData.fontFamily,
-        textAlign: currentNodeData.textAlign,
-        isBold: currentNodeData.isBold,
-        isItalic: currentNodeData.isItalic,
-        isStrikethrough: currentNodeData.isStrikethrough,
-        textColor: currentNodeData.textColor,
-        backgroundColor: currentNodeData.backgroundColor,
-        borderColor: currentNodeData.borderColor,
-        borderWidth: currentNodeData.borderWidth,
-        borderRadius: currentNodeData.borderRadius,
-        nodeWidth: currentNodeData.nodeWidth,
-        nodeHeight: currentNodeData.nodeHeight,
-        padding: currentNodeData.padding,
-        hasShadow: currentNodeData.hasShadow,
-        shadowOpacity: currentNodeData.shadowOpacity,
-        nodeOpacity: currentNodeData.nodeOpacity,
-        selectedIcon: currentNodeData.selectedIcon,
-      };
-      console.log('Copying node template with CURRENT sidebar data:', templateData);
-      onCopyNodeTemplate(templateData);
-    }
-  };
+const handleCopyNodeTemplate = () => {
+  if (selectedNode && currentNodeData) {
+    console.log('Copying node template with CURRENT sidebar data:', currentNodeData);
+    onCopyNodeTemplate(); // Não passa mais templateData
+  }
+};
 
 const handleCopyEdgeTemplate = () => {
   if (selectedEdge && currentEdgeData) {
-    // Usar os dados atuais da sidebar em vez dos dados do edge
-    const templateData = {
-      label: currentEdgeData.label,
-      type: currentEdgeData.type,
-      animated: currentEdgeData.animated,
-      color: currentEdgeData.color,
-      width: currentEdgeData.width,
-      opacity: currentEdgeData.opacity,
-      style: currentEdgeData.style,
-      labelColor: currentEdgeData.labelColor,
-      labelBold: currentEdgeData.labelBold,
-      labelItalic: currentEdgeData.labelItalic,
-      labelUnderline: currentEdgeData.labelUnderline,
-      arrowType: currentEdgeData.arrowType,  // MODIFICAR: usar arrowType em vez de markerEnd/markerStart
-      arrowSize: currentEdgeData.arrowSize,
-      hasStartArrow: currentEdgeData.hasStartArrow,
-    };
-    console.log('Copying edge template with CURRENT sidebar data:', templateData);
-    onCopyEdgeTemplate(templateData);
+    console.log('Copying edge template with CURRENT sidebar data:', currentEdgeData);
+    onCopyEdgeTemplate(); // Não passa mais templateData
   }
 };
 
