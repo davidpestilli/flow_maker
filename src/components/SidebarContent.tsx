@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import type { Node, Edge } from "reactflow";
 import { MarkerType } from "reactflow";
 import CustomTemplateSystem from './CustomTemplateSystem';
+import InteractionsTab from './InteractionsTab'; // NOVA IMPORTAÇÃO
 
 interface SidebarContentProps {
   selectedNode: Node | null;
@@ -20,7 +21,6 @@ interface SidebarContentProps {
   onApplyNodeTemplate: () => void;
   onApplyEdgeTemplate: () => void;
   onClearTemplate: () => void;
-  // NOVA PROP PARA ARQUIVOS:
   fileData: {
     localFlowTitle: string;
     showPublishSuccess: boolean;
@@ -29,6 +29,14 @@ interface SidebarContentProps {
     nodes: Node[];
     edges: Edge[];
   };
+  // NOVA PROP PARA INTERAÇÕES:
+  publishedFlows?: Array<{
+    id: string;
+    title: string;
+    nodes: Node[];
+    edges: Edge[];
+    publishedAt: Date;
+  }>;
 }
 
 const SidebarContent = ({
@@ -47,8 +55,9 @@ const SidebarContent = ({
   onApplyNodeTemplate,
   onApplyEdgeTemplate,
   onClearTemplate,
+  fileData,
   // NOVA PROP:
-  fileData
+  publishedFlows = []
 }: SidebarContentProps) => {
   const [activeTab, setActiveTab] = useState("style");
 
@@ -250,13 +259,28 @@ const SidebarContent = ({
             <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse" title="Elemento selecionado"></div>
           )}
         </div>
-        
-        {/* ===== EDIÇÃO DE NÓS ===== */}
+
         {selectedNode && (
           <div className="space-y-4">
+            <CustomTemplateSystem
+              selectedNode={selectedNode}
+              selectedEdge={selectedEdge}
+              selectedNodes={selectedNodes}
+              selectedEdges={selectedEdges}
+              globalTemplate={globalTemplate}
+              showTemplateSuccess={showTemplateSuccess}
+              onCopyNodeTemplate={onCopyNodeTemplate}
+              onCopyEdgeTemplate={onCopyEdgeTemplate}
+              onApplyNodeTemplate={onApplyNodeTemplate}
+              onApplyEdgeTemplate={onApplyEdgeTemplate}
+              onClearTemplate={onClearTemplate}
+              currentNodeData={nodeData}
+              currentEdgeData={edgeData}
+            />
+
             {/* Abas para Nós */}
             <div className="border-b border-gray-200 -mx-3">
-              <nav className="flex px-3">
+              <nav className="flex px-3 overflow-x-auto">
                 <TabButton 
                   id="style" 
                   label="Estilo" 
@@ -285,434 +309,403 @@ const SidebarContent = ({
                   isActive={activeTab === "effects"} 
                   onClick={setActiveTab}
                 />
+                <TabButton 
+                  id="interactions" 
+                  label="Interações" 
+                  icon="🎯" 
+                  isActive={activeTab === "interactions"} 
+                  onClick={setActiveTab}
+                />
               </nav>
             </div>
 
-            {/* ABA ESTILO */}
-            {activeTab === "style" && (
-              <div className="space-y-4">
-                {/* Templates Rápidos */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Templates Rápidos
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {nodePresets.map((preset) => (
-                      <button
-                        key={preset.name}
-                        onClick={() => applyPreset(preset)}
-                        className="p-2 text-xs border rounded hover:opacity-80 transition-opacity"
-                        style={{ 
-                          backgroundColor: preset.bg, 
-                          borderColor: preset.border,
-                          color: preset.text 
-                        }}
-                      >
-                        {preset.name}
-                      </button>
-                    ))}
+            {/* Conteúdo das abas */}
+            <div className="mt-4">
+              {activeTab === "style" && (
+                <div className="space-y-4">
+                  {/* Templates Rápidos */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Templates Rápidos
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {nodePresets.map((preset) => (
+                        <button
+                          key={preset.name}
+                          onClick={() => applyPreset(preset)}
+                          className="p-2 text-xs border rounded hover:opacity-80 transition-opacity"
+                          style={{ 
+                            backgroundColor: preset.bg, 
+                            borderColor: preset.border,
+                            color: preset.text 
+                          }}
+                        >
+                          {preset.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Sistema de Templates Personalizados */}
+                  <CustomTemplateSystem
+                    selectedNode={selectedNode}
+                    selectedEdge={selectedEdge}
+                    selectedNodes={selectedNodes}
+                    selectedEdges={selectedEdges}
+                    globalTemplate={globalTemplate}
+                    showTemplateSuccess={showTemplateSuccess}
+                    onCopyNodeTemplate={onCopyNodeTemplate}
+                    onCopyEdgeTemplate={onCopyEdgeTemplate}
+                    onApplyNodeTemplate={onApplyNodeTemplate}
+                    onApplyEdgeTemplate={onApplyEdgeTemplate}
+                    onClearTemplate={onClearTemplate}
+                    currentNodeData={nodeData}
+                    currentEdgeData={edgeData}
+                  />
+
+                  {/* Cor de Fundo */}
+                  <ColorPalette 
+                    currentColor={nodeData.backgroundColor}
+                    onColorChange={(e: React.ChangeEvent<HTMLInputElement>) => updateNodeData({ backgroundColor: e.target.value })}
+                    label="Cor de Fundo"
+                  />
+
+                  {/* Cor da Borda */}
+                  <ColorPalette 
+                    currentColor={nodeData.borderColor}
+                    onColorChange={(e: React.ChangeEvent<HTMLInputElement>) => updateNodeData({ borderColor: e.target.value })}
+                    label="Cor da Borda"
+                  />
+
+                  {/* Espessura da Borda */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Espessura da Borda: {nodeData.borderWidth}px
+                    </label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="6"
+                      value={nodeData.borderWidth}
+                      onChange={(e) => updateNodeData({ borderWidth: parseInt(e.target.value) })}
+                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                    />
+                  </div>
+
+                  {/* Arredondamento */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Arredondamento: {nodeData.borderRadius}px
+                    </label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="20"
+                      value={nodeData.borderRadius}
+                      onChange={(e) => updateNodeData({ borderRadius: parseInt(e.target.value) })}
+                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                    />
                   </div>
                 </div>
+              )}
 
-                {/* Sistema de Templates Personalizados */}
-                <CustomTemplateSystem
-                  selectedNode={selectedNode}
-                  selectedEdge={selectedEdge}
-                  selectedNodes={selectedNodes}
-                  selectedEdges={selectedEdges}
-                  globalTemplate={globalTemplate}
-                  showTemplateSuccess={showTemplateSuccess}
-                  onCopyNodeTemplate={onCopyNodeTemplate}
-                  onCopyEdgeTemplate={onCopyEdgeTemplate}
-                  onApplyNodeTemplate={onApplyNodeTemplate}
-                  onApplyEdgeTemplate={onApplyEdgeTemplate}
-                  onClearTemplate={onClearTemplate}
-                  currentNodeData={nodeData}
-                  currentEdgeData={edgeData}
-                />
-
-                {/* Cor de Fundo */}
-                <ColorPalette 
-                  currentColor={nodeData.backgroundColor}
-                  onColorChange={(e: React.ChangeEvent<HTMLInputElement>) => updateNodeData({ backgroundColor: e.target.value })}
-                  label="Cor de Fundo"
-                />
-
-                {/* Cor da Borda */}
-                <ColorPalette 
-                  currentColor={nodeData.borderColor}
-                  onColorChange={(e: React.ChangeEvent<HTMLInputElement>) => updateNodeData({ borderColor: e.target.value })}
-                  label="Cor da Borda"
-                />
-
-                {/* Espessura da Borda */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Espessura da Borda: {nodeData.borderWidth}px
-                  </label>
-                  <input
-                    type="range"
-                    min="0"
-                    max="6"
-                    value={nodeData.borderWidth}
-                    onChange={(e) => updateNodeData({ borderWidth: parseInt(e.target.value) })}
-                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                  />
-                </div>
-
-                {/* Arredondamento */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Arredondamento: {nodeData.borderRadius}px
-                  </label>
-                  <input
-                    type="range"
-                    min="0"
-                    max="20"
-                    value={nodeData.borderRadius}
-                    onChange={(e) => updateNodeData({ borderRadius: parseInt(e.target.value) })}
-                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* ABA TEXTO */}
-            {activeTab === "text" && (
-              <div className="space-y-4">
-                {/* Campo de Texto */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Texto
-                  </label>
-                  <input
-                    type="text"
-                    value={nodeData.text}
-                    onChange={(e) => updateNodeData({ text: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="Digite o texto..."
-                  />
-                </div>
-
-                {/* Ícone/Emoji */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Ícone/Emoji
-                  </label>
-                  <div className="grid grid-cols-8 gap-1 mb-2">
-                    {commonIcons.map((icon) => (
-                      <button
-                        key={icon}
-                        onClick={() => updateNodeData({ selectedIcon: icon })}
-                        className={`p-1 text-sm border rounded hover:bg-gray-50 ${
-                          nodeData.selectedIcon === icon ? 'bg-blue-100 border-blue-400' : 'border-gray-300'
-                        }`}
-                      >
-                        {icon}
-                      </button>
-                    ))}
+              {/* ABA TEXTO */}
+              {activeTab === "text" && (
+                <div className="space-y-4">
+                  {/* Campo de Texto */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Texto
+                    </label>
+                    <input
+                      type="text"
+                      value={nodeData.text}
+                      onChange={(e) => updateNodeData({ text: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="Digite o texto..."
+                    />
                   </div>
-                  <input
-                    type="text"
-                    value={nodeData.selectedIcon}
-                    onChange={(e) => updateNodeData({ selectedIcon: e.target.value })}
-                    placeholder="Ou digite um emoji/ícone"
-                    className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+
+                  {/* Ícone/Emoji */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Ícone/Emoji
+                    </label>
+                    <div className="grid grid-cols-8 gap-1 mb-2">
+                      {commonIcons.map((icon) => (
+                        <button
+                          key={icon}
+                          onClick={() => updateNodeData({ selectedIcon: icon })}
+                          className={`p-1 text-sm border rounded hover:bg-gray-50 ${
+                            nodeData.selectedIcon === icon ? 'bg-blue-100 border-blue-400' : 'border-gray-300'
+                          }`}
+                        >
+                          {icon}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      value={nodeData.selectedIcon}
+                      onChange={(e) => updateNodeData({ selectedIcon: e.target.value })}
+                      placeholder="Ou digite um emoji/ícone"
+                      className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                    />
+                  </div>
+
+                  {/* Cor do Texto */}
+                  <ColorPalette 
+                    currentColor={nodeData.textColor}
+                    onColorChange={(e: React.ChangeEvent<HTMLInputElement>) => updateNodeData({ textColor: e.target.value })}
+                    label="Cor do Texto"
                   />
-                </div>
 
-                {/* Cor do Texto */}
-                <ColorPalette 
-                  currentColor={nodeData.textColor}
-                  onColorChange={(e: React.ChangeEvent<HTMLInputElement>) => updateNodeData({ textColor: e.target.value })}
-                  label="Cor do Texto"
-                />
+                  {/* Tamanho da Fonte */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Tamanho da Fonte: {nodeData.fontSize}px
+                    </label>
+                    <input
+                      type="range"
+                      min="10"
+                      max="24"
+                      value={nodeData.fontSize}
+                      onChange={(e) => updateNodeData({ fontSize: parseInt(e.target.value) })}
+                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                    />
+                  </div>
 
-                {/* Tamanho da Fonte */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Tamanho da Fonte: {nodeData.fontSize}px
-                  </label>
-                  <input
-                    type="range"
-                    min="10"
-                    max="24"
-                    value={nodeData.fontSize}
-                    onChange={(e) => updateNodeData({ fontSize: parseInt(e.target.value) })}
-                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                  />
-                </div>
+                  {/* Família da Fonte */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Família da Fonte
+                    </label>
+                    <select
+                      value={nodeData.fontFamily}
+                      onChange={(e) => updateNodeData({ fontFamily: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+                    >
+                      <option value="Inter">Inter</option>
+                      <option value="Arial">Arial</option>
+                      <option value="Helvetica">Helvetica</option>
+                      <option value="Times New Roman">Times New Roman</option>
+                      <option value="Courier New">Courier New</option>
+                      <option value="Georgia">Georgia</option>
+                    </select>
+                  </div>
 
-                {/* Família da Fonte */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Família da Fonte
-                  </label>
-                  <select
-                    value={nodeData.fontFamily}
-                    onChange={(e) => updateNodeData({ fontFamily: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
-                  >
-                    <option value="Inter">Inter</option>
-                    <option value="Arial">Arial</option>
-                    <option value="Helvetica">Helvetica</option>
-                    <option value="Times New Roman">Times New Roman</option>
-                    <option value="Courier New">Courier New</option>
-                    <option value="Georgia">Georgia</option>
-                  </select>
-                </div>
+                  {/* Alinhamento do Texto */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Alinhamento do Texto
+                    </label>
+                    <div className="flex gap-1">
+                      {[
+                        { value: "left", icon: "⬅️", label: "Esquerda" },
+                        { value: "center", icon: "⬌", label: "Centro" },
+                        { value: "right", icon: "➡️", label: "Direita" }
+                      ].map((align) => (
+                        <button
+                          key={align.value}
+                          onClick={() => updateNodeData({ textAlign: align.value })}
+                          className={`flex-1 px-2 py-2 text-xs border rounded transition-colors ${
+                            nodeData.textAlign === align.value 
+                              ? 'bg-blue-500 text-white border-blue-500' 
+                              : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                          }`}
+                          title={align.label}
+                        >
+                          {align.icon}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-                {/* Alinhamento do Texto */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Alinhamento do Texto
-                  </label>
-                  <div className="flex gap-1">
-                    {[
-                      { value: "left", icon: "⬅️", label: "Esquerda" },
-                      { value: "center", icon: "⬌", label: "Centro" },
-                      { value: "right", icon: "➡️", label: "Direita" }
-                    ].map((align) => (
+                  {/* Formatação de Texto */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Formatação
+                    </label>
+                    <div className="flex gap-2">
                       <button
-                        key={align.value}
-                        onClick={() => updateNodeData({ textAlign: align.value })}
-                        className={`flex-1 px-2 py-2 text-xs border rounded transition-colors ${
-                          nodeData.textAlign === align.value 
+                        onClick={() => updateNodeData({ isBold: !nodeData.isBold })}
+                        className={`px-3 py-2 text-sm font-bold border rounded transition-colors ${
+                          nodeData.isBold 
                             ? 'bg-blue-500 text-white border-blue-500' 
                             : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
                         }`}
-                        title={align.label}
+                        title="Negrito"
                       >
-                        {align.icon}
+                        <strong>B</strong>
                       </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Formatação de Texto */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Formatação
-                  </label>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => updateNodeData({ isBold: !nodeData.isBold })}
-                      className={`px-3 py-2 text-sm font-bold border rounded transition-colors ${
-                        nodeData.isBold 
-                          ? 'bg-blue-500 text-white border-blue-500' 
-                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                      }`}
-                      title="Negrito"
-                    >
-                      <strong>B</strong>
-                    </button>
-                    <button
-                      onClick={() => updateNodeData({ isItalic: !nodeData.isItalic })}
-                      className={`px-3 py-2 text-sm italic border rounded transition-colors ${
-                        nodeData.isItalic 
-                          ? 'bg-blue-500 text-white border-blue-500' 
-                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                      }`}
-                      title="Itálico"
-                    >
-                      <em>I</em>
-                    </button>
-                    <button
-                      onClick={() => updateNodeData({ isStrikethrough: !nodeData.isStrikethrough })}
-                      className={`px-3 py-2 text-sm border rounded transition-colors ${
-                        nodeData.isStrikethrough 
-                          ? 'bg-blue-500 text-white border-blue-500' 
-                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                      }`}
-                      title="Sublinhado"
-                    >
-                      <span style={{ textDecoration: 'underline' }}>U</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ABA LAYOUT */}
-            {activeTab === "layout" && (
-              <div className="space-y-4">
-                {/* Largura */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Largura
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="number"
-                      value={nodeData.nodeWidth === "auto" ? "" : nodeData.nodeWidth}
-                      onChange={(e) => updateNodeData({ nodeWidth: e.target.value || "auto" })}
-                      placeholder="Auto"
-                      className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm"
-                    />
-                    <button
-                      onClick={() => updateNodeData({ nodeWidth: "auto" })}
-                      className="px-3 py-1 text-sm bg-gray-200 rounded hover:bg-gray-300"
-                    >
-                      Auto
-                    </button>
-                  </div>
-                </div>
-
-                {/* Altura */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Altura
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="number"
-                      value={nodeData.nodeHeight === "auto" ? "" : nodeData.nodeHeight}
-                      onChange={(e) => updateNodeData({ nodeHeight: e.target.value || "auto" })}
-                      placeholder="Auto"
-                      className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm"
-                    />
-                    <button
-                      onClick={() => updateNodeData({ nodeHeight: "auto" })}
-                      className="px-3 py-1 text-sm bg-gray-200 rounded hover:bg-gray-300"
-                    >
-                      Auto
-                    </button>
-                  </div>
-                </div>
-
-                {/* Espaçamento Interno */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Espaçamento Interno: {nodeData.padding}px
-                  </label>
-                  <input
-                    type="range"
-                    min="8"
-                    max="32"
-                    value={nodeData.padding}
-                    onChange={(e) => updateNodeData({ padding: parseInt(e.target.value) })}
-                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                  />
-                  <div className="flex justify-between text-xs text-gray-500 mt-1">
-                    <span>8px</span>
-                    <span>32px</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ABA EFEITOS */}
-            {activeTab === "effects" && (
-              <div className="space-y-4">
-                {/* Opacidade do Nó */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Opacidade: {Math.round(nodeData.nodeOpacity * 100)}%
-                  </label>
-                  <input
-                    type="range"
-                    min="0.1"
-                    max="1"
-                    step="0.05"
-                    value={nodeData.nodeOpacity}
-                    onChange={(e) => updateNodeData({ nodeOpacity: parseFloat(e.target.value) })}
-                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                  />
-                  <div className="flex justify-between text-xs text-gray-500 mt-1">
-                    <span>10%</span>
-                    <span>100%</span>
-                  </div>
-                </div>
-
-                {/* Sombra */}
-                <div>
-                  <label className="flex items-center space-x-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={nodeData.hasShadow}
-                      onChange={(e) => updateNodeData({ hasShadow: e.target.checked })}
-                      className="w-4 h-4 text-blue-600"
-                    />
-                    <span className="text-sm font-medium text-gray-700">Sombra</span>
-                  </label>
-                  
-                  {nodeData.hasShadow && (
-                    <div className="mt-2">
-                      <label className="block text-sm text-gray-600 mb-1">
-                        Intensidade: {Math.round(nodeData.shadowOpacity * 100)}%
-                      </label>
-                      <input
-                        type="range"
-                        min="0"
-                        max="0.5"
-                        step="0.05"
-                        value={nodeData.shadowOpacity}
-                        onChange={(e) => updateNodeData({ shadowOpacity: parseFloat(e.target.value) })}
-                        className="w-full h-2 bg-gray-200 rounded-lg"
-                      />
-                      <div className="flex justify-between text-xs text-gray-500 mt-1">
-                        <span>0%</span>
-                        <span>50%</span>
-                      </div>
+                      <button
+                        onClick={() => updateNodeData({ isItalic: !nodeData.isItalic })}
+                        className={`px-3 py-2 text-sm italic border rounded transition-colors ${
+                          nodeData.isItalic 
+                            ? 'bg-blue-500 text-white border-blue-500' 
+                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                        }`}
+                        title="Itálico"
+                      >
+                        <em>I</em>
+                      </button>
+                      <button
+                        onClick={() => updateNodeData({ isStrikethrough: !nodeData.isStrikethrough })}
+                        className={`px-3 py-2 text-sm border rounded transition-colors ${
+                          nodeData.isStrikethrough 
+                            ? 'bg-blue-500 text-white border-blue-500' 
+                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                        }`}
+                        title="Sublinhado"
+                      >
+                        <span style={{ textDecoration: 'underline' }}>U</span>
+                      </button>
                     </div>
-                  )}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* Preview do Nó */}
-            <div className="border-t pt-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Preview
-              </label>
-              <div className="bg-gray-50 p-4 border rounded-md flex justify-center">
-                <div
-                  className="inline-flex items-center border transition-all duration-200"
-                  style={{
-                    backgroundColor: nodeData.backgroundColor,
-                    borderColor: nodeData.borderColor,
-                    borderWidth: `${nodeData.borderWidth}px`,
-                    borderRadius: selectedNode?.data.label === "circle" ? "50%" : `${nodeData.borderRadius}px`,
-                    padding: `${nodeData.padding}px`,
-                    boxShadow: nodeData.hasShadow ? `0 4px 6px rgba(0, 0, 0, ${nodeData.shadowOpacity})` : 'none',
-                    fontSize: `${nodeData.fontSize}px`,
-                    fontFamily: nodeData.fontFamily,
-                    textAlign: nodeData.textAlign as any,
-                    fontWeight: nodeData.isBold ? 'bold' : 'normal',
-                    fontStyle: nodeData.isItalic ? 'italic' : 'normal',
-                    textDecoration: nodeData.isStrikethrough ? 'underline' : 'none',
-                    color: nodeData.textColor,
-                    opacity: nodeData.nodeOpacity,
-                    minWidth: nodeData.nodeWidth !== "auto" ? `${nodeData.nodeWidth}px` : "auto",
-                    minHeight: nodeData.nodeHeight !== "auto" ? `${nodeData.nodeHeight}px` : "auto",
-                    width: nodeData.nodeWidth !== "auto" ? `${nodeData.nodeWidth}px` : "auto",
-                    height: nodeData.nodeHeight !== "auto" ? `${nodeData.nodeHeight}px` : "auto",
-                    justifyContent: nodeData.textAlign === 'left' ? 'flex-start' : nodeData.textAlign === 'right' ? 'flex-end' : 'center',
-                    alignItems: 'center',
-                  }}
-                >
-                  {nodeData.selectedIcon && <span className="mr-2 flex-shrink-0">{nodeData.selectedIcon}</span>}
-                  <span>{nodeData.text || "Texto de exemplo"}</span>
+              {/* ABA LAYOUT */}
+              {activeTab === "layout" && (
+                <div className="space-y-4">
+                  {/* Largura */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Largura
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="number"
+                        value={nodeData.nodeWidth === "auto" ? "" : nodeData.nodeWidth}
+                        onChange={(e) => updateNodeData({ nodeWidth: e.target.value || "auto" })}
+                        placeholder="Auto"
+                        className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm"
+                      />
+                      <button
+                        onClick={() => updateNodeData({ nodeWidth: "auto" })}
+                        className="px-3 py-1 text-sm bg-gray-200 rounded hover:bg-gray-300"
+                      >
+                        Auto
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Altura */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Altura
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="number"
+                        value={nodeData.nodeHeight === "auto" ? "" : nodeData.nodeHeight}
+                        onChange={(e) => updateNodeData({ nodeHeight: e.target.value || "auto" })}
+                        placeholder="Auto"
+                        className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm"
+                      />
+                      <button
+                        onClick={() => updateNodeData({ nodeHeight: "auto" })}
+                        className="px-3 py-1 text-sm bg-gray-200 rounded hover:bg-gray-300"
+                      >
+                        Auto
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Espaçamento Interno */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Espaçamento Interno: {nodeData.padding}px
+                    </label>
+                    <input
+                      type="range"
+                      min="8"
+                      max="32"
+                      value={nodeData.padding}
+                      onChange={(e) => updateNodeData({ padding: parseInt(e.target.value) })}
+                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                    />
+                    <div className="flex justify-between text-xs text-gray-500 mt-1">
+                      <span>8px</span>
+                      <span>32px</span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              )}
 
-            {/* Informações do Nó */}
-            <div className="pt-2 border-t border-gray-200">
-              <p className="text-xs text-gray-500">
-                <strong>ID:</strong> {selectedNode.id}
-              </p>
-              <p className="text-xs text-gray-500">
-                <strong>Tipo:</strong> {selectedNode.data.label}
-              </p>
-              <p className="text-xs text-gray-500">
-                <strong>Posição:</strong> X: {Math.round(selectedNode.position.x)}, Y: {Math.round(selectedNode.position.y)}
-              </p>
+              {/* ABA EFEITOS */}
+              {activeTab === "effects" && (
+                <div className="space-y-4">
+                  {/* Opacidade do Nó */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Opacidade: {Math.round(nodeData.nodeOpacity * 100)}%
+                    </label>
+                    <input
+                      type="range"
+                      min="0.1"
+                      max="1"
+                      step="0.05"
+                      value={nodeData.nodeOpacity}
+                      onChange={(e) => updateNodeData({ nodeOpacity: parseFloat(e.target.value) })}
+                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                    />
+                    <div className="flex justify-between text-xs text-gray-500 mt-1">
+                      <span>10%</span>
+                      <span>100%</span>
+                    </div>
+                  </div>
+
+                  {/* Sombra */}
+                  <div>
+                    <label className="flex items-center space-x-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={nodeData.hasShadow}
+                        onChange={(e) => updateNodeData({ hasShadow: e.target.checked })}
+                        className="w-4 h-4 text-blue-600"
+                      />
+                      <span className="text-sm font-medium text-gray-700">Sombra</span>
+                    </label>
+                    
+                    {nodeData.hasShadow && (
+                      <div className="mt-2">
+                        <label className="block text-sm text-gray-600 mb-1">
+                          Intensidade: {Math.round(nodeData.shadowOpacity * 100)}%
+                        </label>
+                        <input
+                          type="range"
+                          min="0"
+                          max="0.5"
+                          step="0.05"
+                          value={nodeData.shadowOpacity}
+                          onChange={(e) => updateNodeData({ shadowOpacity: parseFloat(e.target.value) })}
+                          className="w-full h-2 bg-gray-200 rounded-lg"
+                        />
+                        <div className="flex justify-between text-xs text-gray-500 mt-1">
+                          <span>0%</span>
+                          <span>50%</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ABA INTERAÇÕES */}
+              {activeTab === "interactions" && (
+                <InteractionsTab
+                  selectedNode={selectedNode}
+                  nodeData={nodeData}
+                  updateNodeData={updateNodeData}
+                  publishedFlows={publishedFlows}
+                />
+              )}
             </div>
           </div>
         )}
 
-        {/* ===== EDIÇÃO DE EDGES ===== */}
+        {/* Seção para Edges - permanece igual */}
         {selectedEdge && !selectedNode && (
           <div className="space-y-4">
             {/* Sistema de Templates para Edges */}

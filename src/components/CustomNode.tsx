@@ -306,6 +306,15 @@ const CustomNode = ({ data, selected }: NodeProps) => {
     <div className="relative flex items-center justify-center">
       {renderShape()}
       {renderHandles()}
+      
+      {/* Indicador de interatividade - renderizado apenas no modo interativo */}
+      {data._isInteractiveMode && data._isClickable && (
+        <div className="absolute -bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-1">
+          <div className="w-1 h-1 bg-blue-500 rounded-full animate-pulse"></div>
+          <div className="w-1 h-1 bg-blue-500 rounded-full animate-pulse" style={{animationDelay: '0.2s'}}></div>
+          <div className="w-1 h-1 bg-blue-500 rounded-full animate-pulse" style={{animationDelay: '0.4s'}}></div>
+        </div>
+      )}
     </div>
   );
 };

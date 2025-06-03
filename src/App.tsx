@@ -28,9 +28,18 @@ const App = () => {
     nodes: Node[];
     edges: Edge[];
     publishedAt: Date;
+    description?: string;
+    tags?: string[];
+    category?: string;
   }>>([]);
   const [currentNodes, setCurrentNodes] = useState<Node[]>([]);
   const [currentEdges, setCurrentEdges] = useState<Edge[]>([]);
+
+  // Estado para controlar se estamos editando um fluxo existente
+  const [editingFlowId, setEditingFlowId] = useState<string | null>(null);
+
+  // Referência para a função de carregar dados no canvas
+  const loadCanvasDataFuncRef = useRef<((nodes: Node[], edges: Edge[]) => void) | null>(null);
 
   // useEffect para resetar dados quando trocar de aba
   useEffect(() => {
@@ -52,36 +61,32 @@ const App = () => {
   };
 
   const handleNodeSelect = (node: Node | null) => {
-    console.log('App: Node selected:', node); // Debug
+    console.log('App: Node selected:', node);
     setSelectedNode(node);
-    // Quando seleciona um nó, desseleciona edge
     if (node) {
       setSelectedEdge(null);
     }
   };
 
   const handleEdgeSelect = (edge: Edge | null) => {
-    console.log('App: Edge selected:', edge); // Debug
+    console.log('App: Edge selected:', edge);
     setSelectedEdge(edge);
-    // Quando seleciona um edge, desseleciona nó
     if (edge) {
       setSelectedNode(null);
     }
   };
 
   const handleUpdateNode = (nodeId: string, updates: any) => {
-    console.log('App: handleUpdateNode called with:', nodeId, updates); // Debug
+    console.log('App: handleUpdateNode called with:', nodeId, updates);
     
-    // Chama a função real de atualização do canvas
     if (updateNodeFuncRef.current) {
       updateNodeFuncRef.current(nodeId, updates);
     }
   };
 
   const handleUpdateEdge = (edgeId: string, updates: any) => {
-    console.log('App: handleUpdateEdge called with:', edgeId, updates); // Debug
+    console.log('App: handleUpdateEdge called with:', edgeId, updates);
     
-    // Chama a função real de atualização do canvas
     if (updateEdgeFuncRef.current) {
       updateEdgeFuncRef.current(edgeId, updates);
     }
@@ -95,24 +100,168 @@ const App = () => {
     updateEdgeFuncRef.current = func;
   };
 
+  const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => {
+    loadCanvasDataFuncRef.current = func;
+  };
+
   // Handlers para arquivos
   const handleFlowTitleChange = (title: string) => {
     setFlowTitle(title);
   };
 
   const handlePublishFlow = () => {
-    const flowData = {
-      id: `flow-${Date.now()}`,
-      title: flowTitle,
-      nodes: currentNodes,
-      edges: currentEdges,
-      publishedAt: new Date()
-    };
+    if (editingFlowId) {
+      // Se estamos editando, atualizar o fluxo existente
+      setPublishedFlows(prev => prev.map(flow => 
+        flow.id === editingFlowId 
+          ? { 
+              ...flow, 
+              title: flowTitle, 
+              nodes: currentNodes, 
+              edges: currentEdges,
+              // Manter dados extras se existirem
+              description: flow.description,
+              tags: flow.tags,
+              category: flow.category
+            }
+          : flow
+      ));
+      
+      // Limpar estado de edição
+      setEditingFlowId(null);
+      setFlowTitle("Novo Fluxograma");
+      
+      // Limpar canvas
+      if (loadCanvasDataFuncRef.current) {
+        loadCanvasDataFuncRef.current([], []);
+      }
+    } else {
+      // Criar novo fluxo
+      const flowData = {
+        id: `flow-${Date.now()}`,
+        title: flowTitle,
+        nodes: currentNodes,
+        edges: currentEdges,
+        publishedAt: new Date(),
+        description: '', // Valor padrão
+        tags: [], // Valor padrão
+        category: 'general' // Valor padrão
+      };
+      
+      setPublishedFlows(prev => [...prev, flowData]);
+    }
     
-    setPublishedFlows(prev => [...prev, flowData]);
-    
-    // Opcional: Trocar automaticamente para a aba Publisher
+    // Trocar automaticamente para a aba Publisher
     setActiveTab('publisher');
+  };
+
+  // Função para editar um fluxograma publicado
+  const handleEditFlow = (flowId: string) => {
+    const flowToEdit = publishedFlows.find(flow => flow.id === flowId);
+    
+    if (!flowToEdit) {
+      console.error('Fluxograma não encontrado:', flowId);
+      return;
+    }
+
+    // Definir o ID do fluxo sendo editado
+    setEditingFlowId(flowId);
+    
+    // Carregar dados no estado do App
+    setFlowTitle(flowToEdit.title);
+    setCurrentNodes(flowToEdit.nodes);
+    setCurrentEdges(flowToEdit.edges);
+    
+    // Mudar para a aba Creator primeiro
+    setActiveTab('creator');
+    
+    // Carregar dados no canvas após a aba ter mudado
+    setTimeout(() => {
+      if (loadCanvasDataFuncRef.current) {
+        console.log('Loading flow data into canvas:', flowToEdit.nodes, flowToEdit.edges);
+        loadCanvasDataFuncRef.current(flowToEdit.nodes, flowToEdit.edges);
+      }
+    }, 100);
+    
+    // Limpar seleções
+    setSelectedNode(null);
+    setSelectedEdge(null);
+    setSelectedNodes([]);
+    setSelectedEdges([]);
+  };
+
+  // Função para cancelar edição
+  const handleCancelEdit = () => {
+    setEditingFlowId(null);
+    setFlowTitle("Novo Fluxograma");
+    
+    // Limpar canvas
+    if (loadCanvasDataFuncRef.current) {
+      loadCanvasDataFuncRef.current([], []);
+    }
+  };
+
+  // Função para duplicar um fluxograma
+  const handleDuplicateFlow = (flowId: string) => {
+    const flowToDuplicate = publishedFlows.find(flow => flow.id === flowId);
+    
+    if (!flowToDuplicate) {
+      console.error('Fluxograma não encontrado:', flowId);
+      return;
+    }
+
+    // Criar cópia com novo ID e título
+    const duplicatedFlow = {
+      ...flowToDuplicate,
+      id: `flow-${Date.now()}`,
+      title: `${flowToDuplicate.title} (Cópia)`,
+      publishedAt: new Date(),
+      // Criar novos IDs para nós e edges para evitar conflitos
+      nodes: flowToDuplicate.nodes.map(node => ({
+        ...node,
+        id: `node-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+      })),
+      edges: flowToDuplicate.edges.map(edge => ({
+        ...edge,
+        id: `edge-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+      }))
+    };
+
+    setPublishedFlows(prev => [...prev, duplicatedFlow]);
+  };
+
+  // Função para excluir um fluxograma
+  const handleDeleteFlow = (flowId: string) => {
+    if (window.confirm('Tem certeza que deseja excluir este fluxograma? Esta ação não pode ser desfeita.')) {
+      setPublishedFlows(prev => prev.filter(flow => flow.id !== flowId));
+      
+      // Se estávamos editando este fluxo, cancelar a edição
+      if (editingFlowId === flowId) {
+        handleCancelEdit();
+      }
+    }
+  };
+
+  // NOVA: Função para sincronizar com fluxos do Supabase
+  const handleSyncWithSupabase = (supabaseFlows: Array<{
+    id: string;
+    title: string;
+    nodes: Node[];
+    edges: Edge[];
+    publishedAt: Date;
+    description?: string;
+    tags?: string[];
+    category?: string;
+  }>) => {
+    // Merge inteligente: manter fluxos locais que não estão no Supabase
+    // e adicionar/atualizar fluxos do Supabase
+    setPublishedFlows(prevFlows => {
+      const supabaseIds = new Set(supabaseFlows.map(f => f.id));
+      const localOnlyFlows = prevFlows.filter(f => !supabaseIds.has(f.id));
+      
+      // Combinar fluxos locais únicos + fluxos do Supabase
+      return [...localOnlyFlows, ...supabaseFlows];
+    });
   };
 
   // Função para receber dados do canvas (chamada pelo Criacao.tsx)
@@ -121,7 +270,7 @@ const App = () => {
     setCurrentEdges(edges);
   };
 
-  // NOVA: Função para copiar template de nó
+  // Função para copiar template de nó
   const copyNodeTemplate = (templateData: any) => {
     const nodeTemplate = {
       type: 'node',
@@ -136,7 +285,7 @@ const App = () => {
     setTimeout(() => setShowTemplateSuccess(false), 2000);
   };
 
-  // NOVA: Função para copiar template de edge
+  // Função para copiar template de edge
   const copyEdgeTemplate = (templateData: any) => {
     const edgeTemplate = {
       type: 'edge',
@@ -151,7 +300,7 @@ const App = () => {
     setTimeout(() => setShowTemplateSuccess(false), 2000);
   };
 
-  // NOVA: Função para aplicar template em nó
+  // Função para aplicar template em nó
   const applyNodeTemplate = () => {
     if (!globalTemplate || globalTemplate.type !== 'node' || !selectedNode) return;
 
@@ -162,7 +311,7 @@ const App = () => {
     setTimeout(() => setShowTemplateSuccess(false), 1500);
   };
 
-  // ATUALIZADA: Função para aplicar template em edge
+  // Função para aplicar template em edge
   const applyEdgeTemplate = () => {
     if (!globalTemplate || globalTemplate.type !== 'edge' || !selectedEdge) return;
 
@@ -194,7 +343,7 @@ const App = () => {
       };
     }
 
-    // CORRIGIR: Adicionar markers com verificação do arrowType
+    // Adicionar markers com verificação do arrowType
     if (globalTemplate.data.arrowType && globalTemplate.data.arrowType !== "none") {
       edgeUpdates.markerEnd = {
         type: globalTemplate.data.arrowType,
@@ -227,7 +376,7 @@ const App = () => {
     setTimeout(() => setShowTemplateSuccess(false), 1500);
   };
 
-  // NOVA: Função para limpar template
+  // Função para limpar template
   const clearTemplate = () => {
     setGlobalTemplate(null);
   };
@@ -290,12 +439,17 @@ const App = () => {
                 onApplyNodeTemplate={applyNodeTemplate}
                 onApplyEdgeTemplate={applyEdgeTemplate}
                 onClearTemplate={clearTemplate}
-                // NOVAS Props para arquivos
+                // Props para arquivos
                 flowTitle={flowTitle}
                 onFlowTitleChange={handleFlowTitleChange}
                 onPublishFlow={handlePublishFlow}
                 nodes={currentNodes}
                 edges={currentEdges}
+                // Props para interações
+                publishedFlows={publishedFlows}
+                // Props para edição
+                editingFlowId={editingFlowId}
+                onCancelEdit={handleCancelEdit}
               />
             </div>
             
@@ -311,13 +465,23 @@ const App = () => {
                 onMultipleNodesSelect={handleMultipleNodesSelect}
                 onMultipleEdgesSelect={handleMultipleEdgesSelect}
                 onCanvasDataUpdate={handleCanvasDataUpdate}
+                // Prop para carregamento de dados
+                setLoadCanvasDataFunc={setLoadCanvasDataFunc}
               />
             </div>
           </>
         ) : (
           /* Aba Publisher ocupa toda a largura */
           <div style={{ flex: 1, height: '100%' }}>
-            <Publisher publishedFlows={publishedFlows} />
+            <Publisher 
+              publishedFlows={publishedFlows}
+              // Props para ações de gerenciamento
+              onEditFlow={handleEditFlow}
+              onDuplicateFlow={handleDuplicateFlow}
+              onDeleteFlow={handleDeleteFlow}
+              // NOVA PROP: para sincronização com Supabase
+              onSyncWithSupabase={handleSyncWithSupabase}
+            />
           </div>
         )}
       </div>

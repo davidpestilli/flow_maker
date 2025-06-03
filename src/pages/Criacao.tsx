@@ -34,6 +34,8 @@ interface CriacaoCanvasProps {
   onMultipleNodesSelect?: (nodes: Node[]) => void;
   onMultipleEdgesSelect?: (edges: Edge[]) => void;
   onCanvasDataUpdate?: (nodes: Node[], edges: Edge[]) => void;
+  // NOVA prop para carregamento de dados
+  setLoadCanvasDataFunc?: (func: (nodes: Node[], edges: Edge[]) => void) => void;
 }
 
 const CriacaoCanvas = ({ 
@@ -45,11 +47,37 @@ const CriacaoCanvas = ({
   setUpdateEdgeFunc,
   onMultipleNodesSelect,
   onMultipleEdgesSelect,
-  onCanvasDataUpdate
+  onCanvasDataUpdate,
+  setLoadCanvasDataFunc
 }: CriacaoCanvasProps) => {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const { project } = useReactFlow();
+
+  // NOVA: Função para carregar dados no canvas
+  const loadCanvasData = useCallback((newNodes: Node[], newEdges: Edge[]) => {
+    console.log('CriacaoCanvas: Loading data - Nodes:', newNodes, 'Edges:', newEdges);
+    
+    // Garantir que os nós tenham o tipo correto
+    const processedNodes = newNodes.map(node => ({
+      ...node,
+      type: node.type || 'custom' // Garantir que seja 'custom' se não estiver definido
+    }));
+    
+    setNodes(processedNodes);
+    setEdges(newEdges);
+    
+    // Limpar seleções quando carregar novos dados
+    onNodeSelect(null);
+    onEdgeSelect(null);
+  }, [setNodes, setEdges, onNodeSelect, onEdgeSelect]);
+
+  // Registrar a função de carregamento no App
+  useEffect(() => {
+    if (setLoadCanvasDataFunc) {
+      setLoadCanvasDataFunc(loadCanvasData);
+    }
+  }, [loadCanvasData, setLoadCanvasDataFunc]);
 
   const onConnect = useCallback(
     (params: Edge | Connection) => {
@@ -136,6 +164,10 @@ const CriacaoCanvas = ({
         shadowOpacity: 0.1,
         nodeOpacity: 1,
         selectedIcon: "",
+        isInteractive: false,
+        actionType: 'none',
+        linkedFlowId: '',
+        customContent: {},
       };
 
       const newNode: Node = {
@@ -486,7 +518,8 @@ const Criacao = ({
   setUpdateEdgeFunc,
   onMultipleNodesSelect,
   onMultipleEdgesSelect,
-  onCanvasDataUpdate
+  onCanvasDataUpdate,
+  setLoadCanvasDataFunc
 }: CriacaoCanvasProps) => {
   return (
     <div style={{ width: '100%', height: '100%' }}>
@@ -501,6 +534,7 @@ const Criacao = ({
           onMultipleNodesSelect={onMultipleNodesSelect}
           onMultipleEdgesSelect={onMultipleEdgesSelect}
           onCanvasDataUpdate={onCanvasDataUpdate}
+          setLoadCanvasDataFunc={setLoadCanvasDataFunc}
         />
       </ReactFlowProvider>
     </div>

@@ -1,4 +1,4 @@
-// Sidebar.tsx - Arquivo Principal
+// Sidebar.tsx - Arquivo Principal com indicador de edição
 import React, { useState, useEffect } from "react";
 import type { Node, Edge } from "reactflow";
 import { MarkerType } from "reactflow";
@@ -21,12 +21,23 @@ interface SidebarProps {
   onApplyNodeTemplate: () => void;
   onApplyEdgeTemplate: () => void;
   onClearTemplate: () => void;
-  // NOVAS PROPS PARA ARQUIVOS:
+  // PROPS PARA ARQUIVOS:
   flowTitle: string;
   onFlowTitleChange: (title: string) => void;
   onPublishFlow: () => void;
   nodes: Node[];
   edges: Edge[];
+  // PROP PARA INTERAÇÕES:
+  publishedFlows?: Array<{
+    id: string;
+    title: string;
+    nodes: Node[];
+    edges: Edge[];
+    publishedAt: Date;
+  }>;
+  // NOVAS PROPS PARA EDIÇÃO:
+  editingFlowId?: string | null;
+  onCancelEdit?: () => void;
 }
 
 const Sidebar = ({ 
@@ -50,7 +61,12 @@ const Sidebar = ({
   onFlowTitleChange,
   onPublishFlow,
   nodes,
-  edges
+  edges,
+  // PROP PARA INTERAÇÕES:
+  publishedFlows = [],
+  // NOVAS PROPS PARA EDIÇÃO:
+  editingFlowId = null,
+  onCancelEdit
 }: SidebarProps) => {
   // Estados centralizados para nós - Texto e Tipografia
   const [nodeText, setNodeText] = useState("");
@@ -80,6 +96,12 @@ const Sidebar = ({
 
   // Estados centralizados para nós - Ícones
   const [selectedIcon, setSelectedIcon] = useState("");
+
+  // Estados centralizados para nós - Interações
+  const [isInteractive, setIsInteractive] = useState(false);
+  const [actionType, setActionType] = useState('none');
+  const [linkedFlowId, setLinkedFlowId] = useState('');
+  const [customContent, setCustomContent] = useState({});
 
   // Estados centralizados para edges
   const [edgeLabel, setEdgeLabel] = useState("");
@@ -124,6 +146,10 @@ const Sidebar = ({
       setShadowOpacity(selectedNode.data.shadowOpacity || 0.1);
       setNodeOpacity(selectedNode.data.nodeOpacity || 1);
       setSelectedIcon(selectedNode.data.selectedIcon || "");
+      setIsInteractive(selectedNode.data.isInteractive || false);
+      setActionType(selectedNode.data.actionType || 'none');
+      setLinkedFlowId(selectedNode.data.linkedFlowId || '');
+      setCustomContent(selectedNode.data.customContent || {});
     }
   }, [selectedNode?.id]);
 
@@ -181,6 +207,10 @@ const Sidebar = ({
     shadowOpacity,
     nodeOpacity,
     selectedIcon,
+    isInteractive,
+    actionType,
+    linkedFlowId,
+    customContent,
   };
 
   // Objeto com todos os dados do edge para passar ao componente filho
@@ -223,6 +253,10 @@ const Sidebar = ({
     if (updates.shadowOpacity !== undefined) setShadowOpacity(updates.shadowOpacity);
     if (updates.nodeOpacity !== undefined) setNodeOpacity(updates.nodeOpacity);
     if (updates.selectedIcon !== undefined) setSelectedIcon(updates.selectedIcon);
+    if (updates.isInteractive !== undefined) setIsInteractive(updates.isInteractive);
+    if (updates.actionType !== undefined) setActionType(updates.actionType);
+    if (updates.linkedFlowId !== undefined) setLinkedFlowId(updates.linkedFlowId);
+    if (updates.customContent !== undefined) setCustomContent(updates.customContent);
 
     // Propagar para o ReactFlow
     if (selectedNode) {
@@ -339,6 +373,15 @@ const Sidebar = ({
     setTimeout(() => setShowPublishSuccess(false), 2000);
   };
 
+  // Handler para cancelar edição
+  const handleCancelEdit = () => {
+    if (onCancelEdit) {
+      if (window.confirm('Tem certeza que deseja cancelar a edição? Todas as alterações não salvas serão perdidas.')) {
+        onCancelEdit();
+      }
+    }
+  };
+
   // Objeto com dados dos arquivos para passar ao componente filho
   const fileData = {
     localFlowTitle,
@@ -346,7 +389,10 @@ const Sidebar = ({
     handleFlowTitleChange,
     handlePublishFlow,
     nodes,
-    edges
+    edges,
+    // NOVAS propriedades para edição
+    editingFlowId,
+    onCancelEdit: handleCancelEdit
   };
 
   return (
@@ -356,14 +402,40 @@ const Sidebar = ({
       height: '100%',
       width: '100%'
     }}>
-      {/* Cabeçalho fixo */}
+      {/* Cabeçalho fixo com indicador de edição */}
       <div style={{ 
         flexShrink: 0,
         padding: '12px',
         borderBottom: '1px solid #d1d5db',
-        backgroundColor: '#f3f4f6'
+        backgroundColor: editingFlowId ? '#fef3c7' : '#f3f4f6'
       }}>
-        <p className="font-semibold text-gray-800">Ferramentas</p>
+        {editingFlowId ? (
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <p className="font-semibold text-amber-800 flex items-center space-x-2">
+                <span>✏️</span>
+                <span>Editando Fluxograma</span>
+              </p>
+              {onCancelEdit && (
+                <button
+                  onClick={onCancelEdit}
+                  className="text-amber-600 hover:text-amber-800 text-sm underline"
+                  title="Cancelar edição e criar novo fluxograma"
+                >
+                  Cancelar
+                </button>
+              )}
+            </div>
+            <p className="text-xs text-amber-700">
+              Modificando: <strong>{localFlowTitle}</strong>
+            </p>
+            <p className="text-xs text-amber-600 mt-1">
+              💡 Suas alterações serão salvas quando publicar
+            </p>
+          </div>
+        ) : (
+          <p className="font-semibold text-gray-800">Ferramentas</p>
+        )}
       </div>
 
       {/* Área de scroll */}
@@ -389,8 +461,8 @@ const Sidebar = ({
           onApplyNodeTemplate={onApplyNodeTemplate}
           onApplyEdgeTemplate={onApplyEdgeTemplate}
           onClearTemplate={onClearTemplate}
-          // NOVA PROP PARA ARQUIVOS:
           fileData={fileData}
+          publishedFlows={publishedFlows}
         />
       </div>
     </div>
