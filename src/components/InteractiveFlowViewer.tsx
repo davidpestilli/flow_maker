@@ -27,7 +27,6 @@ interface InteractiveFlowViewerProps {
     edges: Edge[];
   }>;
   onClose: () => void;
-  // NOVA PROP:
   isSubFlow?: boolean;
 }
 
@@ -195,7 +194,7 @@ const SubFlowModal = ({
             flow={subFlow}
             publishedFlows={publishedFlows}
             onClose={() => {}} // Não fecha o modal principal
-            isSubFlow={true} // NOVA PROP
+            isSubFlow={true}
           />
         </div>
       </div>
@@ -203,7 +202,7 @@ const SubFlowModal = ({
   );
 };
 
-// NOVA FUNÇÃO: Normalizar edges para garantir que sejam visíveis
+// Função para normalizar edges para garantir que sejam visíveis
 const normalizeEdgesForViewing = (edges: Edge[]): Edge[] => {
   return edges.map(edge => {
     // Determinar estilo baseado nos dados salvos ou usar padrões
@@ -267,7 +266,7 @@ const normalizeEdgesForViewing = (edges: Edge[]): Edge[] => {
       normalizedLabelStyle = { fill: originalStroke };
     }
 
-    // CORREÇÃO CRÍTICA: Normalizar handles para garantir conexão
+    // Normalizar handles para garantir conexão
     const normalizedSourceHandle = edge.sourceHandle || null;
     const normalizedTargetHandle = edge.targetHandle || null;
 
@@ -282,7 +281,7 @@ const normalizeEdgesForViewing = (edges: Edge[]): Edge[] => {
       markerStart: normalizedMarkerStart,
       labelStyle: normalizedLabelStyle,
       selected: false, // Garantir que não esteja selecionado
-      // CORREÇÃO: Garantir que os handles estejam definidos corretamente
+      // Garantir que os handles estejam definidos corretamente
       sourceHandle: normalizedSourceHandle,
       targetHandle: normalizedTargetHandle,
       // Preservar dados originais para referência
@@ -301,6 +300,7 @@ const nodeTypes = {
 
 // Componente principal do visualizador
 const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false }: InteractiveFlowViewerProps) => {
+  // ✅ TODOS OS HOOKS SEMPRE NO TOPO - SEM CONDICIONAIS
   const [showContentModal, setShowContentModal] = useState(false);
   const [showSubFlowModal, setShowSubFlowModal] = useState(false);
   const [modalContent, setModalContent] = useState<ModalContent>({});
@@ -312,7 +312,7 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
     
     return {
       ...node,
-      type: 'custom', // CORREÇÃO: Garantir que o tipo seja sempre 'custom'
+      type: 'custom', // Garantir que o tipo seja sempre 'custom'
       data: {
         ...node.data,
         // Não modificar o texto do nó - mantém original
@@ -326,7 +326,7 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
     };
   });
 
-  // CORREÇÃO PRINCIPAL: Normalizar edges para garantir visibilidade e handles corretos
+  // Normalizar edges para garantir visibilidade e handles corretos
   const normalizedEdges = normalizeEdgesForViewing(flow.edges);
 
   const [nodes] = useNodesState(interactiveNodes);
@@ -371,9 +371,6 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
     }
   }, [publishedFlows]);
 
-  // Definir nodeTypes (movido para fora para evitar recriação)
-  // const nodeTypes = { custom: CustomNode }; // REMOVIDO - já definido no topo
-
   return (
     <>
       <ReactFlow
@@ -387,7 +384,7 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
         edgesUpdatable={false}
         zoomOnScroll={true}
         panOnScroll={true}
-        // IMPORTANTE: Configurações para garantir que as edges sejam renderizadas
+        // Configurações para garantir que as edges sejam renderizadas
         defaultEdgeOptions={{
           animated: false, // Será definido individualmente
           type: 'smoothstep',
@@ -402,7 +399,7 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
             color: '#374151',
           }
         }}
-        // CORREÇÃO: Configurações para handles
+        // Configurações para handles
         connectionMode={'loose' as any}
         snapToGrid={false}
         onlyRenderVisibleElements={false}
@@ -457,7 +454,7 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
 
       {/* Instruções de uso para sub-fluxograma */}
       {isSubFlow && (
-        <div className="absolute top-48 right-1 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
+        <div className="absolute top-36 right-1 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
           <h3 className="font-semibold text-sm mb-2 text-gray-800">🔗 Sub-fluxograma</h3>
         </div>
       )}

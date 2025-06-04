@@ -1,4 +1,4 @@
-// PublicViewerPage.tsx - Página dedicada para visualização pública de fluxogramas
+// PublicViewerPage.tsx - Página dedicada para visualização pública de fluxogramas (HOOKS CORRIGIDOS)
 import { useState, useEffect } from 'react';
 import type { Node, Edge } from 'reactflow';
 import InteractiveFlowViewer from '../components/InteractiveFlowViewer';
@@ -20,14 +20,21 @@ interface PublicViewerPageProps {
 }
 
 const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
+  // ✅ TODOS OS HOOKS SEMPRE NO TOPO - SEM CONDICIONAIS
   const [flow, setFlow] = useState<PublicFlow | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [publishedFlows, setPublishedFlows] = useState<PublicFlow[]>([]);
 
-  // Carregar fluxo público
+  // ✅ useEffect sempre executa - sem condicionais
   useEffect(() => {
     const loadPublicFlow = async () => {
+      if (!flowId) {
+        setError('ID do fluxograma não fornecido');
+        setLoading(false);
+        return;
+      }
+
       setLoading(true);
       setError(null);
 
@@ -54,27 +61,26 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
             console.warn('Falha ao registrar visualização:', err);
           });
           
-          
-          // Carregar outros fluxos públicos para sub-fluxos (se necessário)
-            const loadSubFlows = async () => {
+          // Carregar sub-fluxos se necessário
+          const loadSubFlows = async () => {
             const subFlowIds = new Set<string>();
             
             // Encontrar todos os linkedFlowIds nos nós interativos
             publicFlow.nodes.forEach(node => {
-                if (node.data.isInteractive && 
-                    node.data.actionType === 'subflow' && 
-                    node.data.linkedFlowId) {
+              if (node.data.isInteractive && 
+                  node.data.actionType === 'subflow' && 
+                  node.data.linkedFlowId) {
                 subFlowIds.add(node.data.linkedFlowId);
-                }
+              }
             });
             
             // Carregar todos os sub-fluxos públicos
             const subFlows: PublicFlow[] = [];
             for (const subFlowId of subFlowIds) {
-                try {
+              try {
                 const subResult = await FlowService.loadPublicFlow(subFlowId);
                 if (subResult.success && subResult.flow) {
-                    const subFlow: PublicFlow = {
+                  const subFlow: PublicFlow = {
                     id: subResult.flow.id,
                     title: subResult.flow.title,
                     nodes: subResult.flow.nodes,
@@ -82,23 +88,22 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
                     description: subResult.flow.description,
                     tags: subResult.flow.tags,
                     category: subResult.flow.category
-                    };
-                    subFlows.push(subFlow);
+                  };
+                  subFlows.push(subFlow);
                 } else {
-                    console.warn(`Sub-fluxo ${subFlowId} não é público ou não existe`);
+                  console.warn(`Sub-fluxo ${subFlowId} não é público ou não existe`);
                 }
-                } catch (err) {
+              } catch (err) {
                 console.warn(`Erro ao carregar sub-fluxo ${subFlowId}:`, err);
-                }
+              }
             }
             
             // Definir fluxo principal + sub-fluxos
             setPublishedFlows([publicFlow, ...subFlows]);
-            };
+          };
 
-            // Executar carregamento de sub-fluxos
-            await loadSubFlows();
-          
+          // Executar carregamento de sub-fluxos
+          await loadSubFlows();
 
         } else {
           setError(result.error || 'Fluxo não encontrado ou não disponível publicamente');
@@ -111,10 +116,10 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
       }
     };
 
-    if (flowId) {
-      loadPublicFlow();
-    }
-  }, [flowId]);
+    loadPublicFlow();
+  }, [flowId]); // Apenas dependência de flowId
+
+  // ✅ RENDERIZAÇÃO CONDICIONAL APENAS NO JSX - NÃO NOS HOOKS
 
   // Estado de carregamento
   if (loading) {
@@ -169,7 +174,7 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
     );
   }
 
-  // Renderizar visualizador
+  // Renderizar visualizador (flow já foi validado acima)
   return (
     <div className="h-screen w-screen bg-gray-50 overflow-hidden">
       {/* Header minimalista */}
@@ -232,7 +237,7 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
         </div>
       </div>
 
-      {/* Meta tags dinâmicas para compartilhamento (se necessário) */}
+      {/* Meta tags dinâmicas para compartilhamento */}
       {typeof document !== 'undefined' && (
         <>
           {/* Atualizar título da página */}
