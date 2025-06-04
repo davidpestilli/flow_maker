@@ -4,9 +4,14 @@ import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import Criacao from "./pages/Criacao";
 import Publisher from "./pages/Publisher";
+import PublicViewerPage from "./pages/PublicViewerPage"; // NOVO
 
 const App = () => {
-  // Estado para controlar a aba ativa
+  // NOVO: Estado para roteamento
+  const [currentRoute, setCurrentRoute] = useState<'creator' | 'publisher' | 'public-view'>('creator');
+  const [publicFlowId, setPublicFlowId] = useState<string | null>(null);
+  
+  // Estado para controlar a aba ativa (apenas para creator/publisher)
   const [activeTab, setActiveTab] = useState<'creator' | 'publisher'>('creator');
   
   const [selectedNode, setSelectedNode] = useState<Node | null>(null);
@@ -31,6 +36,7 @@ const App = () => {
     description?: string;
     tags?: string[];
     category?: string;
+    isPublic?: boolean; // NOVO
   }>>([]);
   const [currentNodes, setCurrentNodes] = useState<Node[]>([]);
   const [currentEdges, setCurrentEdges] = useState<Edge[]>([]);
@@ -40,6 +46,60 @@ const App = () => {
 
   // Referência para a função de carregar dados no canvas
   const loadCanvasDataFuncRef = useRef<((nodes: Node[], edges: Edge[]) => void) | null>(null);
+
+  // NOVO: useEffect para detectar rota na URL
+  useEffect(() => {
+    const checkRoute = () => {
+      const path = window.location.pathname;
+      const hash = window.location.hash;
+      
+      // Verificar se é uma rota de visualização pública
+      if (path.includes('/view/') || hash.includes('/view/')) {
+        const flowId = path.split('/view/')[1] || hash.split('/view/')[1];
+        if (flowId) {
+          setCurrentRoute('public-view');
+          setPublicFlowId(flowId);
+          return;
+        }
+      }
+      
+      // Verificar se há parâmetros de rota SPA no hash
+      if (hash.includes('?/view/')) {
+        const flowId = hash.split('?/view/')[1];
+        if (flowId) {
+          setCurrentRoute('public-view');
+          setPublicFlowId(flowId);
+          return;
+        }
+      }
+      
+      // Rota padrão
+      setCurrentRoute('creator');
+      setPublicFlowId(null);
+    };
+
+    // Verificar rota inicial
+    checkRoute();
+
+    // Escutar mudanças na URL
+    const handlePopState = () => {
+      checkRoute();
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  // NOVO: Função para voltar do modo público
+  const handleBackFromPublicView = () => {
+    setCurrentRoute('publisher');
+    setPublicFlowId(null);
+    // Atualizar URL sem recarregar a página
+    window.history.pushState({}, '', window.location.origin);
+  };
 
   // useEffect para resetar dados quando trocar de aba
   useEffect(() => {
@@ -52,6 +112,7 @@ const App = () => {
   // Handler para mudança de aba
   const handleTabChange = (tab: 'creator' | 'publisher') => {
     setActiveTab(tab);
+    setCurrentRoute(tab); // NOVO
     
     // Limpar seleções quando trocar de aba
     setSelectedNode(null);
@@ -122,7 +183,8 @@ const App = () => {
               // Manter dados extras se existirem
               description: flow.description,
               tags: flow.tags,
-              category: flow.category
+              category: flow.category,
+              isPublic: flow.isPublic // NOVO: manter status público
             }
           : flow
       ));
@@ -145,7 +207,8 @@ const App = () => {
         publishedAt: new Date(),
         description: '', // Valor padrão
         tags: [], // Valor padrão
-        category: 'general' // Valor padrão
+        category: 'general', // Valor padrão
+        isPublic: false // NOVO: fluxos começam como privados
       };
       
       setPublishedFlows(prev => [...prev, flowData]);
@@ -153,6 +216,7 @@ const App = () => {
     
     // Trocar automaticamente para a aba Publisher
     setActiveTab('publisher');
+    setCurrentRoute('publisher'); // NOVO
   };
 
   // Função para editar um fluxograma publicado
@@ -174,6 +238,7 @@ const App = () => {
     
     // Mudar para a aba Creator primeiro
     setActiveTab('creator');
+    setCurrentRoute('creator'); // NOVO
     
     // Carregar dados no canvas após a aba ter mudado
     setTimeout(() => {
@@ -216,6 +281,7 @@ const App = () => {
       id: `flow-${Date.now()}`,
       title: `${flowToDuplicate.title} (Cópia)`,
       publishedAt: new Date(),
+      isPublic: false, // NOVO: duplicatas começam como privadas
       // Criar novos IDs para nós e edges para evitar conflitos
       nodes: flowToDuplicate.nodes.map(node => ({
         ...node,
@@ -242,6 +308,15 @@ const App = () => {
     }
   };
 
+  // NOVA: Função para atualizar status público de um fluxo
+  const handleUpdateFlowPublicStatus = (flowId: string, isPublic: boolean) => {
+    setPublishedFlows(prev => prev.map(flow => 
+      flow.id === flowId 
+        ? { ...flow, isPublic }
+        : flow
+    ));
+  };
+
   // NOVA: Função para sincronizar com fluxos do Supabase
   const handleSyncWithSupabase = (supabaseFlows: Array<{
     id: string;
@@ -252,6 +327,7 @@ const App = () => {
     description?: string;
     tags?: string[];
     category?: string;
+    isPublic?: boolean; // NOVO
   }>) => {
     // Merge inteligente: manter fluxos locais que não estão no Supabase
     // e adicionar/atualizar fluxos do Supabase
@@ -500,6 +576,16 @@ const copyEdgeTemplate = () => {
     setSelectedEdges(edges);
   };
 
+  // NOVO: Renderização condicional baseada na rota
+  if (currentRoute === 'public-view' && publicFlowId) {
+    return (
+      <PublicViewerPage 
+        flowId={publicFlowId} 
+        onClose={handleBackFromPublicView}
+      />
+    );
+  }
+
   return (
     // CORREÇÃO PRINCIPAL: Remover altura fixa e usar estrutura flexível para scroll
     <div className="h-screen flex flex-col">
@@ -508,7 +594,7 @@ const copyEdgeTemplate = () => {
       {/* CORREÇÃO: Container principal com altura flexível */}
       <div className="flex-1 flex overflow-hidden">
         {/* Renderizar conteúdo baseado na aba ativa */}
-        {activeTab === 'creator' ? (
+        {currentRoute === 'creator' ? (
           <>
             {/* SIDEBAR COM LARGURA FIXA - apenas na aba Creator */}
             <div className="w-80 flex-shrink-0 bg-white border-r border-gray-300 h-full">
@@ -574,6 +660,8 @@ const copyEdgeTemplate = () => {
               onDeleteFlow={handleDeleteFlow}
               // NOVA PROP: para sincronização com Supabase
               onSyncWithSupabase={handleSyncWithSupabase}
+              // NOVA PROP: para atualizar status público
+              onUpdateFlowPublicStatus={handleUpdateFlowPublicStatus}
             />
           </div>
         )}

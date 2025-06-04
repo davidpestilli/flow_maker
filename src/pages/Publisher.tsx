@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import type { Node, Edge } from "reactflow";
 import InteractiveFlowViewer from '../components/InteractiveFlowViewer';
 import { FlowService } from '../services/flowService';
+import ShareFlowModal from '../components/ShareFlowModal';
 
 interface PublishedFlow {
   id: string;
@@ -14,6 +15,7 @@ interface PublishedFlow {
   description?: string;
   tags?: string[];
   category?: string;
+  isPublic?: boolean;
 }
 
 interface PublisherProps {
@@ -22,6 +24,7 @@ interface PublisherProps {
   onDuplicateFlow?: (flowId: string) => void;
   onDeleteFlow?: (flowId: string) => void;
   onSyncWithSupabase?: (flows: PublishedFlow[]) => void;
+  onUpdateFlowPublicStatus?: (flowId: string, isPublic: boolean) => void;
 }
 
 const Publisher = ({ 
@@ -29,7 +32,8 @@ const Publisher = ({
   onEditFlow, 
   onDuplicateFlow, 
   onDeleteFlow,
-  onSyncWithSupabase
+  onSyncWithSupabase,
+  onUpdateFlowPublicStatus
 }: PublisherProps) => {
   const [viewingFlow, setViewingFlow] = useState<PublishedFlow | null>(null);
   const [savingFlows, setSavingFlows] = useState<Set<string>>(new Set());
@@ -38,6 +42,7 @@ const Publisher = ({
   const [showSupabasePanel, setShowSupabasePanel] = useState(false);
   const [saveResults, setSaveResults] = useState<Map<string, { success: boolean; message: string }>>(new Map());
   const [deleteMenuOpen, setDeleteMenuOpen] = useState<string | null>(null);
+  const [shareModalFlow, setShareModalFlow] = useState<PublishedFlow | null>(null);
   
   // Verificar conexão com Supabase ao carregar o componente
   useEffect(() => {
@@ -56,6 +61,22 @@ const Publisher = ({
       console.error('Erro ao verificar conexão Supabase:', error);
       setSupabaseConnected(false);
     }
+  };
+
+
+  const handleShareFlow = (flow: PublishedFlow) => {
+    setShareModalFlow(flow);
+  };
+
+  const handleCloseShareModal = () => {
+    setShareModalFlow(null);
+  };
+
+  const handleToggleFlowPublic = (flowId: string, isPublic: boolean) => {
+    if (onUpdateFlowPublicStatus) {
+      onUpdateFlowPublicStatus(flowId, isPublic);
+    }
+    setShareModalFlow(null);
   };
 
   // Função para salvar um fluxo individual no Supabase
@@ -437,7 +458,6 @@ const Publisher = ({
                 )}
               </div>
             )}
-            
             {/* Estatísticas */}
             <div style={{ 
               backgroundColor: 'white', 
@@ -463,6 +483,12 @@ const Publisher = ({
                       {publishedFlows.reduce((acc, flow) => acc + flow.edges.length, 0)}
                     </div>
                     <div style={{ fontSize: '0.875rem', color: '#6b7280' }}>Total de Conexões</div>
+                  </div>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#dc2626' }}>
+                      {publishedFlows.filter(flow => flow.isPublic).length}
+                    </div>
+                    <div style={{ fontSize: '0.875rem', color: '#6b7280' }}>Públicos</div>
                   </div>
                 </div>
               </div>
@@ -528,9 +554,24 @@ const Publisher = ({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                           <div style={{ fontSize: '1.875rem' }}>{getFlowIcon(flow.nodes)}</div>
                           <div style={{ flex: 1 }}>
-                            <h3 style={{ fontWeight: '600', color: '#1f2937', fontSize: '1.125rem', marginBottom: '4px', margin: 0 }}>
-                              {flow.title}
-                            </h3>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                              <h3 style={{ fontWeight: '600', color: '#1f2937', fontSize: '1.125rem', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {flow.title}
+                              </h3>
+                              {flow.isPublic && (
+                                <span style={{
+                                  backgroundColor: '#dcfce7',
+                                  color: '#166534',
+                                  fontSize: '0.75rem',
+                                  fontWeight: '500',
+                                  padding: '2px 6px',
+                                  borderRadius: '4px',
+                                  border: '1px solid #86efac'
+                                }}>
+                                  🔗 Público
+                                </span>
+                              )}
+                            </div>
                             <p style={{ fontSize: '0.75rem', color: '#6b7280', margin: 0 }}>
                               Publicado em {formatDate(flow.publishedAt)}
                             </p>
@@ -667,6 +708,36 @@ const Publisher = ({
                             <span>📋</span>
                             <span>Duplicar</span>
                           </button>
+
+                          {/* NOVO: Botão Disponibilizar */}
+                          <button 
+                            onClick={() => handleShareFlow(flow)}
+                            style={{
+                              flex: 1,
+                              padding: '4px 8px',
+                              borderRadius: '4px',
+                              fontSize: '0.75rem',
+                              border: 'none',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '4px',
+                              transition: 'background-color 0.2s',
+                              backgroundColor: flow.isPublic ? '#dcfce7' : '#fef3c7',
+                              color: flow.isPublic ? '#166534' : '#d97706'
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.backgroundColor = flow.isPublic ? '#bbf7d0' : '#fde68a';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = flow.isPublic ? '#dcfce7' : '#fef3c7';
+                            }}
+                            title={flow.isPublic ? 'Gerenciar compartilhamento' : 'Disponibilizar publicamente'}
+                          >
+                            <span>{flow.isPublic ? '🔗' : '📤'}</span>
+                            <span>{flow.isPublic ? 'Público' : 'Disponibilizar'}</span>
+                          </button>
                           
                           {/* Botão Salvar no Supabase */}
                           <button 
@@ -699,78 +770,78 @@ const Publisher = ({
                             <span>{isSaving ? 'Salvando...' : 'Salvar'}</span>
                           </button>
                           
-<div style={{ flex: 1, position: 'relative' }}>
-  <button 
-    onClick={() => setDeleteMenuOpen(deleteMenuOpen === flow.id ? null : flow.id)}
-    style={{
-      width: '100%',
-      padding: '4px 8px',
-      backgroundColor: '#fecaca',
-      color: '#991b1b',
-      borderRadius: '4px',
-      fontSize: '0.75rem',
-      border: 'none',
-      cursor: 'pointer',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: '4px'
-    }}
-  >
-    <span>🗑️</span>
-    <span>Excluir</span>
-    <span>▼</span>
-  </button>
+                          <div style={{ flex: 1, position: 'relative' }}>
+                            <button 
+                              onClick={() => setDeleteMenuOpen(deleteMenuOpen === flow.id ? null : flow.id)}
+                              style={{
+                                width: '100%',
+                                padding: '4px 8px',
+                                backgroundColor: '#fecaca',
+                                color: '#991b1b',
+                                borderRadius: '4px',
+                                fontSize: '0.75rem',
+                                border: 'none',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '4px'
+                              }}
+                            >
+                              <span>🗑️</span>
+                              <span>Excluir</span>
+                              <span>▼</span>
+                            </button>
 
-  {deleteMenuOpen === flow.id && (
-    <div style={{
-      position: 'absolute',
-      top: '100%',
-      right: 0,
-      marginTop: '4px',
-      backgroundColor: 'white',
-      border: '1px solid #d1d5db',
-      borderRadius: '8px',
-      boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
-      zIndex: 10,
-      minWidth: '200px'
-    }}>
-      <button
-        onClick={() => {
-          if (onDeleteFlow) onDeleteFlow(flow.id);
-          setDeleteMenuOpen(null);
-        }}
-        style={{
-          width: '100%',
-          padding: '8px 16px',
-          backgroundColor: 'transparent',
-          border: 'none',
-          textAlign: 'left',
-          cursor: 'pointer',
-          fontSize: '0.875rem'
-        }}
-      >
-        🗂️ Excluir apenas localmente
-      </button>
-      <button
-        onClick={() => handleDeleteFromSupabase(flow.id)}
-        disabled={!supabaseConnected}
-        style={{
-          width: '100%',
-          padding: '8px 16px',
-          backgroundColor: 'transparent',
-          border: 'none',
-          textAlign: 'left',
-          cursor: supabaseConnected ? 'pointer' : 'not-allowed',
-          fontSize: '0.875rem',
-          color: supabaseConnected ? '#dc2626' : '#9ca3af'
-        }}
-      >
-        💾🗑️ Excluir do Supabase
-      </button>
-    </div>
-  )}
-</div>
+                            {deleteMenuOpen === flow.id && (
+                              <div style={{
+                                position: 'absolute',
+                                top: '100%',
+                                right: 0,
+                                marginTop: '4px',
+                                backgroundColor: 'white',
+                                border: '1px solid #d1d5db',
+                                borderRadius: '8px',
+                                boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                                zIndex: 10,
+                                minWidth: '200px'
+                              }}>
+                                <button
+                                  onClick={() => {
+                                    if (onDeleteFlow) onDeleteFlow(flow.id);
+                                    setDeleteMenuOpen(null);
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    padding: '8px 16px',
+                                    backgroundColor: 'transparent',
+                                    border: 'none',
+                                    textAlign: 'left',
+                                    cursor: 'pointer',
+                                    fontSize: '0.875rem'
+                                  }}
+                                >
+                                  🗂️ Excluir apenas localmente
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteFromSupabase(flow.id)}
+                                  disabled={!supabaseConnected}
+                                  style={{
+                                    width: '100%',
+                                    padding: '8px 16px',
+                                    backgroundColor: 'transparent',
+                                    border: 'none',
+                                    textAlign: 'left',
+                                    cursor: supabaseConnected ? 'pointer' : 'not-allowed',
+                                    fontSize: '0.875rem',
+                                    color: supabaseConnected ? '#dc2626' : '#9ca3af'
+                                  }}
+                                >
+                                  💾🗑️ Excluir do Supabase
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
 
@@ -838,6 +909,12 @@ const Publisher = ({
                   <span>💾</span>
                   <span>Salvar no Supabase</span>
                 </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>🔗</span>
+                  <span>Compartilhamento público</span>
+                </div>
+
               </div>
               
               <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #e5e7eb' }}>
@@ -990,8 +1067,19 @@ const Publisher = ({
           </div>
         </div>
       )}
+
+        {/* NOVO: Modal de Compartilhamento */}
+        {shareModalFlow && (
+          <ShareFlowModal
+            flowId={shareModalFlow.id}
+            flowTitle={shareModalFlow.title}
+            isPublic={shareModalFlow.isPublic || false}
+            onClose={handleCloseShareModal}
+            onTogglePublic={(isPublic: boolean) => handleToggleFlowPublic(shareModalFlow.id, isPublic)}
+          />
+      )}
+      
     </div>
-  );
     </>
   );
 };

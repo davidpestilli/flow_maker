@@ -1,4 +1,4 @@
-// flowService.ts - Serviços para gerenciar fluxos no Supabase
+// flowService.ts - Serviços para gerenciar fluxos no Supabase (ATUALIZADO)
 import { supabase } from './supabase'
 import type { FlowRecord } from './supabase'
 import type { Node, Edge } from 'reactflow'
@@ -12,6 +12,8 @@ export interface FlowData {
   description?: string
   tags?: string[]
   category?: string
+  // NOVO: Campo para fluxos públicos
+  isPublic?: boolean
 }
 
 export class FlowService {
@@ -52,7 +54,7 @@ export class FlowService {
           }
         },
         published_at: flowData.publishedAt.toISOString(),
-        is_public: false,
+        is_public: flowData.isPublic || false, // NOVO
         tags: flowData.tags || [],
         category: flowData.category || 'general'
       }
@@ -102,7 +104,188 @@ export class FlowService {
   }
 
   /**
-   * Carrega todos os fluxos do usuário
+   * NOVO: Tornar um fluxo público
+   */
+  static async makeFlowPublic(flowId: string): Promise<{ success: boolean; error?: string; publicUrl?: string }> {
+    try {
+      const { error } = await supabase
+        .from('flows')
+        .update({ 
+          is_public: true,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', flowId)
+
+      if (error) {
+        console.error('Erro ao tornar fluxo público:', error)
+        return { success: false, error: error.message }
+      }
+
+      // Gerar URL pública
+      const publicUrl = `${window.location.origin}/view/${flowId}`
+
+      return { 
+        success: true, 
+        publicUrl 
+      }
+    } catch (error) {
+      console.error('Erro ao tornar fluxo público:', error)
+      return { success: false, error: error instanceof Error ? error.message : 'Erro desconhecido' }
+    }
+  }
+
+  /**
+   * NOVO: Tornar um fluxo privado
+   */
+  static async makeFlowPrivate(flowId: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const { error } = await supabase
+        .from('flows')
+        .update({ 
+          is_public: false,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', flowId)
+
+      if (error) {
+        console.error('Erro ao tornar fluxo privado:', error)
+        return { success: false, error: error.message }
+      }
+
+      return { success: true }
+    } catch (error) {
+      console.error('Erro ao tornar fluxo privado:', error)
+      return { success: false, error: error instanceof Error ? error.message : 'Erro desconhecido' }
+    }
+  }
+
+  /**
+   * NOVO: Carregar um fluxo público (acesso anônimo)
+   */
+  static async loadPublicFlow(flowId: string): Promise<{ success: boolean; flow?: FlowData; error?: string }> {
+    try {
+      const { data, error } = await supabase
+        .from('flows')
+        .select('*')
+        .eq('id', flowId)
+        .eq('is_public', true)
+        .single()
+
+      if (error) {
+        console.error('Erro ao carregar fluxo público:', error)
+        return { success: false, error: error.message }
+      }
+
+      if (!data) {
+        return { success: false, error: 'Fluxo não encontrado ou não é público' }
+      }
+
+      const flow: FlowData = {
+        id: data.id,
+        title: data.title,
+        description: data.description || '',
+        nodes: data.nodes || [],
+        edges: data.edges || [],
+        publishedAt: new Date(data.published_at),
+        tags: data.tags || [],
+        category: data.category || 'general',
+        isPublic: data.is_public
+      }
+
+      return { success: true, flow }
+    } catch (error) {
+      console.error('Erro ao carregar fluxo público:', error)
+      return { success: false, error: error instanceof Error ? error.message : 'Erro desconhecido' }
+    }
+  }
+
+  /**
+   * NOVO: Registrar visualização de um fluxo público
+   */
+  static async logFlowView(flowId: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      // Tentar capturar o user agent (pode falhar em alguns ambientes)
+      let userAgent = null
+      let referrer = null
+
+      try {
+        userAgent = navigator.userAgent
+        referrer = document.referrer || null
+        // IP será capturado pelo Supabase automaticamente via headers
+      } catch (e) {
+        // Ignorar erros de acesso a navigator
+      }
+
+      const { error } = await supabase
+        .from('flow_views')
+        .insert({
+          flow_id: flowId,
+          viewed_at: new Date().toISOString(),
+          user_agent: userAgent,
+          referrer: referrer
+        })
+
+      if (error) {
+        // Não bloquear visualização se analytics falhar
+        console.warn('Falha ao registrar visualização:', error)
+        return { success: false, error: error.message }
+      }
+
+      return { success: true }
+    } catch (error) {
+      console.warn('Erro ao registrar visualização:', error)
+      return { success: false, error: error instanceof Error ? error.message : 'Erro desconhecido' }
+    }
+  }
+
+  /**
+   * NOVO: Obter analytics de um fluxo (apenas para o dono)
+   */
+  static async getFlowAnalytics(flowId: string): Promise<{ 
+    success: boolean; 
+    analytics?: { 
+      totalViews: number; 
+      uniqueIps: number; 
+      recentViews: Array<{ viewedAt: string; userAgent?: string; referrer?: string }> 
+    }; 
+    error?: string 
+  }> {
+    try {
+      const { data, error } = await supabase
+        .from('flow_views')
+        .select('*')
+        .eq('flow_id', flowId)
+        .order('viewed_at', { ascending: false })
+
+      if (error) {
+        console.error('Erro ao carregar analytics:', error)
+        return { success: false, error: error.message }
+      }
+
+      const totalViews = data?.length || 0
+      const uniqueIps = new Set(data?.map(view => view.ip_address).filter(Boolean)).size
+      const recentViews = (data || []).slice(0, 10).map(view => ({
+        viewedAt: view.viewed_at,
+        userAgent: view.user_agent,
+        referrer: view.referrer
+      }))
+
+      return {
+        success: true,
+        analytics: {
+          totalViews,
+          uniqueIps,
+          recentViews
+        }
+      }
+    } catch (error) {
+      console.error('Erro ao carregar analytics:', error)
+      return { success: false, error: error instanceof Error ? error.message : 'Erro desconhecido' }
+    }
+  }
+
+  /**
+   * Carrega todos os fluxos do usuário (método existente atualizado)
    */
   static async loadFlows(): Promise<{ success: boolean; flows?: FlowData[]; error?: string }> {
     try {
@@ -124,7 +307,8 @@ export class FlowService {
         edges: record.edges || [],
         publishedAt: new Date(record.published_at),
         tags: record.tags || [],
-        category: record.category || 'general'
+        category: record.category || 'general',
+        isPublic: record.is_public || false // NOVO
       })) || []
 
       return { success: true, flows }
@@ -135,7 +319,7 @@ export class FlowService {
   }
 
   /**
-   * Carrega um fluxo específico
+   * Carrega um fluxo específico (método existente - sem mudanças)
    */
   static async loadFlow(flowId: string): Promise<{ success: boolean; flow?: FlowData; error?: string }> {
     try {
@@ -162,7 +346,8 @@ export class FlowService {
         edges: data.edges || [],
         publishedAt: new Date(data.published_at),
         tags: data.tags || [],
-        category: data.category || 'general'
+        category: data.category || 'general',
+        isPublic: data.is_public || false // NOVO
       }
 
       return { success: true, flow }
@@ -171,6 +356,8 @@ export class FlowService {
       return { success: false, error: error instanceof Error ? error.message : 'Erro desconhecido' }
     }
   }
+
+  // ... métodos existentes (deleteFlow, duplicateFlow, etc.) permanecem inalterados
 
   /**
    * Exclui um fluxo
@@ -213,6 +400,7 @@ export class FlowService {
         id: newFlowId,
         title: newTitle,
         publishedAt: new Date(),
+        isPublic: false, // NOVO: duplicatas começam como privadas
         nodes: flow.nodes.map(node => ({
           ...node,
           id: `node-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
