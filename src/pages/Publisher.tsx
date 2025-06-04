@@ -1,6 +1,6 @@
 // Publisher.tsx - Scroll forçado com position absolute
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import type { Node, Edge } from "reactflow";
 import InteractiveFlowViewer from '../components/InteractiveFlowViewer';
 import { FlowService } from '../services/flowService';
@@ -64,20 +64,67 @@ const Publisher = ({
   };
 
 
-  const handleShareFlow = (flow: PublishedFlow) => {
-    setShareModalFlow(flow);
-  };
+// ✅ HANDLER CORRIGIDO - dentro do componente Publisher
+const handleShareFlow = useCallback((flow: PublishedFlow) => {
+  console.log('handleShareFlow called with flow:', flow.id, flow.title);
+  
+  try {
+    // Validação dos dados antes de abrir modal
+    if (!flow || !flow.id || !flow.title) {
+      console.error('Flow data invalid:', flow);
+      alert('Erro: Dados do fluxograma inválidos');
+      return;
+    }
 
-  const handleCloseShareModal = () => {
+    // Garantir que isPublic seja boolean
+    const safeFlow = {
+      ...flow,
+      isPublic: Boolean(flow.isPublic) // Garantir boolean
+    };
+
+    console.log('Setting shareModalFlow to:', safeFlow);
+    setShareModalFlow(safeFlow);
+  } catch (error) {
+    console.error('Error in handleShareFlow:', error);
+    alert('Erro ao abrir modal de compartilhamento');
+  }
+}, []);
+
+
+
+const handleCloseShareModal = useCallback(() => {
+  console.log('handleCloseShareModal called');
+  
+  try {
     setShareModalFlow(null);
-  };
+  } catch (error) {
+    console.error('Error in handleCloseShareModal:', error);
+  }
+}, []);
 
-  const handleToggleFlowPublic = (flowId: string, isPublic: boolean) => {
+const handleToggleFlowPublic = useCallback((flowId: string, isPublic: boolean) => {
+  console.log('handleToggleFlowPublic called:', { flowId, isPublic });
+  
+  try {
+    // Validação
+    if (!flowId || typeof isPublic !== 'boolean') {
+      console.error('Invalid parameters:', { flowId, isPublic });
+      return;
+    }
+
     if (onUpdateFlowPublicStatus) {
       onUpdateFlowPublicStatus(flowId, isPublic);
     }
+    
+    // Fechar modal após update
     setShareModalFlow(null);
-  };
+    
+    console.log('Flow public status updated successfully');
+  } catch (error) {
+    console.error('Error in handleToggleFlowPublic:', error);
+    alert('Erro ao alterar status público do fluxograma');
+  }
+}, [onUpdateFlowPublicStatus]);
 
   // Função para salvar um fluxo individual no Supabase
   const handleSaveToSupabase = async (flow: PublishedFlow) => {
@@ -710,34 +757,28 @@ const Publisher = ({
                           </button>
 
                           {/* NOVO: Botão Disponibilizar */}
-                          <button 
-                            onClick={() => handleShareFlow(flow)}
-                            style={{
-                              flex: 1,
-                              padding: '4px 8px',
-                              borderRadius: '4px',
-                              fontSize: '0.75rem',
-                              border: 'none',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '4px',
-                              transition: 'background-color 0.2s',
-                              backgroundColor: flow.isPublic ? '#dcfce7' : '#fef3c7',
-                              color: flow.isPublic ? '#166534' : '#d97706'
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.backgroundColor = flow.isPublic ? '#bbf7d0' : '#fde68a';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.backgroundColor = flow.isPublic ? '#dcfce7' : '#fef3c7';
-                            }}
-                            title={flow.isPublic ? 'Gerenciar compartilhamento' : 'Disponibilizar publicamente'}
-                          >
-                            <span>{flow.isPublic ? '🔗' : '📤'}</span>
-                            <span>{flow.isPublic ? 'Público' : 'Disponibilizar'}</span>
-                          </button>
+<button 
+  onClick={() => handleShareFlow(flow)}
+  style={{
+    flex: 1,
+    padding: '4px 8px',
+    borderRadius: '4px',
+    fontSize: '0.75rem',
+    border: 'none',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '4px',
+    transition: 'background-color 0.2s',
+    backgroundColor: flow.isPublic ? '#dcfce7' : '#fef3c7',
+    color: flow.isPublic ? '#166534' : '#d97706'
+  }}
+  title={flow.isPublic ? 'Gerenciar compartilhamento' : 'Disponibilizar publicamente'}
+>
+  <span>{flow.isPublic ? '🔗' : '📤'}</span>
+  <span>{flow.isPublic ? 'Público' : 'Disponibilizar'}</span>
+</button>
                           
                           {/* Botão Salvar no Supabase */}
                           <button 
@@ -1069,15 +1110,16 @@ const Publisher = ({
       )}
 
         {/* NOVO: Modal de Compartilhamento */}
-        {shareModalFlow && (
-          <ShareFlowModal
-            flowId={shareModalFlow.id}
-            flowTitle={shareModalFlow.title}
-            isPublic={shareModalFlow.isPublic || false}
-            onClose={handleCloseShareModal}
-            onTogglePublic={(isPublic: boolean) => handleToggleFlowPublic(shareModalFlow.id, isPublic)}
-          />
-      )}
+{shareModalFlow && (
+  <ShareFlowModal
+    key={shareModalFlow.id} // ✅ IMPORTANTE: key para forçar re-render
+    flowId={shareModalFlow.id}
+    flowTitle={shareModalFlow.title}
+    isPublic={shareModalFlow.isPublic || false}
+    onClose={handleCloseShareModal}
+    onTogglePublic={(isPublic: boolean) => handleToggleFlowPublic(shareModalFlow.id, isPublic)}
+  />
+)}
       
     </div>
     </>

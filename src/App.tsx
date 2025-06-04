@@ -4,7 +4,7 @@ import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import Criacao from "./pages/Criacao";
 import Publisher from "./pages/Publisher";
-import PublicViewerPage from "./pages/PublicViewerPage"; // NOVO
+import PublicViewerPage from "./pages/PublicViewerPage";
 import AIGeneratorModal from "./components/AIGeneratorModal";
 import { AIFlowchartService } from './services/aiService';
 
@@ -47,7 +47,7 @@ const App = () => {
     description?: string;
     tags?: string[];
     category?: string;
-    isPublic?: boolean; // NOVO
+    isPublic?: boolean;
   }>>([]);
   const [currentNodes, setCurrentNodes] = useState<Node[]>([]);
   const [currentEdges, setCurrentEdges] = useState<Edge[]>([]);
@@ -58,34 +58,43 @@ const App = () => {
   // Referência para a função de carregar dados no canvas
   const loadCanvasDataFuncRef = useRef<((nodes: Node[], edges: Edge[]) => void) | null>(null);
 
-    // NOVOS ESTADOS para AI Generator:
-    const [showAIGenerator, setShowAIGenerator] = useState(true); // Mostrar ao entrar na aba Creator
-    const [aiGenerating, setAiGenerating] = useState(false);
+  // Estados para AI Generator
+  const [showAIGenerator, setShowAIGenerator] = useState(true);
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiModalManuallyClosed, setAiModalManuallyClosed] = useState(false);
 
-  // NOVO: useEffect para detectar rota na URL
+  // ✅ CORREÇÃO PRINCIPAL: Parser de rotas melhorado
   useEffect(() => {
     const checkRoute = () => {
-      const path = window.location.pathname;
       const hash = window.location.hash;
+      console.log('Checking route for hash:', hash);
       
-      // Verificar se é uma rota de visualização pública
-      if (path.includes('/view/') || hash.includes('/view/')) {
-        const flowId = path.split('/view/')[1] || hash.split('/view/')[1];
-        if (flowId) {
+      // Padrões de rota para detectar visualização pública
+      const viewPatterns = [
+        /#\/view\/(.+)/, // #/view/flow-id
+        /\?\/view\/(.+)/, // ?/view/flow-id (GitHub Pages SPA hack)
+        /#view\/(.+)/, // #view/flow-id
+      ];
+      
+      for (const pattern of viewPatterns) {
+        const match = hash.match(pattern);
+        if (match && match[1]) {
+          const flowId = match[1];
+          console.log('Found public flow ID:', flowId);
           setCurrentRoute('public-view');
           setPublicFlowId(flowId);
           return;
         }
       }
       
-      // Verificar se há parâmetros de rota SPA no hash
-      if (hash.includes('?/view/')) {
-        const flowId = hash.split('?/view/')[1];
-        if (flowId) {
-          setCurrentRoute('public-view');
-          setPublicFlowId(flowId);
-          return;
-        }
+      // Verificar também no pathname (para desenvolvimento local)
+      const path = window.location.pathname;
+      const pathMatch = path.match(/\/view\/(.+)/);
+      if (pathMatch && pathMatch[1]) {
+        console.log('Found public flow ID in path:', pathMatch[1]);
+        setCurrentRoute('public-view');
+        setPublicFlowId(pathMatch[1]);
+        return;
       }
       
       // Rota padrão
@@ -97,36 +106,49 @@ const App = () => {
     checkRoute();
 
     // Escutar mudanças na URL
-    const handlePopState = () => {
+    const handleHashChange = () => {
+      console.log('Hash changed:', window.location.hash);
       checkRoute();
     };
 
+    const handlePopState = () => {
+      console.log('Pop state:', window.location.href);
+      checkRoute();
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
     window.addEventListener('popstate', handlePopState);
     
     return () => {
+      window.removeEventListener('hashchange', handleHashChange);
       window.removeEventListener('popstate', handlePopState);
     };
   }, []);
 
-  // NOVO: Função para voltar do modo público
+  // Função para voltar do modo público
   const handleBackFromPublicView = () => {
     setCurrentRoute('publisher');
     setPublicFlowId(null);
-    // Atualizar URL sem recarregar a página
-    window.history.pushState({}, '', window.location.origin);
+    // Limpar hash e atualizar URL
+    window.location.hash = '';
+    window.history.pushState({}, '', window.location.origin + window.location.pathname);
   };
 
   // useEffect para resetar dados quando trocar de aba
   useEffect(() => {
     if (activeTab === 'creator') {
       // Resetar título quando voltar para Creator (opcional)
-      // setFlowTitle("Novo Fluxograma");
     }
   }, [activeTab]);
 
   // Handler para mudança de aba
   const handleTabChange = (tab: 'creator' | 'publisher') => {
     setActiveTab(tab);
+
+    // Sincronizar currentRoute com activeTab (exceto public-view)
+    if (currentRoute !== 'public-view') {
+      setCurrentRoute(tab);
+    }
     
     // Limpar seleções quando trocar de aba
     setSelectedNode(null);
@@ -134,8 +156,8 @@ const App = () => {
     setSelectedNodes([]);
     setSelectedEdges([]);
 
-    // NOVA LINHA: Mostrar AI Generator se voltando para Creator vazio
-    if (tab === 'creator' && currentNodes.length === 0 && !editingFlowId) {
+    // Só mostrar AI Generator se não foi fechado manualmente
+    if (tab === 'creator' && currentNodes.length === 0 && !editingFlowId && !aiModalManuallyClosed) {
       setShowAIGenerator(true);
     }
   };
@@ -146,6 +168,11 @@ const App = () => {
     if (node) {
       setSelectedEdge(null);
     }
+  };
+
+  const handleCloseAIGenerator = () => {
+    setShowAIGenerator(false);
+    setAiModalManuallyClosed(true);
   };
 
   const handleEdgeSelect = (edge: Edge | null) => {
@@ -199,11 +226,10 @@ const App = () => {
               title: flowTitle, 
               nodes: currentNodes, 
               edges: currentEdges,
-              // Manter dados extras se existirem
               description: flow.description,
               tags: flow.tags,
               category: flow.category,
-              isPublic: flow.isPublic // NOVO: manter status público
+              isPublic: flow.isPublic
             }
           : flow
       ));
@@ -224,10 +250,10 @@ const App = () => {
         nodes: currentNodes,
         edges: currentEdges,
         publishedAt: new Date(),
-        description: '', // Valor padrão
-        tags: [], // Valor padrão
-        category: 'general', // Valor padrão
-        isPublic: false // NOVO: fluxos começam como privados
+        description: '',
+        tags: [],
+        category: 'general',
+        isPublic: false
       };
       
       setPublishedFlows(prev => [...prev, flowData]);
@@ -235,7 +261,7 @@ const App = () => {
     
     // Trocar automaticamente para a aba Publisher
     setActiveTab('publisher');
-    setCurrentRoute('publisher'); // NOVO
+    setCurrentRoute('publisher');
   };
 
   // Função para editar um fluxograma publicado
@@ -247,19 +273,14 @@ const App = () => {
       return;
     }
 
-    // Definir o ID do fluxo sendo editado
     setEditingFlowId(flowId);
-    
-    // Carregar dados no estado do App
     setFlowTitle(flowToEdit.title);
     setCurrentNodes(flowToEdit.nodes);
     setCurrentEdges(flowToEdit.edges);
     
-    // Mudar para a aba Creator primeiro
     setActiveTab('creator');
-    setCurrentRoute('creator'); // NOVO
+    setCurrentRoute('creator');
     
-    // Carregar dados no canvas após a aba ter mudado
     setTimeout(() => {
       if (loadCanvasDataFuncRef.current) {
         console.log('Loading flow data into canvas:', flowToEdit.nodes, flowToEdit.edges);
@@ -267,24 +288,23 @@ const App = () => {
       }
     }, 100);
     
-    // Limpar seleções
     setSelectedNode(null);
     setSelectedEdge(null);
     setSelectedNodes([]);
     setSelectedEdges([]);
   };
 
-  // Função para cancelar edição
+  // Handler para cancelar edição
   const handleCancelEdit = () => {
     setEditingFlowId(null);
     setFlowTitle("Novo Fluxograma");
     
-    // Limpar canvas
     if (loadCanvasDataFuncRef.current) {
       loadCanvasDataFuncRef.current([], []);
     }
 
-    // NOVA LINHA: Mostrar AI Generator após cancelar edição
+    setAiModalManuallyClosed(false);
+    
     setTimeout(() => {
       setShowAIGenerator(true);
     }, 100);
@@ -299,14 +319,12 @@ const App = () => {
       return;
     }
 
-    // Criar cópia com novo ID e título
     const duplicatedFlow = {
       ...flowToDuplicate,
       id: `flow-${Date.now()}`,
       title: `${flowToDuplicate.title} (Cópia)`,
       publishedAt: new Date(),
-      isPublic: false, // NOVO: duplicatas começam como privadas
-      // Criar novos IDs para nós e edges para evitar conflitos
+      isPublic: false,
       nodes: flowToDuplicate.nodes.map(node => ({
         ...node,
         id: `node-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
@@ -325,14 +343,13 @@ const App = () => {
     if (window.confirm('Tem certeza que deseja excluir este fluxograma? Esta ação não pode ser desfeita.')) {
       setPublishedFlows(prev => prev.filter(flow => flow.id !== flowId));
       
-      // Se estávamos editando este fluxo, cancelar a edição
       if (editingFlowId === flowId) {
         handleCancelEdit();
       }
     }
   };
 
-  // NOVA: Função para atualizar status público de um fluxo
+  // Função para atualizar status público de um fluxo
   const handleUpdateFlowPublicStatus = (flowId: string, isPublic: boolean) => {
     setPublishedFlows(prev => prev.map(flow => 
       flow.id === flowId 
@@ -341,7 +358,7 @@ const App = () => {
     ));
   };
 
-  // NOVA: Função para sincronizar com fluxos do Supabase
+  // Função para sincronizar com fluxos do Supabase
   const handleSyncWithSupabase = (supabaseFlows: Array<{
     id: string;
     title: string;
@@ -351,15 +368,12 @@ const App = () => {
     description?: string;
     tags?: string[];
     category?: string;
-    isPublic?: boolean; // NOVO
+    isPublic?: boolean;
   }>) => {
-    // Merge inteligente: manter fluxos locais que não estão no Supabase
-    // e adicionar/atualizar fluxos do Supabase
     setPublishedFlows(prevFlows => {
       const supabaseIds = new Set(supabaseFlows.map(f => f.id));
       const localOnlyFlows = prevFlows.filter(f => !supabaseIds.has(f.id));
       
-      // Combinar fluxos locais únicos + fluxos do Supabase
       return [...localOnlyFlows, ...supabaseFlows];
     });
   };
@@ -368,212 +382,197 @@ const App = () => {
     setCurrentNodes(nodes);
     setCurrentEdges(edges);
 
-    // NOVA FUNCIONALIDADE: Se o canvas ficar vazio e não estiver editando, mostrar AI Generator
-    if (nodes.length === 0 && !editingFlowId && activeTab === 'creator') {
+    if (nodes.length > 0) {
+      setAiModalManuallyClosed(false);
+    }
+    
+    if (nodes.length === 0 && !editingFlowId && activeTab === 'creator' && !aiModalManuallyClosed) {
       setTimeout(() => {
         setShowAIGenerator(true);
       }, 300);
     }
   };
 
-// Substituir as funções copyNodeTemplate e copyEdgeTemplate no App.tsx
-// E adicionar uma ref para capturar os dados atuais da sidebar
+  // Refs para dados da sidebar
+  const currentSidebarNodeDataRef = useRef<any>(null);
+  const currentSidebarEdgeDataRef = useRef<any>(null);
 
-// Adicionar essas refs no início do componente App (após as outras refs)
-const currentSidebarNodeDataRef = useRef<any>(null);
-const currentSidebarEdgeDataRef = useRef<any>(null);
-
-// Função para atualizar dados atuais da sidebar (chamada pela sidebar)
-const updateCurrentSidebarData = (nodeData: any, edgeData: any) => {
-  currentSidebarNodeDataRef.current = nodeData;
-  currentSidebarEdgeDataRef.current = edgeData;
-};
-
-// Função para copiar template de nó - CORRIGIDA
-const copyNodeTemplate = () => {
-  if (!selectedNode) return;
-  
-  // CORREÇÃO: Usar dados da sidebar em vez do nó diretamente
-  const sidebarData = currentSidebarNodeDataRef.current;
-  
-  if (!sidebarData) {
-    console.warn('Sidebar data not available, falling back to node data');
-    return;
-  }
-  
-  const nodeTemplate = {
-    type: 'node',
-    data: {
-      fontSize: sidebarData.fontSize,
-      fontFamily: sidebarData.fontFamily,
-      textAlign: sidebarData.textAlign,
-      isBold: sidebarData.isBold,
-      isItalic: sidebarData.isItalic,
-      isStrikethrough: sidebarData.isStrikethrough,
-      textColor: sidebarData.textColor,
-      backgroundColor: sidebarData.backgroundColor,
-      borderColor: sidebarData.borderColor,
-      borderWidth: sidebarData.borderWidth,
-      borderRadius: sidebarData.borderRadius,
-      nodeWidth: sidebarData.nodeWidth,
-      nodeHeight: sidebarData.nodeHeight,
-      padding: sidebarData.padding,
-      hasShadow: sidebarData.hasShadow,
-      shadowOpacity: sidebarData.shadowOpacity,
-      nodeOpacity: sidebarData.nodeOpacity,
-      selectedIcon: sidebarData.selectedIcon,
-    },
-    sourceNodeId: selectedNode.id
+  const updateCurrentSidebarData = (nodeData: any, edgeData: any) => {
+    currentSidebarNodeDataRef.current = nodeData;
+    currentSidebarEdgeDataRef.current = edgeData;
   };
 
-  console.log('Copying node template with SIDEBAR data:', nodeTemplate.data);
-  setGlobalTemplate(nodeTemplate);
-  
-  // Mostrar feedback visual
-  setShowTemplateSuccess(true);
-  setTimeout(() => setShowTemplateSuccess(false), 2000);
-};
-
-// Função para copiar template de edge - CORRIGIDA
-const copyEdgeTemplate = () => {
-  if (!selectedEdge) return;
-  
-  // CORREÇÃO: Usar dados da sidebar em vez do edge diretamente
-  const sidebarData = currentSidebarEdgeDataRef.current;
-  
-  if (!sidebarData) {
-    console.warn('Sidebar edge data not available, falling back to edge data');
-    return;
-  }
-  
-  const edgeTemplate = {
-    type: 'edge',
-    data: {
-      type: sidebarData.type,
-      animated: sidebarData.animated,
-      color: sidebarData.color,
-      width: sidebarData.width,
-      opacity: sidebarData.opacity,
-      style: sidebarData.style,
-      labelColor: sidebarData.labelColor,
-      labelBold: sidebarData.labelBold,
-      labelItalic: sidebarData.labelItalic,
-      labelUnderline: sidebarData.labelUnderline,
-      arrowType: sidebarData.arrowType,
-      arrowSize: sidebarData.arrowSize,
-      hasStartArrow: sidebarData.hasStartArrow,
-    },
-    sourceEdgeId: selectedEdge.id
-  };
-
-  console.log('Copying edge template with SIDEBAR data:', edgeTemplate.data);
-  setGlobalTemplate(edgeTemplate);
-  
-  // Mostrar feedback visual
-  setShowTemplateSuccess(true);
-  setTimeout(() => setShowTemplateSuccess(false), 2000);
-};
-
-  // Função para aplicar template em nó
-    const applyNodeTemplate = () => {
-      if (!globalTemplate || globalTemplate.type !== 'node' || !selectedNode) return;
-
-      // CORREÇÃO: Aplicar todos os dados do template
-      const templateData = globalTemplate.data;
-      console.log('Applying node template:', templateData);
-      
-      handleUpdateNode(selectedNode.id, {
-        fontSize: templateData.fontSize,
-        fontFamily: templateData.fontFamily,
-        textAlign: templateData.textAlign,
-        isBold: templateData.isBold,
-        isItalic: templateData.isItalic,
-        isStrikethrough: templateData.isStrikethrough,
-        textColor: templateData.textColor,
-        backgroundColor: templateData.backgroundColor,
-        borderColor: templateData.borderColor,
-        borderWidth: templateData.borderWidth,
-        borderRadius: templateData.borderRadius,
-        nodeWidth: templateData.nodeWidth,
-        nodeHeight: templateData.nodeHeight,
-        padding: templateData.padding,
-        hasShadow: templateData.hasShadow,
-        shadowOpacity: templateData.shadowOpacity,
-        nodeOpacity: templateData.nodeOpacity,
-        selectedIcon: templateData.selectedIcon,
-      });
-
-      // Mostrar feedback visual
-      setShowTemplateSuccess(true);
-      setTimeout(() => setShowTemplateSuccess(false), 1500);
+  const copyNodeTemplate = () => {
+    if (!selectedNode) return;
+    
+    const sidebarData = currentSidebarNodeDataRef.current;
+    
+    if (!sidebarData) {
+      console.warn('Sidebar data not available, falling back to node data');
+      return;
+    }
+    
+    const nodeTemplate = {
+      type: 'node',
+      data: {
+        fontSize: sidebarData.fontSize,
+        fontFamily: sidebarData.fontFamily,
+        textAlign: sidebarData.textAlign,
+        isBold: sidebarData.isBold,
+        isItalic: sidebarData.isItalic,
+        isStrikethrough: sidebarData.isStrikethrough,
+        textColor: sidebarData.textColor,
+        backgroundColor: sidebarData.backgroundColor,
+        borderColor: sidebarData.borderColor,
+        borderWidth: sidebarData.borderWidth,
+        borderRadius: sidebarData.borderRadius,
+        nodeWidth: sidebarData.nodeWidth,
+        nodeHeight: sidebarData.nodeHeight,
+        padding: sidebarData.padding,
+        hasShadow: sidebarData.hasShadow,
+        shadowOpacity: sidebarData.shadowOpacity,
+        nodeOpacity: sidebarData.nodeOpacity,
+        selectedIcon: sidebarData.selectedIcon,
+      },
+      sourceNodeId: selectedNode.id
     };
 
-    // Função para aplicar template em edge
-    const applyEdgeTemplate = () => {
-      if (!globalTemplate || globalTemplate.type !== 'edge' || !selectedEdge) return;
+    console.log('Copying node template with SIDEBAR data:', nodeTemplate.data);
+    setGlobalTemplate(nodeTemplate);
+    
+    setShowTemplateSuccess(true);
+    setTimeout(() => setShowTemplateSuccess(false), 2000);
+  };
 
-      const templateData = globalTemplate.data;
-      console.log('Applying edge template:', templateData);
+  const copyEdgeTemplate = () => {
+    if (!selectedEdge) return;
+    
+    const sidebarData = currentSidebarEdgeDataRef.current;
+    
+    if (!sidebarData) {
+      console.warn('Sidebar edge data not available, falling back to edge data');
+      return;
+    }
+    
+    const edgeTemplate = {
+      type: 'edge',
+      data: {
+        type: sidebarData.type,
+        animated: sidebarData.animated,
+        color: sidebarData.color,
+        width: sidebarData.width,
+        opacity: sidebarData.opacity,
+        style: sidebarData.style,
+        labelColor: sidebarData.labelColor,
+        labelBold: sidebarData.labelBold,
+        labelItalic: sidebarData.labelItalic,
+        labelUnderline: sidebarData.labelUnderline,
+        arrowType: sidebarData.arrowType,
+        arrowSize: sidebarData.arrowSize,
+        hasStartArrow: sidebarData.hasStartArrow,
+      },
+      sourceEdgeId: selectedEdge.id
+    };
 
-      const edgeUpdates: any = {
-        style: {
-          stroke: templateData.color,
-          strokeWidth: templateData.width,
-          opacity: templateData.opacity,
-        },
-        type: templateData.type,
-        animated: templateData.animated,
+    console.log('Copying edge template with SIDEBAR data:', edgeTemplate.data);
+    setGlobalTemplate(edgeTemplate);
+    
+    setShowTemplateSuccess(true);
+    setTimeout(() => setShowTemplateSuccess(false), 2000);
+  };
+
+  // Função para aplicar template em nó
+  const applyNodeTemplate = () => {
+    if (!globalTemplate || globalTemplate.type !== 'node' || !selectedNode) return;
+
+    const templateData = globalTemplate.data;
+    console.log('Applying node template:', templateData);
+    
+    handleUpdateNode(selectedNode.id, {
+      fontSize: templateData.fontSize,
+      fontFamily: templateData.fontFamily,
+      textAlign: templateData.textAlign,
+      isBold: templateData.isBold,
+      isItalic: templateData.isItalic,
+      isStrikethrough: templateData.isStrikethrough,
+      textColor: templateData.textColor,
+      backgroundColor: templateData.backgroundColor,
+      borderColor: templateData.borderColor,
+      borderWidth: templateData.borderWidth,
+      borderRadius: templateData.borderRadius,
+      nodeWidth: templateData.nodeWidth,
+      nodeHeight: templateData.nodeHeight,
+      padding: templateData.padding,
+      hasShadow: templateData.hasShadow,
+      shadowOpacity: templateData.shadowOpacity,
+      nodeOpacity: templateData.nodeOpacity,
+      selectedIcon: templateData.selectedIcon,
+    });
+
+    setShowTemplateSuccess(true);
+    setTimeout(() => setShowTemplateSuccess(false), 1500);
+  };
+
+  // Função para aplicar template em edge
+  const applyEdgeTemplate = () => {
+    if (!globalTemplate || globalTemplate.type !== 'edge' || !selectedEdge) return;
+
+    const templateData = globalTemplate.data;
+    console.log('Applying edge template:', templateData);
+
+    const edgeUpdates: any = {
+      style: {
+        stroke: templateData.color,
+        strokeWidth: templateData.width,
+        opacity: templateData.opacity,
+      },
+      type: templateData.type,
+      animated: templateData.animated,
+    };
+
+    if (templateData.style === "dashed") {
+      edgeUpdates.style.strokeDasharray = "5,5";
+    } else if (templateData.style === "dotted") {
+      edgeUpdates.style.strokeDasharray = "2,2";
+    } else {
+      edgeUpdates.style.strokeDasharray = undefined;
+    }
+
+    edgeUpdates.labelStyle = { 
+      fill: templateData.labelColor,
+      fontWeight: templateData.labelBold ? 'bold' : 'normal',
+      fontStyle: templateData.labelItalic ? 'italic' : 'normal',
+      textDecoration: templateData.labelUnderline ? 'underline' : 'none'
+    };
+
+    if (templateData.arrowType && templateData.arrowType !== "none") {
+      edgeUpdates.markerEnd = {
+        type: templateData.arrowType,
+        width: templateData.arrowSize || 20,
+        height: templateData.arrowSize || 20,
+        color: templateData.color
       };
 
-      // Adicionar strokeDasharray baseado no estilo
-      if (templateData.style === "dashed") {
-        edgeUpdates.style.strokeDasharray = "5,5";
-      } else if (templateData.style === "dotted") {
-        edgeUpdates.style.strokeDasharray = "2,2";
-      } else {
-        edgeUpdates.style.strokeDasharray = undefined;
-      }
-
-      // Adicionar label se existir
-        edgeUpdates.labelStyle = { 
-          fill: templateData.labelColor,
-          fontWeight: templateData.labelBold ? 'bold' : 'normal',
-          fontStyle: templateData.labelItalic ? 'italic' : 'normal',
-          textDecoration: templateData.labelUnderline ? 'underline' : 'none'
-        };
-
-      // Adicionar markers com verificação do arrowType
-      if (templateData.arrowType && templateData.arrowType !== "none") {
-        edgeUpdates.markerEnd = {
+      if (templateData.hasStartArrow) {
+        edgeUpdates.markerStart = {
           type: templateData.arrowType,
           width: templateData.arrowSize || 20,
           height: templateData.arrowSize || 20,
           color: templateData.color
         };
-
-        // Adicionar seta inicial se necessário
-        if (templateData.hasStartArrow) {
-          edgeUpdates.markerStart = {
-            type: templateData.arrowType,
-            width: templateData.arrowSize || 20,
-            height: templateData.arrowSize || 20,
-            color: templateData.color
-          };
-        } else {
-          edgeUpdates.markerStart = null;
-        }
       } else {
-        // Remover setas se o template não tem setas
-        edgeUpdates.markerEnd = null;
         edgeUpdates.markerStart = null;
       }
+    } else {
+      edgeUpdates.markerEnd = null;
+      edgeUpdates.markerStart = null;
+    }
 
-      handleUpdateEdge(selectedEdge.id, edgeUpdates);
+    handleUpdateEdge(selectedEdge.id, edgeUpdates);
 
-      // Mostrar feedback visual
-      setShowTemplateSuccess(true);
-      setTimeout(() => setShowTemplateSuccess(false), 1500);
-    };
+    setShowTemplateSuccess(true);
+    setTimeout(() => setShowTemplateSuccess(false), 1500);
+  };
 
   // Função para limpar template
   const clearTemplate = () => {
@@ -606,82 +605,51 @@ const copyEdgeTemplate = () => {
     setSelectedEdges(edges);
   };
 
-  // NOVO: Renderização condicional baseada na rota
-  if (currentRoute === 'public-view' && publicFlowId) {
-    return (
-      <PublicViewerPage 
-        flowId={publicFlowId} 
-        onClose={handleBackFromPublicView}
-      />
-    );
-  }
-
-
-   // NOVA FUNÇÃO: Handler para geração com IA
-const handleAIGeneration = async (prompt: string, options: GenerationOptions) => {
-  setAiGenerating(true);
-  
-  try {
-    console.log('🤖 Gerando fluxograma com DeepSeek AI:', { prompt, options });
+  // Handler para geração com IA
+  const handleAIGeneration = async (prompt: string, options: GenerationOptions) => {
+    setAiGenerating(true);
     
-    // ✅ TENTAR API REAL PRIMEIRO
     try {
-      const result = await AIFlowchartService.generateFlowchart(prompt, options);
+      console.log('🤖 Gerando fluxograma com DeepSeek AI:', { prompt, options });
       
-      console.log('✅ Sucesso da API:', result);
-      
-      // Carregar resultado da API no canvas
-      if (loadCanvasDataFuncRef.current) {
-        loadCanvasDataFuncRef.current(result.nodes, result.edges);
+      try {
+        const result = await AIFlowchartService.generateFlowchart(prompt, options);
+        
+        console.log('✅ Sucesso da API:', result);
+        
+        if (loadCanvasDataFuncRef.current) {
+          loadCanvasDataFuncRef.current(result.nodes, result.edges);
+        }
+        
+        setFlowTitle(result.title);
+        
+        setShowAIGenerator(false);
+        setAiModalManuallyClosed(false);
+        
+        setTimeout(() => {
+          alert(`🚀 Fluxograma "${result.title}" gerado com IA real!\n\n` +
+                `📊 ${result.nodes.length} nós e ${result.edges.length} conexões criadas.\n\n` +
+                `🎨 Você pode editá-lo livremente usando as ferramentas da sidebar.`);
+        }, 500);
+        
+      } catch (apiError) {
+        console.warn('⚠️ API falhou, tentando fallback local:', apiError);
+        await simulateAIGeneration(prompt, options);
       }
       
-      // Atualizar título do fluxograma
-      setFlowTitle(result.title);
-      
-      // Fechar modal
-      setShowAIGenerator(false);
-      
-      // Mostrar feedback de sucesso
-      setTimeout(() => {
-        alert(`🚀 Fluxograma "${result.title}" gerado com IA real!\n\n` +
-              `📊 ${result.nodes.length} nós e ${result.edges.length} conexões criadas.\n\n` +
-              `🎨 Você pode editá-lo livremente usando as ferramentas da sidebar.`);
-      }, 500);
-      
-    } catch (apiError) {
-      console.warn('⚠️ API falhou, tentando fallback local:', apiError);
-      
-      // Se API falhar, usar simulação como backup
-      const errorMessage = apiError instanceof Error ? apiError.message : 'Erro desconhecido';
-      
-      // Mostrar erro específico da API
-      if (errorMessage.includes('VITE_DEEPSEEK_API_KEY')) {
-        alert('🔑 API Key não configurada.\n\nConfigurando fallback local...');
-      } else if (errorMessage.includes('API Error')) {
-        alert(`🌐 Erro na API DeepSeek: ${errorMessage}\n\nUsando geração local...`);
-      } else {
-        alert(`⚠️ Falha na IA: ${errorMessage}\n\nUsando template local...`);
-      }
-      
-      // Fallback para simulação local
-      await simulateAIGeneration(prompt, options);
+    } catch (generalError) {
+      console.error('❌ Erro geral na geração:', generalError);
+      const message = generalError instanceof Error ? generalError.message : 'Erro desconhecido';
+      alert(`❌ Erro ao gerar fluxograma: ${message}\n\nTente novamente ou use um prompt diferente.`);
+    } finally {
+      setAiGenerating(false);
     }
-    
-  } catch (generalError) {
-    console.error('❌ Erro geral na geração:', generalError);
-    const message = generalError instanceof Error ? generalError.message : 'Erro desconhecido';
-    alert(`❌ Erro ao gerar fluxograma: ${message}\n\nTente novamente ou use um prompt diferente.`);
-  } finally {
-    setAiGenerating(false);
-  }
-};
+  };
 
-  // FUNÇÃO SIMULADA (substituir pela implementação real da API):
+  // Função simulada para fallback
   const simulateAIGeneration = async (prompt: string, options: GenerationOptions): Promise<void> => {
-    // Simular delay da API
     await new Promise(resolve => setTimeout(resolve, 3000));
     
-    // Exemplo de resultado simulado baseado no prompt
     const simulatedNodes: Node[] = [
       {
         id: `node-${Date.now()}-1`,
@@ -749,7 +717,6 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
       }
     ];
 
-    // Adicionar nó de decisão se habilitado
     if (options.includeDecisions) {
       simulatedNodes.push({
         id: `node-${Date.now()}-3`,
@@ -818,7 +785,6 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
       }
     ];
 
-    // Adicionar edge para nó de decisão se existir
     if (options.includeDecisions && simulatedNodes.length > 2) {
       simulatedEdges.push({
         id: `edge-${Date.now()}-2`,
@@ -852,56 +818,65 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
       });
     }
 
-    // Definir título baseado no prompt
     const generatedTitle = prompt.includes('login') ? 'Sistema de Login' :
                           prompt.includes('pagamento') ? 'Processo de Pagamento' :
                           prompt.includes('aprovação') ? 'Fluxo de Aprovação' :
                           'Processo Gerado por IA';
 
-    // Carregar no canvas
     if (loadCanvasDataFuncRef.current) {
       loadCanvasDataFuncRef.current(simulatedNodes, simulatedEdges);
     }
 
-    // Atualizar título do fluxograma
     setFlowTitle(generatedTitle);
-
-    // Fechar modal
     setShowAIGenerator(false);
+    setAiModalManuallyClosed(false);
 
-    // Mostrar feedback de sucesso
     setTimeout(() => {
       alert(`✨ Fluxograma "${generatedTitle}" gerado com sucesso!\n\n🎨 Você pode agora editá-lo livremente usando as ferramentas da sidebar.`);
     }, 500);
   };
 
-  // Adicione este useEffect logo após a função simulateAIGeneration:
-  
-  // NOVA FUNÇÃO: Controlar exibição do modal quando trocar de aba
+  // useEffect para controlar AI Generator
   useEffect(() => {
-    if (activeTab === 'creator') {
-      // Mostrar AI Generator apenas se o canvas estiver vazio e não estiver editando
-      const shouldShowAI = currentNodes.length === 0 && !editingFlowId && !aiGenerating;
+    if (currentRoute === 'creator') {
+      const shouldShowAI = currentNodes.length === 0 && 
+                          !editingFlowId && 
+                          !aiGenerating && 
+                          !aiModalManuallyClosed;
+      
       setShowAIGenerator(shouldShowAI);
     } else {
       setShowAIGenerator(false);
     }
-  }, [activeTab, currentNodes.length, editingFlowId, aiGenerating]);
+  }, [currentRoute, currentNodes.length, editingFlowId, aiGenerating, aiModalManuallyClosed]);
 
+  useEffect(() => {
+    if (!editingFlowId && currentNodes.length === 0 && currentRoute === 'creator') {
+      setTimeout(() => {
+        setAiModalManuallyClosed(false);
+      }, 500);
+    }
+  }, [editingFlowId, currentNodes.length, activeTab]);
+
+  // ✅ RENDERIZAÇÃO CONDICIONAL: Verificar se é modo público primeiro
+  if (currentRoute === 'public-view' && publicFlowId) {
+    return (
+      <PublicViewerPage 
+        flowId={publicFlowId} 
+        onClose={handleBackFromPublicView}
+      />
+    );
+  }
 
   return (
-    // CORREÇÃO PRINCIPAL: Remover altura fixa e usar estrutura flexível para scroll
     <div className="h-screen flex flex-col">
       <Navbar activeTab={activeTab} onTabChange={handleTabChange} />
       
-      {/* CORREÇÃO: Container principal com altura flexível */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Renderizar conteúdo baseado na aba ativa */}
         {currentRoute === 'creator' ? (
           <>
-            {/* SIDEBAR COM LARGURA FIXA - apenas na aba Creator */}
+            {/* SIDEBAR - apenas na aba Creator */}
             <div className="w-80 flex-shrink-0 bg-white border-r border-gray-300 h-full">
-
               <Sidebar 
                 selectedNode={selectedNode}
                 selectedEdge={selectedEdge}
@@ -911,7 +886,6 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
                 onUpdateEdge={handleUpdateEdge}
                 onUpdateMultipleNodes={handleUpdateMultipleNodes}
                 onUpdateMultipleEdges={handleUpdateMultipleEdges}
-                // Props do template
                 globalTemplate={globalTemplate}
                 showTemplateSuccess={showTemplateSuccess}
                 onCopyNodeTemplate={copyNodeTemplate}
@@ -919,18 +893,14 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
                 onApplyNodeTemplate={applyNodeTemplate}
                 onApplyEdgeTemplate={applyEdgeTemplate}
                 onClearTemplate={clearTemplate}
-                // Props para arquivos
                 flowTitle={flowTitle}
                 onFlowTitleChange={handleFlowTitleChange}
                 onPublishFlow={handlePublishFlow}
                 nodes={currentNodes}
                 edges={currentEdges}
-                // Props para interações
                 publishedFlows={publishedFlows}
-                // Props para edição
                 editingFlowId={editingFlowId}
                 onCancelEdit={handleCancelEdit}
-                // NOVA PROP:
                 onUpdateCurrentData={updateCurrentSidebarData}
               />
             </div>
@@ -947,35 +917,29 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
                 onMultipleNodesSelect={handleMultipleNodesSelect}
                 onMultipleEdgesSelect={handleMultipleEdgesSelect}
                 onCanvasDataUpdate={handleCanvasDataUpdate}
-                // Prop para carregamento de dados
                 setLoadCanvasDataFunc={setLoadCanvasDataFunc}
               />
             </div>
 
             <AIGeneratorModal
               isOpen={showAIGenerator}
-              onClose={() => setShowAIGenerator(false)}
+              onClose={handleCloseAIGenerator}
               onGenerateFlowchart={handleAIGeneration}
               isLoading={aiGenerating}
             />
-            
           </>
-        ) : (
-          /* CORREÇÃO FINAL: Aba Publisher com position relative para permitir scroll absoluto */
+        ) : currentRoute === 'publisher' ? (
           <div style={{ position: 'relative', flex: 1 }}>
             <Publisher 
               publishedFlows={publishedFlows}
-              // Props para ações de gerenciamento
               onEditFlow={handleEditFlow}
               onDuplicateFlow={handleDuplicateFlow}
               onDeleteFlow={handleDeleteFlow}
-              // NOVA PROP: para sincronização com Supabase
               onSyncWithSupabase={handleSyncWithSupabase}
-              // NOVA PROP: para atualizar status público
               onUpdateFlowPublicStatus={handleUpdateFlowPublicStatus}
             />
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-// ShareFlowModal.tsx - Modal para compartilhar fluxogramas publicamente
+// ShareFlowModal.tsx - Modal para compartilhar fluxogramas publicamente (CORRIGIDO)
 import { useState, useEffect } from 'react';
 import { FlowService } from '../services/flowService';
 
@@ -17,23 +17,31 @@ const ShareFlowModal = ({
   onClose, 
   onTogglePublic 
 }: ShareFlowModalProps) => {
+  // ✅ TODOS OS HOOKS DECLARADOS NO INÍCIO - SEM CONDICIONAIS
   const [isPublic, setIsPublic] = useState(initialIsPublic);
   const [publicUrl, setPublicUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Gerar URL pública
+  // ✅ useEffect sem condicionais - sempre executa
   useEffect(() => {
-    if (isPublic) {
+    if (isPublic && flowId) {
       const baseUrl = window.location.origin;
-      setPublicUrl(`${baseUrl}/view/${flowId}`);
+      const pathname = window.location.pathname;
+      
+      // Se estamos em GitHub Pages, usar o path correto
+      if (pathname.includes('/flow_maker')) {
+        setPublicUrl(`${baseUrl}/flow_maker/#/view/${flowId}`);
+      } else {
+        setPublicUrl(`${baseUrl}/#/view/${flowId}`);
+      }
     } else {
       setPublicUrl('');
     }
   }, [flowId, isPublic]);
 
-  // Handler para tornar público/privado
+  // ✅ Handler para tornar público/privado - função estável
   const handleTogglePublic = async () => {
     setLoading(true);
     setError(null);
@@ -54,10 +62,7 @@ const ShareFlowModal = ({
         setIsPublic(newIsPublic);
         onTogglePublic(newIsPublic);
         
-        if (newIsPublic) {
-          const baseUrl = window.location.origin;
-          setPublicUrl(`${baseUrl}/view/${flowId}`);
-        }
+        // URL será atualizada pelo useEffect
       } else {
         setError(result.error || 'Erro ao alterar visibilidade do fluxograma');
       }
@@ -69,8 +74,10 @@ const ShareFlowModal = ({
     }
   };
 
-  // Handler para copiar URL
+  // ✅ Handler para copiar URL - função estável
   const handleCopyUrl = async () => {
+    if (!publicUrl) return;
+
     try {
       await navigator.clipboard.writeText(publicUrl);
       setCopySuccess(true);
@@ -96,11 +103,12 @@ const ShareFlowModal = ({
     }
   };
 
-  // Gerar QR Code (usando serviço online gratuito)
-  const qrCodeUrl = isPublic ? 
+  // ✅ Gerar QR Code URL - sem hooks condicionais
+  const qrCodeUrl = isPublic && publicUrl ? 
     `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(publicUrl)}` : 
     '';
 
+  // ✅ RENDERIZAÇÃO CONDICIONAL APENAS NO JSX - NÃO NOS HOOKS
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-hidden">
@@ -169,8 +177,8 @@ const ShareFlowModal = ({
             )}
           </div>
 
-          {/* Área de link público */}
-          {isPublic && (
+          {/* ✅ ÁREA DE LINK PÚBLICO - RENDERIZAÇÃO CONDICIONAL APENAS NO JSX */}
+          {isPublic && publicUrl && (
             <div className="space-y-4">
               {/* URL */}
               <div>
@@ -198,24 +206,26 @@ const ShareFlowModal = ({
               </div>
 
               {/* QR Code */}
-              <div className="text-center">
-                <label className="block text-sm font-medium text-gray-700 mb-3">
-                  QR Code para compartilhamento
-                </label>
-                <div className="inline-block p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
-                  <img
-                    src={qrCodeUrl}
-                    alt="QR Code do fluxograma"
-                    className="w-32 h-32"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
+              {qrCodeUrl && (
+                <div className="text-center">
+                  <label className="block text-sm font-medium text-gray-700 mb-3">
+                    QR Code para compartilhamento
+                  </label>
+                  <div className="inline-block p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                    <img
+                      src={qrCodeUrl}
+                      alt="QR Code do fluxograma"
+                      className="w-32 h-32"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
+                  </div>
+                  <p className="text-xs text-gray-500 mt-2">
+                    Escaneie com a câmera do celular
+                  </p>
                 </div>
-                <p className="text-xs text-gray-500 mt-2">
-                  Escaneie com a câmera do celular
-                </p>
-              </div>
+              )}
             </div>
           )}
 
@@ -278,7 +288,7 @@ const ShareFlowModal = ({
             Fechar
           </button>
           
-          {isPublic && (
+          {isPublic && publicUrl && (
             <a
               href={publicUrl}
               target="_blank"
