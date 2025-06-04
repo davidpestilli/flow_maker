@@ -6,6 +6,7 @@ import Criacao from "./pages/Criacao";
 import Publisher from "./pages/Publisher";
 import PublicViewerPage from "./pages/PublicViewerPage"; // NOVO
 import AIGeneratorModal from "./components/AIGeneratorModal";
+import { AIFlowchartService } from './services/aiService';
 
 interface GenerationOptions {
   includeDecisions: boolean;
@@ -615,26 +616,65 @@ const copyEdgeTemplate = () => {
     );
   }
 
+
    // NOVA FUNÇÃO: Handler para geração com IA
-  const handleAIGeneration = async (prompt: string, options: GenerationOptions) => {
-    setAiGenerating(true);
+const handleAIGeneration = async (prompt: string, options: GenerationOptions) => {
+  setAiGenerating(true);
+  
+  try {
+    console.log('🤖 Gerando fluxograma com DeepSeek AI:', { prompt, options });
     
+    // ✅ TENTAR API REAL PRIMEIRO
     try {
-      console.log('Gerando fluxograma com IA:', { prompt, options });
+      const result = await AIFlowchartService.generateFlowchart(prompt, options);
       
-      // TODO: Implementar chamada real para API
-      // const result = await AIService.generateFlowchart(prompt, options);
+      console.log('✅ Sucesso da API:', result);
       
-      // SIMULAÇÃO para demonstração (remover quando implementar API real):
+      // Carregar resultado da API no canvas
+      if (loadCanvasDataFuncRef.current) {
+        loadCanvasDataFuncRef.current(result.nodes, result.edges);
+      }
+      
+      // Atualizar título do fluxograma
+      setFlowTitle(result.title);
+      
+      // Fechar modal
+      setShowAIGenerator(false);
+      
+      // Mostrar feedback de sucesso
+      setTimeout(() => {
+        alert(`🚀 Fluxograma "${result.title}" gerado com IA real!\n\n` +
+              `📊 ${result.nodes.length} nós e ${result.edges.length} conexões criadas.\n\n` +
+              `🎨 Você pode editá-lo livremente usando as ferramentas da sidebar.`);
+      }, 500);
+      
+    } catch (apiError) {
+      console.warn('⚠️ API falhou, tentando fallback local:', apiError);
+      
+      // Se API falhar, usar simulação como backup
+      const errorMessage = apiError instanceof Error ? apiError.message : 'Erro desconhecido';
+      
+      // Mostrar erro específico da API
+      if (errorMessage.includes('VITE_DEEPSEEK_API_KEY')) {
+        alert('🔑 API Key não configurada.\n\nConfigurando fallback local...');
+      } else if (errorMessage.includes('API Error')) {
+        alert(`🌐 Erro na API DeepSeek: ${errorMessage}\n\nUsando geração local...`);
+      } else {
+        alert(`⚠️ Falha na IA: ${errorMessage}\n\nUsando template local...`);
+      }
+      
+      // Fallback para simulação local
       await simulateAIGeneration(prompt, options);
-      
-    } catch (error) {
-      console.error('Erro na geração IA:', error);
-      alert('Erro ao gerar fluxograma. Tente novamente.');
-    } finally {
-      setAiGenerating(false);
     }
-  };
+    
+  } catch (generalError) {
+    console.error('❌ Erro geral na geração:', generalError);
+    const message = generalError instanceof Error ? generalError.message : 'Erro desconhecido';
+    alert(`❌ Erro ao gerar fluxograma: ${message}\n\nTente novamente ou use um prompt diferente.`);
+  } finally {
+    setAiGenerating(false);
+  }
+};
 
   // FUNÇÃO SIMULADA (substituir pela implementação real da API):
   const simulateAIGeneration = async (prompt: string, options: GenerationOptions): Promise<void> => {
