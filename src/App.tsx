@@ -5,6 +5,16 @@ import Sidebar from "./components/Sidebar";
 import Criacao from "./pages/Criacao";
 import Publisher from "./pages/Publisher";
 import PublicViewerPage from "./pages/PublicViewerPage"; // NOVO
+import AIGeneratorModal from "./components/AIGeneratorModal";
+
+interface GenerationOptions {
+  includeDecisions: boolean;
+  detectLoops: boolean;
+  useThematicColors: boolean;
+  addIcons: boolean;
+  complexity: 'simple' | 'medium' | 'complex';
+  style: 'professional' | 'creative' | 'minimal';
+}
 
 const App = () => {
   // Estado para roteamento
@@ -46,6 +56,10 @@ const App = () => {
 
   // Referência para a função de carregar dados no canvas
   const loadCanvasDataFuncRef = useRef<((nodes: Node[], edges: Edge[]) => void) | null>(null);
+
+    // NOVOS ESTADOS para AI Generator:
+    const [showAIGenerator, setShowAIGenerator] = useState(true); // Mostrar ao entrar na aba Creator
+    const [aiGenerating, setAiGenerating] = useState(false);
 
   // NOVO: useEffect para detectar rota na URL
   useEffect(() => {
@@ -112,13 +126,17 @@ const App = () => {
   // Handler para mudança de aba
   const handleTabChange = (tab: 'creator' | 'publisher') => {
     setActiveTab(tab);
-    setCurrentRoute(tab); // NOVO
     
     // Limpar seleções quando trocar de aba
     setSelectedNode(null);
     setSelectedEdge(null);
     setSelectedNodes([]);
     setSelectedEdges([]);
+
+    // NOVA LINHA: Mostrar AI Generator se voltando para Creator vazio
+    if (tab === 'creator' && currentNodes.length === 0 && !editingFlowId) {
+      setShowAIGenerator(true);
+    }
   };
 
   const handleNodeSelect = (node: Node | null) => {
@@ -264,6 +282,11 @@ const App = () => {
     if (loadCanvasDataFuncRef.current) {
       loadCanvasDataFuncRef.current([], []);
     }
+
+    // NOVA LINHA: Mostrar AI Generator após cancelar edição
+    setTimeout(() => {
+      setShowAIGenerator(true);
+    }, 100);
   };
 
   // Função para duplicar um fluxograma
@@ -340,10 +363,16 @@ const App = () => {
     });
   };
 
-  // Função para receber dados do canvas (chamada pelo Criacao.tsx)
   const handleCanvasDataUpdate = (nodes: Node[], edges: Edge[]) => {
     setCurrentNodes(nodes);
     setCurrentEdges(edges);
+
+    // NOVA FUNCIONALIDADE: Se o canvas ficar vazio e não estiver editando, mostrar AI Generator
+    if (nodes.length === 0 && !editingFlowId && activeTab === 'creator') {
+      setTimeout(() => {
+        setShowAIGenerator(true);
+      }, 300);
+    }
   };
 
 // Substituir as funções copyNodeTemplate e copyEdgeTemplate no App.tsx
@@ -586,6 +615,240 @@ const copyEdgeTemplate = () => {
     );
   }
 
+   // NOVA FUNÇÃO: Handler para geração com IA
+  const handleAIGeneration = async (prompt: string, options: GenerationOptions) => {
+    setAiGenerating(true);
+    
+    try {
+      console.log('Gerando fluxograma com IA:', { prompt, options });
+      
+      // TODO: Implementar chamada real para API
+      // const result = await AIService.generateFlowchart(prompt, options);
+      
+      // SIMULAÇÃO para demonstração (remover quando implementar API real):
+      await simulateAIGeneration(prompt, options);
+      
+    } catch (error) {
+      console.error('Erro na geração IA:', error);
+      alert('Erro ao gerar fluxograma. Tente novamente.');
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+
+  // FUNÇÃO SIMULADA (substituir pela implementação real da API):
+  const simulateAIGeneration = async (prompt: string, options: GenerationOptions): Promise<void> => {
+    // Simular delay da API
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    
+    // Exemplo de resultado simulado baseado no prompt
+    const simulatedNodes: Node[] = [
+      {
+        id: `node-${Date.now()}-1`,
+        type: 'custom',
+        position: { x: 250, y: 50 },
+        data: {
+          label: 'ellipse',
+          text: 'Início',
+          backgroundColor: options.style === 'professional' ? '#10b981' : 
+                          options.style === 'creative' ? '#ec4899' : '#6b7280',
+          borderColor: '#059669',
+          textColor: '#ffffff',
+          fontSize: 14,
+          fontFamily: 'Inter',
+          textAlign: 'center',
+          isBold: false,
+          isItalic: false,
+          isStrikethrough: false,
+          nodeWidth: 'auto',
+          nodeHeight: 'auto',
+          padding: 16,
+          borderWidth: 2,
+          borderRadius: 8,
+          hasShadow: true,
+          shadowOpacity: 0.1,
+          nodeOpacity: 1,
+          selectedIcon: options.addIcons ? '🚀' : '',
+          isInteractive: false,
+          actionType: 'none',
+          linkedFlowId: '',
+          customContent: {},
+        }
+      },
+      {
+        id: `node-${Date.now()}-2`,
+        type: 'custom',
+        position: { x: 250, y: 200 },
+        data: {
+          label: 'rectangle',
+          text: prompt.includes('login') ? 'Exibir Formulário de Login' : 'Processar Dados',
+          backgroundColor: options.style === 'professional' ? '#3b82f6' : 
+                          options.style === 'creative' ? '#8b5cf6' : '#6b7280',
+          borderColor: '#1d4ed8',
+          textColor: '#ffffff',
+          fontSize: 14,
+          fontFamily: 'Inter',
+          textAlign: 'center',
+          isBold: false,
+          isItalic: false,
+          isStrikethrough: false,
+          nodeWidth: 'auto',
+          nodeHeight: 'auto',
+          padding: 16,
+          borderWidth: 2,
+          borderRadius: 8,
+          hasShadow: true,
+          shadowOpacity: 0.1,
+          nodeOpacity: 1,
+          selectedIcon: options.addIcons ? '📝' : '',
+          isInteractive: false,
+          actionType: 'none',
+          linkedFlowId: '',
+          customContent: {},
+        }
+      }
+    ];
+
+    // Adicionar nó de decisão se habilitado
+    if (options.includeDecisions) {
+      simulatedNodes.push({
+        id: `node-${Date.now()}-3`,
+        type: 'custom',
+        position: { x: 250, y: 350 },
+        data: {
+          label: 'triangle',
+          text: 'Dados válidos?',
+          backgroundColor: options.style === 'professional' ? '#f59e0b' : 
+                          options.style === 'creative' ? '#ef4444' : '#6b7280',
+          borderColor: '#d97706',
+          textColor: '#ffffff',
+          fontSize: 14,
+          fontFamily: 'Inter',
+          textAlign: 'center',
+          isBold: false,
+          isItalic: false,
+          isStrikethrough: false,
+          nodeWidth: 'auto',
+          nodeHeight: 'auto',
+          padding: 16,
+          borderWidth: 2,
+          borderRadius: 8,
+          hasShadow: true,
+          shadowOpacity: 0.1,
+          nodeOpacity: 1,
+          selectedIcon: options.addIcons ? '❓' : '',
+          isInteractive: false,
+          actionType: 'none',
+          linkedFlowId: '',
+          customContent: {},
+        }
+      });
+    }
+
+    const simulatedEdges: Edge[] = [
+      {
+        id: `edge-${Date.now()}-1`,
+        source: simulatedNodes[0].id,
+        target: simulatedNodes[1].id,
+        sourceHandle: null,
+        targetHandle: null,
+        type: 'smoothstep',
+        animated: true,
+        style: { stroke: '#374151', strokeWidth: 2, opacity: 1 },
+        markerEnd: {
+          type: 'ArrowClosed' as any,
+          width: 20,
+          height: 20,
+          color: '#374151',
+        },
+        data: {
+          originalStroke: '#374151',
+          originalStrokeWidth: 2,
+          originalOpacity: 1,
+          originalType: 'smoothstep',
+          originalAnimated: true,
+          originalMarkerEnd: {
+            type: 'ArrowClosed',
+            width: 20,
+            height: 20,
+            color: '#374151',
+          },
+          originalLabelStyle: { fill: '#374151' },
+        }
+      }
+    ];
+
+    // Adicionar edge para nó de decisão se existir
+    if (options.includeDecisions && simulatedNodes.length > 2) {
+      simulatedEdges.push({
+        id: `edge-${Date.now()}-2`,
+        source: simulatedNodes[1].id,
+        target: simulatedNodes[2].id,
+        sourceHandle: null,
+        targetHandle: null,
+        type: 'smoothstep',
+        animated: true,
+        style: { stroke: '#374151', strokeWidth: 2, opacity: 1 },
+        markerEnd: {
+          type: 'ArrowClosed' as any,
+          width: 20,
+          height: 20,
+          color: '#374151',
+        },
+        data: {
+          originalStroke: '#374151',
+          originalStrokeWidth: 2,
+          originalOpacity: 1,
+          originalType: 'smoothstep',
+          originalAnimated: true,
+          originalMarkerEnd: {
+            type: 'ArrowClosed',
+            width: 20,
+            height: 20,
+            color: '#374151',
+          },
+          originalLabelStyle: { fill: '#374151' },
+        }
+      });
+    }
+
+    // Definir título baseado no prompt
+    const generatedTitle = prompt.includes('login') ? 'Sistema de Login' :
+                          prompt.includes('pagamento') ? 'Processo de Pagamento' :
+                          prompt.includes('aprovação') ? 'Fluxo de Aprovação' :
+                          'Processo Gerado por IA';
+
+    // Carregar no canvas
+    if (loadCanvasDataFuncRef.current) {
+      loadCanvasDataFuncRef.current(simulatedNodes, simulatedEdges);
+    }
+
+    // Atualizar título do fluxograma
+    setFlowTitle(generatedTitle);
+
+    // Fechar modal
+    setShowAIGenerator(false);
+
+    // Mostrar feedback de sucesso
+    setTimeout(() => {
+      alert(`✨ Fluxograma "${generatedTitle}" gerado com sucesso!\n\n🎨 Você pode agora editá-lo livremente usando as ferramentas da sidebar.`);
+    }, 500);
+  };
+
+  // Adicione este useEffect logo após a função simulateAIGeneration:
+  
+  // NOVA FUNÇÃO: Controlar exibição do modal quando trocar de aba
+  useEffect(() => {
+    if (activeTab === 'creator') {
+      // Mostrar AI Generator apenas se o canvas estiver vazio e não estiver editando
+      const shouldShowAI = currentNodes.length === 0 && !editingFlowId && !aiGenerating;
+      setShowAIGenerator(shouldShowAI);
+    } else {
+      setShowAIGenerator(false);
+    }
+  }, [activeTab, currentNodes.length, editingFlowId, aiGenerating]);
+
+
   return (
     // CORREÇÃO PRINCIPAL: Remover altura fixa e usar estrutura flexível para scroll
     <div className="h-screen flex flex-col">
@@ -648,6 +911,14 @@ const copyEdgeTemplate = () => {
                 setLoadCanvasDataFunc={setLoadCanvasDataFunc}
               />
             </div>
+
+            <AIGeneratorModal
+              isOpen={showAIGenerator}
+              onClose={() => setShowAIGenerator(false)}
+              onGenerateFlowchart={handleAIGeneration}
+              isLoading={aiGenerating}
+            />
+            
           </>
         ) : (
           /* CORREÇÃO FINAL: Aba Publisher com position relative para permitir scroll absoluto */
