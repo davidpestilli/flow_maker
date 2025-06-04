@@ -127,6 +127,9 @@ REGRAS:
 - ${options.addIcons ? 'Inclua ícones apropriados' : 'Não use ícones'}
 - ${options.includeDecisions ? 'Inclua nós de decisão quando apropriado' : 'Evite nós de decisão'}
 - Complexidade: ${options.complexity === 'simple' ? 'máximo 5 elementos' : options.complexity === 'medium' ? '5-15 elementos' : '15+ elementos'}
+- Textos dos nós: máximo 25 caracteres, seja conciso e claro
+- Use abreviações quando necessário: "Validar" em vez de "Validação de dados"
+- Prefira verbos no infinitivo: "Processar", "Validar", "Enviar"
 
 IMPORTANTE: Retorne APENAS o JSON, sem explicações ou markdown.`;
 

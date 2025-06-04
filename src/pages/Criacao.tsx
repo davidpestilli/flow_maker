@@ -155,7 +155,7 @@ const CriacaoCanvas = ({
         isStrikethrough: false,
         nodeWidth: "auto",
         nodeHeight: "auto",
-        padding: 16,
+        padding: 24,
         borderWidth: 2,
         borderRadius: 8,
         hasShadow: true,

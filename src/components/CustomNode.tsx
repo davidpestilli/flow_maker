@@ -117,7 +117,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
 
     switch (label) {
       case "circle": {
-        const { width: circleSize } = getDimensions(96, 96);
+        const { width: circleSize } = getDimensions(125, 125);
         
         return (
           <div 
@@ -137,7 +137,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
       }
 
       case "ellipse": {
-        const { width, height } = getDimensions(120, 80);
+        const { width, height } = getDimensions(156, 104);
         
         return (
           <div 
@@ -157,7 +157,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
       }
 
       case "rectangle": {
-        const { width, height } = getDimensions(120, 60);
+        const { width, height } = getDimensions(156, 78);
         
         return (
           <div 
@@ -177,7 +177,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
       }
 
       case "triangle": {
-        const { width: triangleSize, height: triangleHeight } = getDimensions(120, 100);
+        const { width: triangleSize, height: triangleHeight } = getDimensions(156, 130);
         
         return (
           <div 
@@ -216,18 +216,28 @@ const CustomNode = ({ data, selected }: NodeProps) => {
                   textAlign: textAlign as any,
                   width: '100%',
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: textAlign === 'left' ? 'flex-start' : 
-                                 textAlign === 'right' ? 'flex-end' : 'center',
+                  flexDirection: 'column', // Mudança: coluna em vez de linha
+                  alignItems: 'center', // Centralizar horizontalmente
+                  justifyContent: 'center',
                   wordBreak: 'break-word' as any,
+                  lineHeight: '1.2',
                 }}
               >
                 {selectedIcon && (
-                  <span style={{ marginRight: '4px', flexShrink: 0 }}>
+                  <span style={{ 
+                    marginBottom: '4px', // Margem inferior em vez de direita
+                    flexShrink: 0,
+                    fontSize: `${fontSize * 0.9}px` // Ícone ligeiramente menor que o texto
+                  }}>
                     {selectedIcon}
                   </span>
                 )}
-                  <span>{text}</span>
+                <span style={{
+                  whiteSpace: 'pre-line',
+                  textAlign: 'center' // Garantir que o texto fique centralizado
+                }}>
+                  {text.includes(' ') ? text.replace(' ', '\n') : text}
+                </span>
               </div>
             </div>
           </div>
@@ -235,7 +245,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
       }
 
       default: {
-        const { width, height } = getDimensions(100, 50);
+        const { width, height } = getDimensions(130, 65);
         
         return (
           <div 
