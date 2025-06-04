@@ -7,7 +7,7 @@ import Publisher from "./pages/Publisher";
 import PublicViewerPage from "./pages/PublicViewerPage"; // NOVO
 
 const App = () => {
-  // NOVO: Estado para roteamento
+  // Estado para roteamento
   const [currentRoute, setCurrentRoute] = useState<'creator' | 'publisher' | 'public-view'>('creator');
   const [publicFlowId, setPublicFlowId] = useState<string | null>(null);
   
