@@ -5,20 +5,26 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   
-  // Configuração para GitHub Pages
+  // Configuração para GitHub Pages - CORRIGIDA
   base: process.env.NODE_ENV === 'production' ? '/flow_maker/' : '/',
   
   // Configurações de build otimizadas
   build: {
     outDir: 'dist',
     sourcemap: false,
+    // Assegurar que os assets tenham nomes consistentes
+    assetsDir: 'assets',
     rollupOptions: {
       output: {
         manualChunks: {
           'react-vendor': ['react', 'react-dom'],
           'reactflow-vendor': ['reactflow'],
           'supabase-vendor': ['@supabase/supabase-js']
-        }
+        },
+        // Garantir nomes de arquivo consistentes
+        entryFileNames: 'assets/[name]-[hash].js',
+        chunkFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash].[ext]'
       }
     }
   },
