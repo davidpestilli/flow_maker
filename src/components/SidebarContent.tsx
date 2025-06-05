@@ -389,6 +389,64 @@ const SidebarContent = ({
                       className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
                     />
                   </div>
+
+                  {/* Preview do Nó */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Preview
+                    </label>
+                    <div className="bg-gray-50 p-4 border rounded-md flex items-center justify-center">
+                      <div
+                        style={{
+                          backgroundColor: nodeData.backgroundColor,
+                          borderColor: nodeData.borderColor,
+                          borderWidth: `${nodeData.borderWidth}px`,
+                          borderStyle: 'solid',
+                          borderRadius: nodeData.label === 'circle' ? '50%' : 
+                                      nodeData.label === 'ellipse' ? '50%' : 
+                                      `${nodeData.borderRadius}px`,
+                          color: nodeData.textColor,
+                          fontSize: `${nodeData.fontSize}px`,
+                          fontFamily: nodeData.fontFamily,
+                          fontWeight: nodeData.isBold ? 'bold' : 'normal',
+                          fontStyle: nodeData.isItalic ? 'italic' : 'normal',
+                          textDecoration: nodeData.isStrikethrough ? 'underline' : 'none',
+                          padding: `${Math.round(nodeData.padding / 2)}px`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          minWidth: '80px',
+                          minHeight: '40px',
+                          maxWidth: '120px',
+                          textAlign: 'center',
+                          wordBreak: 'break-word',
+                          boxShadow: nodeData.hasShadow ? 
+                            `0 2px 4px rgba(0, 0, 0, ${nodeData.shadowOpacity})` : 'none',
+                          opacity: nodeData.nodeOpacity,
+                          // Ajuste para triângulo
+                          ...(nodeData.label === 'triangle' && {
+                            clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)',
+                            borderRadius: 0,
+                            minHeight: '60px'
+                          })
+                        }}
+                      >
+                        <span>
+                          {nodeData.selectedIcon && (
+                            <span style={{ marginRight: nodeData.selectedIcon ? '4px' : '0' }}>
+                              {nodeData.selectedIcon}
+                            </span>
+                          )}
+                          {nodeData.text || 'Preview'}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="text-xs text-gray-500 mt-2 text-center">
+                      Forma: {nodeData.label} • Opacidade: {Math.round(nodeData.nodeOpacity * 100)}%
+                    </div>
+                  </div>
+
                 </div>
               )}
 
