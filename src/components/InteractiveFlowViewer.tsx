@@ -305,6 +305,8 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
   const [showSubFlowModal, setShowSubFlowModal] = useState(false);
   const [modalContent, setModalContent] = useState<ModalContent>({});
   const [selectedSubFlow, setSelectedSubFlow] = useState<any>(null);
+  const [showInstructions, setShowInstructions] = useState(true);
+  const [showSubFlowInstructions, setShowSubFlowInstructions] = useState(true);
 
   // Preparar nós com indicadores visuais para interatividade e garantir tipo correto
   const interactiveNodes = flow.nodes.map(node => {
@@ -432,7 +434,19 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
       </ReactFlow>
 
       {/* Instruções de uso */}
-      <div className="absolute top-1 right-1 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
+      {showInstructions && (
+        <div className="absolute top-1 right-1 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowInstructions(false);
+            }}
+            className="absolute top-1 right-1 w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full text-sm font-bold transition-colors z-10"
+            title="Fechar instruções"
+            style={{ zIndex: 10 }}
+          >
+            ✕
+          </button>
         <h3 className="font-semibold text-sm mb-2 text-gray-800">🎯 Modo Interativo</h3>
         <ul className="text-xs text-gray-600 space-y-1">
           <li>• <strong>📍 Nós com pontos</strong> são clicáveis</li>
@@ -451,10 +465,21 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
           </p>
         </div>
       </div>
-
+    )}
       {/* Instruções de uso para sub-fluxograma */}
-      {isSubFlow && (
+      {isSubFlow && showSubFlowInstructions && (
         <div className="absolute top-36 right-1 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowSubFlowInstructions(false);
+            }}
+            className="absolute top-1 right-1 w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full text-sm font-bold transition-colors z-10"
+            title="Fechar instruções"
+            style={{ zIndex: 10 }}
+          >
+            ✕
+          </button>
           <h3 className="font-semibold text-sm mb-2 text-gray-800">🔗 Sub-fluxograma</h3>
         </div>
       )}

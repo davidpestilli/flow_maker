@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import ReactFlow, {
   ReactFlowProvider,
   addEdge,
@@ -51,6 +51,7 @@ const CriacaoCanvas = ({
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const { project } = useReactFlow();
+  const [showInstructions, setShowInstructions] = useState(true);
 
   // NOVA: Função para carregar dados no canvas
   const loadCanvasData = useCallback((newNodes: Node[], newEdges: Edge[]) => {
@@ -484,7 +485,20 @@ const CriacaoCanvas = ({
         color="#e5e7eb"
       />
       
-      <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-md border max-w-xs">
+{showInstructions && (
+  <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-md border max-w-xs">
+    {/* Botão X para fechar */}
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          setShowInstructions(false);
+        }}
+        className="absolute top-1 right-1 w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full text-sm font-bold transition-colors z-10"
+        title="Fechar instruções"
+        style={{ zIndex: 10 }}
+      >
+        ✕
+      </button>
         <h3 className="font-semibold text-sm mb-2 text-gray-800">🎨 Como usar:</h3>
         <ul className="text-xs text-gray-600 space-y-1">
           <li>• <strong>Arraste</strong> formas da barra lateral</li>
@@ -502,6 +516,7 @@ const CriacaoCanvas = ({
           </p>
         </div>
       </div>
+      )}
     </ReactFlow>
   );
 };
