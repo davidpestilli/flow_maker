@@ -7,6 +7,7 @@ import Publisher from "./pages/Publisher";
 import PublicViewerPage from "./pages/PublicViewerPage";
 import AIGeneratorModal from "./components/AIGeneratorModal";
 import { AIFlowchartService } from './services/aiService';
+import { FlowService } from './services/flowService';
 
 interface GenerationOptions {
   includeDecisions: boolean;
@@ -857,6 +858,35 @@ const App = () => {
       }, 500);
     }
   }, [editingFlowId, currentNodes.length, activeTab]);
+
+    useEffect(() => {
+    // Carregar fluxos do Supabase automaticamente ao iniciar
+    const loadInitialFlows = async () => {
+      try {
+        const result = await FlowService.loadFlows();
+        if (result.success && result.flows && result.flows.length > 0) {
+          const supabaseFlows = result.flows.map(flow => ({
+            id: flow.id,
+            title: flow.title,
+            description: flow.description || '',
+            nodes: flow.nodes,
+            edges: flow.edges,
+            publishedAt: flow.publishedAt,
+            tags: flow.tags || [],
+            category: flow.category || 'general',
+            isPublic: Boolean(flow.isPublic) // ✅ IMPORTANTE
+          }));
+          
+          handleSyncWithSupabase(supabaseFlows);
+        }
+      } catch (error) {
+        console.warn('Erro ao carregar fluxos iniciais:', error);
+        // Não mostrar erro para o usuário - funciona offline também
+      }
+    };
+
+    loadInitialFlows();
+  }, []); // Executar apenas uma vez ao montar o componente
 
   // ✅ RENDERIZAÇÃO CONDICIONAL: Verificar se é modo público primeiro
   if (currentRoute === 'public-view' && publicFlowId) {

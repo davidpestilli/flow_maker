@@ -194,7 +194,8 @@ const handleToggleFlowPublic = useCallback((flowId: string, isPublic: boolean) =
           edges: flow.edges,
           publishedAt: flow.publishedAt,
           tags: flow.tags,
-          category: flow.category
+          category: flow.category,
+          isPublic: Boolean(flow.isPublic)
         }));
 
         if (onSyncWithSupabase) {

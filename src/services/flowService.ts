@@ -299,17 +299,17 @@ export class FlowService {
         return { success: false, error: error.message }
       }
 
-      const flows: FlowData[] = data?.map(record => ({
-        id: record.id,
-        title: record.title,
-        description: record.description || '',
-        nodes: record.nodes || [],
-        edges: record.edges || [],
-        publishedAt: new Date(record.published_at),
-        tags: record.tags || [],
-        category: record.category || 'general',
-        isPublic: record.is_public || false // NOVO
-      })) || []
+    const flows: FlowData[] = data?.map(record => ({
+      id: record.id,
+      title: record.title,
+      description: record.description || '',
+      nodes: record.nodes || [],
+      edges: record.edges || [],
+      publishedAt: new Date(record.published_at),
+      tags: record.tags || [],
+      category: record.category || 'general',
+      isPublic: Boolean(record.is_public) 
+    })) || []
 
       return { success: true, flows }
     } catch (error) {
