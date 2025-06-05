@@ -757,28 +757,28 @@ const handleToggleFlowPublic = useCallback((flowId: string, isPublic: boolean) =
                           </button>
 
                           {/* NOVO: Botão Disponibilizar */}
-<button 
-  onClick={() => handleShareFlow(flow)}
-  style={{
-    flex: 1,
-    padding: '4px 8px',
-    borderRadius: '4px',
-    fontSize: '0.75rem',
-    border: 'none',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '4px',
-    transition: 'background-color 0.2s',
-    backgroundColor: flow.isPublic ? '#dcfce7' : '#fef3c7',
-    color: flow.isPublic ? '#166534' : '#d97706'
-  }}
-  title={flow.isPublic ? 'Gerenciar compartilhamento' : 'Disponibilizar publicamente'}
->
-  <span>{flow.isPublic ? '🔗' : '📤'}</span>
-  <span>{flow.isPublic ? 'Público' : 'Disponibilizar'}</span>
-</button>
+                          <button 
+                            onClick={() => handleShareFlow(flow)}
+                            style={{
+                              flex: 1,
+                              padding: '4px 8px',
+                              borderRadius: '4px',
+                              fontSize: '0.75rem',
+                              border: 'none',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '4px',
+                              transition: 'background-color 0.2s',
+                              backgroundColor: flow.isPublic ? '#dcfce7' : '#fef3c7',
+                              color: flow.isPublic ? '#166534' : '#d97706'
+                            }}
+                            title={flow.isPublic ? 'Gerenciar compartilhamento' : 'Disponibilizar publicamente'}
+                          >
+                            <span>{flow.isPublic ? '🔗' : '📤'}</span>
+                            <span>{flow.isPublic ? 'Público' : 'Disponibilizar'}</span>
+                          </button>
                           
                           {/* Botão Salvar no Supabase */}
                           <button 
@@ -811,12 +811,12 @@ const handleToggleFlowPublic = useCallback((flowId: string, isPublic: boolean) =
                             <span>{isSaving ? 'Salvando...' : 'Salvar'}</span>
                           </button>
                           
-                          <div style={{ flex: 1, position: 'relative' }}>
+                          <div style={{ flex: 1, position: 'relative', minWidth: '0' }}>
                             <button 
                               onClick={() => setDeleteMenuOpen(deleteMenuOpen === flow.id ? null : flow.id)}
                               style={{
                                 width: '100%',
-                                padding: '4px 8px',
+                                padding: '4px 4px',
                                 backgroundColor: '#fecaca',
                                 color: '#991b1b',
                                 borderRadius: '4px',
@@ -826,14 +826,14 @@ const handleToggleFlowPublic = useCallback((flowId: string, isPublic: boolean) =
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                gap: '4px'
+                                gap: '2px',
+                                overflow: 'hidden'
                               }}
                             >
-                              <span>🗑️</span>
-                              <span>Excluir</span>
-                              <span>▼</span>
+                              <span style={{ fontSize: '0.7rem' }}>🗑️</span>
+                              <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Excluir</span>
+                              <span style={{ fontSize: '0.6rem' }}>▼</span>
                             </button>
-
                             {deleteMenuOpen === flow.id && (
                               <div style={{
                                 position: 'absolute',

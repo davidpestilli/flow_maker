@@ -34,28 +34,29 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
   });
 
   // Exemplos categorizados
-  const examples = {
-    business: [
-      "Processo de aprovação de despesas corporativas com múltiplos níveis hierárquicos",
-      "Fluxo de atendimento ao cliente desde o primeiro contato até resolução final",
-      "Processo de recrutamento e seleção de novos funcionários",
-      "Workflow de desenvolvimento de produto desde ideação até lançamento"
-    ],
-    technical: [
-      "Algoritmo de autenticação com verificação em duas etapas e recuperação de senha",
-      "Sistema de cache distribuído com invalidação automática e fallback",
-      "Pipeline de CI/CD com testes automatizados, aprovações e deploy gradual",
-      "Processamento de pagamentos online com validações de segurança"
-    ],
-    educational: [
-      "Processo de matrícula universitária com pré-requisitos e validações",
-      "Fluxo de correção de provas automatizada com revisão manual",
-      "Sistema de biblioteca com empréstimo, renovação e multas",
-      "Processo de avaliação de desempenho acadêmico"
-    ]
-  };
+// Exemplos categorizados
+const examples = {
+  civil: [
+    "Processo de execução de título executivo extrajudicial com penhora de bens e adjudicação",
+    "Ação de cobrança com citação, contestação, audiência de conciliação e sentença",
+    "Processo de divórcio consensual com partilha de bens e guarda dos filhos",
+    "Ação de despejo por falta de pagamento com notificação e cumprimento de sentença"
+  ],
+  criminal: [
+    "Procedimento de flagrante delito desde prisão até audiência de custódia",
+    "Processo criminal comum com denúncia, citação, interrogatório e julgamento",
+    "Procedimento de júri popular com pronúncia, libelo e sessão de julgamento",
+    "Execução penal com progressão de regime e livramento condicional"
+  ],
+  trabalhista: [
+    "Reclamação trabalhista com petição inicial, audiência inicial e instrução",
+    "Processo de execução trabalhista com cálculos, penhora e pagamento",
+    "Ação de acidente de trabalho com perícia médica e indenização",
+    "Dissídio coletivo com negociação, mediação e decisão normativa"
+  ]
+};
 
-  const [activeCategory, setActiveCategory] = useState<keyof typeof examples>('business');
+  const [activeCategory, setActiveCategory] = useState<keyof typeof examples>('civil');
 
   // Fechar modal com ESC
   useEffect(() => {
@@ -119,7 +120,7 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[95vh] overflow-hidden relative">
+      <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden relative">
         
         {/* Header */}
         <div className="bg-gradient-to-r from-blue-600 via-purple-600 to-blue-800 text-white p-6">
@@ -147,7 +148,7 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto" style={{ maxHeight: 'calc(95vh - 140px)' }}>
+        <div className="flex-1 overflow-y-auto" style={{ maxHeight: 'calc(90vh - 200px)' }}>
           <div className="p-6 space-y-6">
             
             {/* Instructions */}
@@ -211,22 +212,22 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
               
               {/* Category Tabs */}
               <div className="flex space-x-1 mb-4 bg-gray-100 rounded-lg p-1">
-                {Object.keys(examples).map((category) => (
-                  <button
-                    key={category}
-                    onClick={() => setActiveCategory(category as keyof typeof examples)}
-                    disabled={isLoading}
-                    className={`flex-1 px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
-                      activeCategory === category
-                        ? 'bg-white text-blue-600 shadow-sm'
-                        : 'text-gray-600 hover:text-gray-800 disabled:opacity-50'
-                    }`}
-                  >
-                    {category === 'business' && '💼 Negócios'}
-                    {category === 'technical' && '⚙️ Técnico'}
-                    {category === 'educational' && '🎓 Educação'}
-                  </button>
-                ))}
+              {Object.keys(examples).map((category) => (
+                <button
+                  key={category}
+                  onClick={() => setActiveCategory(category as keyof typeof examples)}
+                  disabled={isLoading}
+                  className={`flex-1 px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
+                    activeCategory === category
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-800 disabled:opacity-50'
+                  }`}
+                >
+                  {category === 'civil' && '⚖️ Civil'}
+                  {category === 'criminal' && '🔒 Criminal'}
+                  {category === 'trabalhista' && '👔 Trabalhista'}
+                </button>
+              ))}
               </div>
 
               {/* Examples List */}
