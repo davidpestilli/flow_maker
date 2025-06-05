@@ -606,19 +606,6 @@ const handleToggleFlowPublic = useCallback((flowId: string, isPublic: boolean) =
                               <h3 style={{ fontWeight: '600', color: '#1f2937', fontSize: '1.125rem', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {flow.title}
                               </h3>
-                              {flow.isPublic && (
-                                <span style={{
-                                  backgroundColor: '#dcfce7',
-                                  color: '#166534',
-                                  fontSize: '0.75rem',
-                                  fontWeight: '500',
-                                  padding: '2px 6px',
-                                  borderRadius: '4px',
-                                  border: '1px solid #86efac'
-                                }}>
-                                  🔗 Público
-                                </span>
-                              )}
                             </div>
                             <p style={{ fontSize: '0.75rem', color: '#6b7280', margin: 0 }}>
                               Publicado em {formatDate(flow.publishedAt)}
