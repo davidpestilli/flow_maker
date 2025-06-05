@@ -346,23 +346,6 @@ const SidebarContent = ({
                     </div>
                   </div>
 
-                  {/* Sistema de Templates Personalizados */}
-                  <CustomTemplateSystem
-                    selectedNode={selectedNode}
-                    selectedEdge={selectedEdge}
-                    selectedNodes={selectedNodes}
-                    selectedEdges={selectedEdges}
-                    globalTemplate={globalTemplate}
-                    showTemplateSuccess={showTemplateSuccess}
-                    onCopyNodeTemplate={onCopyNodeTemplate}
-                    onCopyEdgeTemplate={onCopyEdgeTemplate}
-                    onApplyNodeTemplate={onApplyNodeTemplate}
-                    onApplyEdgeTemplate={onApplyEdgeTemplate}
-                    onClearTemplate={onClearTemplate}
-                    currentNodeData={nodeData}
-                    currentEdgeData={edgeData}
-                  />
-
                   {/* Cor de Fundo */}
                   <ColorPalette 
                     currentColor={nodeData.backgroundColor}
