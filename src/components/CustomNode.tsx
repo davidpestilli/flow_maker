@@ -117,7 +117,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
 
     switch (label) {
       case "circle": {
-        const { width: circleSize } = getDimensions(125, 125);
+        const { width: circleSize } = getDimensions(156, 156);
         
         return (
           <div 
@@ -137,7 +137,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
       }
 
       case "ellipse": {
-        const { width, height } = getDimensions(156, 104);
+        const { width, height } = getDimensions(156, 156);
         
         return (
           <div 
@@ -157,7 +157,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
       }
 
       case "rectangle": {
-        const { width, height } = getDimensions(156, 78);
+        const { width, height } = getDimensions(156, 156);
         
         return (
           <div 
@@ -177,7 +177,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
       }
 
       case "triangle": {
-        const { width: triangleSize, height: triangleHeight } = getDimensions(156, 130);
+        const { width: triangleSize, height: triangleHeight } = getDimensions(156, 156);
         
         return (
           <div 
@@ -245,7 +245,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
       }
 
       default: {
-        const { width, height } = getDimensions(130, 65);
+        const { width, height } = getDimensions(156, 156);
         
         return (
           <div 
