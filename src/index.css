@@ -15,7 +15,7 @@ html, body, #root {
   height: 100%;
 }
 
-/* Estilizar os handles do React Flow - ESTÁVEIS SEM MOVIMENTO */
+/* Estilizar os handles do React Flow - POSICIONAMENTO FIXO */
 .react-flow__handle {
   width: 12px;
   height: 12px;
@@ -23,22 +23,50 @@ html, body, #root {
   border: 2px solid #fff;
   cursor: crosshair;
   z-index: 10;
-  /* REMOVIDO: transform e scale que causavam movimento */
   transition: background-color 0.2s ease;
+  position: absolute !important;
 }
 
 .react-flow__handle:hover {
   background-color: #2563eb;
-  /* REMOVIDO: transform: scale(1.2) que causava movimento */
 }
 
-/* Quando conectando */
+/* Estados especiais dos handles */
 .react-flow__handle-connecting {
   background-color: #10b981 !important;
 }
 
 .react-flow__handle-valid {
   background-color: #10b981 !important;
+}
+
+/* POSICIONAMENTO FIXO - Handles sempre nas mesmas posições relativas */
+.react-flow__handle-top {
+  top: -30px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  margin: 0 !important;
+}
+
+.react-flow__handle-bottom {
+  bottom: -30px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  margin: 0 !important;
+}
+
+.react-flow__handle-left {
+  left: -30px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  margin: 0 !important;
+}
+
+.react-flow__handle-right {
+  right: -30px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  margin: 0 !important;
 }
 
 /* Estilos para as conexões */
@@ -70,72 +98,4 @@ html, body, #root {
   to {
     stroke-dashoffset: -10;
   }
-}
-
-/* Garantir que handles não se movam */
-.react-flow__handle-top,
-.react-flow__handle-bottom,
-.react-flow__handle-left,
-.react-flow__handle-right {
-  transform: none !important;
-}
-
-/* Estabilizar posição dos handles */
-.react-flow__handle-top {
-  top: -6px;
-  left: 50%;
-  margin-left: -6px;
-}
-
-.react-flow__handle-bottom {
-  bottom: -6px;
-  left: 50%;
-  margin-left: -6px;
-}
-
-.react-flow__handle-left {
-  left: -6px;
-  top: 50%;
-  margin-top: -6px;
-}
-
-.react-flow__handle-right {
-  right: -6px;
-  top: 50%;
-  margin-top: -6px;
-}
-
-/* Garantir posicionamento correto dos handles em nós dinâmicos */
-.react-flow__node {
-  position: relative;
-}
-
-.react-flow__handle {
-  position: absolute !important;
-  transform: none !important; /* Remove transformações automáticas que podem causar conflito */
-}
-
-/* Posicionamento específico para cada handle */
-.react-flow__handle-top {
-  top: -6px !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-}
-
-.react-flow__handle-bottom {
-  bottom: -6px !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-}
-
-.react-flow__handle-left {
-  left: -6px !important;
-  top: 50% !important;
-  transform: translateY(-50%) !important;
-}
-
-.react-flow__handle-right {
-  right: -6px !important;
-  top: 50% !important;
-  transform: translateY(-50%) !important;
 }
