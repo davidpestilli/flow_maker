@@ -430,7 +430,7 @@ export class FlowService {
    */
   private static analyzeFlowMetadata(nodes: Node[], edges: Edge[]) {
     const interactiveNodes = nodes.filter(node => node.data.isInteractive && node.data.actionType !== 'none')
-    const usedShapes = [...new Set(nodes.map(node => node.data.label || 'rectangle'))]
+    const usedShapes = [...new Set(nodes.map(node => node.data.label || 'square'))]
     
     let complexity: 'simple' | 'medium' | 'complex' = 'simple'
     if (nodes.length > 10 || edges.length > 15 || interactiveNodes.length > 5) {

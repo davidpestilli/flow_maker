@@ -301,7 +301,7 @@ const handleToggleFlowPublic = useCallback((flowId: string, isPublic: boolean) =
     const nodeTypes = nodes.map(node => node.data.label);
     if (nodeTypes.includes("circle")) return "🔵";
     if (nodeTypes.includes("triangle")) return "🔺";
-    if (nodeTypes.includes("rectangle")) return "📋";
+    if (nodeTypes.includes("square")) return "📋";
     return "🔷";
   };
 

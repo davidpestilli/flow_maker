@@ -21,7 +21,7 @@ interface AIFlowchartResponse {
 
 interface AINode {
   id: string;
-  type: 'rectangle' | 'circle' | 'ellipse' | 'triangle';
+  type: 'square' | 'circle' | 'ellipse' | 'triangle';
   label: string;
   position: { x: number; y: number };
   style: {
@@ -92,7 +92,7 @@ RETORNE APENAS JSON VÁLIDO seguindo esta estrutura EXATA:
   "nodes": [
     {
       "id": "id_unico",
-      "type": "rectangle|circle|ellipse|triangle",
+      "type": "square|circle|ellipse|triangle",
       "label": "Texto do nó",
       "position": {"x": 250, "y": 100},
       "style": {
@@ -122,7 +122,7 @@ RETORNE APENAS JSON VÁLIDO seguindo esta estrutura EXATA:
 
 REGRAS:
 - Use cores: início/fim=#10b981, processo=#3b82f6, decisão=#f59e0b, erro=#ef4444
-- Formas: início/fim=ellipse, processo=rectangle, decisão=triangle
+- Formas: início/fim=ellipse, processo=square, decisão=triangle
 - Posições: espaçamento 250px horizontal, 150px vertical
 - ${options.addIcons ? 'Inclua ícones apropriados' : 'Não use ícones'}
 - ${options.includeDecisions ? 'Inclua nós de decisão quando apropriado' : 'Evite nós de decisão'}
@@ -226,7 +226,7 @@ private static async callDeepSeekAPI(prompt: string): Promise<string> {
           throw new Error('Nó inválido: faltam campos obrigatórios');
         }
 
-        if (!['rectangle', 'circle', 'ellipse', 'triangle'].includes(node.type)) {
+        if (!['square', 'circle', 'ellipse', 'triangle'].includes(node.type)) {
           throw new Error(`Tipo de nó inválido: ${node.type}`);
         }
 
@@ -377,7 +377,7 @@ private static convertToReactFlow(aiData: AIFlowchartResponse): {
   "nodes": [
     {
       "id": "test",
-      "type": "rectangle",
+      "type": "square",
       "label": "Teste",
       "position": {"x": 100, "y": 100},
       "style": {"backgroundColor": "#3b82f6", "textColor": "#ffffff", "icon": "✅", "fontSize": 14},
@@ -429,7 +429,7 @@ private static convertToReactFlow(aiData: AIFlowchartResponse): {
         },
         {
           id: 'show_form',
-          type: 'rectangle',
+          type: 'square',
           label: 'Exibir Formulário',
           position: { x: 250, y: 200 },
           style: { backgroundColor: '#3b82f6', textColor: '#ffffff', icon: '📝', fontSize: 14 },
@@ -458,7 +458,7 @@ private static convertToReactFlow(aiData: AIFlowchartResponse): {
         
         templateNodes.push({
           id: 'error',
-          type: 'rectangle',
+          type: 'square',
           label: 'Mostrar Erro',
           position: { x: 400, y: 500 },
           style: { backgroundColor: '#ef4444', textColor: '#ffffff', icon: '❌', fontSize: 14 },
@@ -487,7 +487,7 @@ private static convertToReactFlow(aiData: AIFlowchartResponse): {
         },
         {
           id: 'select_method',
-          type: 'rectangle',
+          type: 'square',
           label: 'Selecionar Método',
           position: { x: 250, y: 200 },
           style: { backgroundColor: '#3b82f6', textColor: '#ffffff', icon: '💰', fontSize: 14 },
@@ -495,7 +495,7 @@ private static convertToReactFlow(aiData: AIFlowchartResponse): {
         },
         {
           id: 'process_payment',
-          type: 'rectangle',
+          type: 'square',
           label: 'Processar Pagamento',
           position: { x: 250, y: 350 },
           style: { backgroundColor: '#8b5cf6', textColor: '#ffffff', icon: '⚙️', fontSize: 14 },
@@ -534,7 +534,7 @@ private static convertToReactFlow(aiData: AIFlowchartResponse): {
         },
         {
           id: 'review',
-          type: 'rectangle',
+          type: 'square',
           label: 'Análise Inicial',
           position: { x: 250, y: 200 },
           style: { backgroundColor: '#3b82f6', textColor: '#ffffff', icon: '🔍', fontSize: 14 },
@@ -587,7 +587,7 @@ private static convertToReactFlow(aiData: AIFlowchartResponse): {
         },
         {
           id: 'process',
-          type: 'rectangle',
+          type: 'square',
           label: 'Processar',
           position: { x: 250, y: 200 },
           style: { backgroundColor: '#3b82f6', textColor: '#ffffff', icon: '⚙️', fontSize: 14 },

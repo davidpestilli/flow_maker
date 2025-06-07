@@ -156,7 +156,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
         );
       }
 
-      case "rectangle": {
+      case "square": {
         const { width, height } = getDimensions(156, 156);
         
         return (

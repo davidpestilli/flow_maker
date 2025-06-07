@@ -465,7 +465,7 @@ const CriacaoCanvas = ({
             return node.data.backgroundColor;
           }
           switch (node.data.label) {
-            case 'rectangle': return '#3b82f6';
+            case 'square': return '#3b82f6';
             case 'ellipse': return '#10b981';
             case 'circle': return '#6366f1';
             case 'triangle': return '#f59e0b';

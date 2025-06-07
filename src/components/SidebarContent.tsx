@@ -292,7 +292,7 @@ const SidebarContent = ({
               <div className="grid grid-cols-2 gap-2">
                 <div
                   className="p-3 bg-white border rounded text-center cursor-move hover:bg-gray-50 transition-colors text-xs flex flex-col items-center space-y-1"
-                  onDragStart={(e) => onDragStart(e, "rectangle")}
+                  onDragStart={(e) => onDragStart(e, "square")}
                   draggable
                 >
                   <svg width="20" height="16" viewBox="0 0 20 16" className="text-blue-500">

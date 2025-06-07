@@ -689,7 +689,7 @@ const App = () => {
         type: 'custom',
         position: { x: 250, y: 200 },
         data: {
-          label: 'rectangle',
+          label: 'square',
           text: prompt.includes('login') ? 'Exibir Formulário de Login' : 'Processar Dados',
           backgroundColor: options.style === 'professional' ? '#3b82f6' : 
                           options.style === 'creative' ? '#8b5cf6' : '#6b7280',
