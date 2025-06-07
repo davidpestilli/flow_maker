@@ -298,7 +298,7 @@ const SidebarContent = ({
                   <svg width="20" height="16" viewBox="0 0 20 16" className="text-blue-500">
                     <rect x="1" y="1" width="18" height="14" fill="none" stroke="currentColor" strokeWidth="2" rx="2"/>
                   </svg>
-                  <span className="text-gray-700">Retângulo</span>
+                  <span className="text-gray-700">Quadrado</span>
                 </div>
 
                 <div
