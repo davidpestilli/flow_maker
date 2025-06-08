@@ -311,34 +311,6 @@ const App = () => {
     }, 100);
   };
 
-  // Função para duplicar um fluxograma
-  const handleDuplicateFlow = (flowId: string) => {
-    const flowToDuplicate = publishedFlows.find(flow => flow.id === flowId);
-    
-    if (!flowToDuplicate) {
-      console.error('Fluxograma não encontrado:', flowId);
-      return;
-    }
-
-    const duplicatedFlow = {
-      ...flowToDuplicate,
-      id: `flow-${Date.now()}`,
-      title: `${flowToDuplicate.title} (Cópia)`,
-      publishedAt: new Date(),
-      isPublic: false,
-      nodes: flowToDuplicate.nodes.map(node => ({
-        ...node,
-        id: `node-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-      })),
-      edges: flowToDuplicate.edges.map(edge => ({
-        ...edge,
-        id: `edge-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-      }))
-    };
-
-    setPublishedFlows(prev => [...prev, duplicatedFlow]);
-  };
-
   // Função para excluir um fluxograma
   const handleDeleteFlow = (flowId: string) => {
     if (window.confirm('Tem certeza que deseja excluir este fluxograma? Esta ação não pode ser desfeita.')) {
@@ -647,6 +619,7 @@ const App = () => {
     }
   };
 
+
   // Função simulada para fallback
   const simulateAIGeneration = async (prompt: string, options: GenerationOptions): Promise<void> => {
     await new Promise(resolve => setTimeout(resolve, 3000));
@@ -687,7 +660,7 @@ const App = () => {
       {
         id: `node-${Date.now()}-2`,
         type: 'custom',
-        position: { x: 250, y: 200 },
+        position: { x: 250, y: 250 },
         data: {
           label: 'square',
           text: prompt.includes('login') ? 'Exibir Formulário de Login' : 'Processar Dados',
@@ -722,7 +695,7 @@ const App = () => {
       simulatedNodes.push({
         id: `node-${Date.now()}-3`,
         type: 'custom',
-        position: { x: 250, y: 350 },
+        position: { x: 250, y: 450 },
         data: {
           label: 'triangle',
           text: 'Dados válidos?',
@@ -751,6 +724,70 @@ const App = () => {
           customContent: {},
         }
       });
+      
+      simulatedNodes.push({
+        id: `node-${Date.now()}-4`,
+        type: 'custom',
+        position: { x: 100, y: 650 },
+        data: {
+          label: 'ellipse',
+          text: 'Sucesso',
+          backgroundColor: '#10b981',
+          borderColor: '#059669',
+          textColor: '#ffffff',
+          fontSize: 14,
+          fontFamily: 'Inter',
+          textAlign: 'center',
+          isBold: false,
+          isItalic: false,
+          isStrikethrough: false,
+          nodeWidth: 'auto',
+          nodeHeight: 'auto',
+          padding: 16,
+          borderWidth: 2,
+          borderRadius: 8,
+          hasShadow: true,
+          shadowOpacity: 0.1,
+          nodeOpacity: 1,
+          selectedIcon: options.addIcons ? '✅' : '',
+          isInteractive: false,
+          actionType: 'none',
+          linkedFlowId: '',
+          customContent: {},
+        }
+      });
+      
+      simulatedNodes.push({
+        id: `node-${Date.now()}-5`,
+        type: 'custom',
+        position: { x: 400, y: 650 },
+        data: {
+          label: 'square',
+          text: 'Erro',
+          backgroundColor: '#ef4444',
+          borderColor: '#dc2626',
+          textColor: '#ffffff',
+          fontSize: 14,
+          fontFamily: 'Inter',
+          textAlign: 'center',
+          isBold: false,
+          isItalic: false,
+          isStrikethrough: false,
+          nodeWidth: 'auto',
+          nodeHeight: 'auto',
+          padding: 16,
+          borderWidth: 2,
+          borderRadius: 8,
+          hasShadow: true,
+          shadowOpacity: 0.1,
+          nodeOpacity: 1,
+          selectedIcon: options.addIcons ? '❌' : '',
+          isInteractive: false,
+          actionType: 'none',
+          linkedFlowId: '',
+          customContent: {},
+        }
+      });
     }
 
     const simulatedEdges: Edge[] = [
@@ -758,8 +795,8 @@ const App = () => {
         id: `edge-${Date.now()}-1`,
         source: simulatedNodes[0].id,
         target: simulatedNodes[1].id,
-        sourceHandle: null,
-        targetHandle: null,
+        sourceHandle: 'bottom',
+        targetHandle: 'top',
         type: 'smoothstep',
         animated: true,
         style: { stroke: '#374151', strokeWidth: 2, opacity: 1 },
@@ -791,8 +828,8 @@ const App = () => {
         id: `edge-${Date.now()}-2`,
         source: simulatedNodes[1].id,
         target: simulatedNodes[2].id,
-        sourceHandle: null,
-        targetHandle: null,
+        sourceHandle: 'bottom',
+        targetHandle: 'top',
         type: 'smoothstep',
         animated: true,
         style: { stroke: '#374151', strokeWidth: 2, opacity: 1 },
@@ -817,6 +854,72 @@ const App = () => {
           originalLabelStyle: { fill: '#374151' },
         }
       });
+      
+      if (simulatedNodes.length > 3) {
+        simulatedEdges.push({
+          id: `edge-${Date.now()}-3`,
+          source: simulatedNodes[2].id,
+          target: simulatedNodes[3].id,
+          sourceHandle: 'left',
+          targetHandle: 'top',
+          type: 'smoothstep',
+          animated: true,
+          label: 'Sim',
+          style: { stroke: '#10b981', strokeWidth: 2, opacity: 1 },
+          markerEnd: {
+            type: 'ArrowClosed' as any,
+            width: 20,
+            height: 20,
+            color: '#10b981',
+          },
+          data: {
+            originalStroke: '#10b981',
+            originalStrokeWidth: 2,
+            originalOpacity: 1,
+            originalType: 'smoothstep',
+            originalAnimated: true,
+            originalMarkerEnd: {
+              type: 'ArrowClosed',
+              width: 20,
+              height: 20,
+              color: '#10b981',
+            },
+            originalLabelStyle: { fill: '#10b981' },
+          }
+        });
+        
+        simulatedEdges.push({
+          id: `edge-${Date.now()}-4`,
+          source: simulatedNodes[2].id,
+          target: simulatedNodes[4].id,
+          sourceHandle: 'right',
+          targetHandle: 'top',
+          type: 'smoothstep',
+          animated: true,
+          label: 'Não',
+          style: { stroke: '#ef4444', strokeWidth: 2, opacity: 1 },
+          markerEnd: {
+            type: 'ArrowClosed' as any,
+            width: 20,
+            height: 20,
+            color: '#ef4444',
+          },
+          data: {
+            originalStroke: '#ef4444',
+            originalStrokeWidth: 2,
+            originalOpacity: 1,
+            originalType: 'smoothstep',
+            originalAnimated: true,
+            originalMarkerEnd: {
+              type: 'ArrowClosed',
+              width: 20,
+              height: 20,
+              color: '#ef4444',
+            },
+            originalLabelStyle: { fill: '#ef4444' },
+          }
+        });
+      }
     }
 
     const generatedTitle = prompt.includes('login') ? 'Sistema de Login' :
@@ -963,7 +1066,6 @@ const App = () => {
             <Publisher 
               publishedFlows={publishedFlows}
               onEditFlow={handleEditFlow}
-              onDuplicateFlow={handleDuplicateFlow}
               onDeleteFlow={handleDeleteFlow}
               onSyncWithSupabase={handleSyncWithSupabase}
               onUpdateFlowPublicStatus={handleUpdateFlowPublicStatus}

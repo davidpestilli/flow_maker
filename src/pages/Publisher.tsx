@@ -11,6 +11,7 @@ import EmptyState from '../components/EmptyState';
 import FeaturesInfo from '../components/FeaturesInfo';
 import FlowViewerModal from '../components/FlowViewerModal';
 import ShareFlowModal from '../components/ShareFlowModal';
+import ExportModal from '../components/ExportModal';
 
 interface PublishedFlow {
   id: string;
@@ -49,6 +50,7 @@ const Publisher = ({
   // Estados para Modais
   const [viewingFlow, setViewingFlow] = useState<PublishedFlow | null>(null);
   const [shareModalFlow, setShareModalFlow] = useState<PublishedFlow | null>(null);
+  const [exportModalFlow, setExportModalFlow] = useState<PublishedFlow | null>(null);
 
   // Verificar conexão com Supabase ao carregar
   useEffect(() => {
@@ -214,6 +216,11 @@ const Publisher = ({
     }
   }, [onEditFlow]);
 
+  const handleExportFlow = useCallback((flow: PublishedFlow) => {
+    console.log('handleExportFlow called with flow:', flow.id, flow.title);
+    setExportModalFlow(flow);
+  }, []);
+
   const handleDeleteLocalFlow = useCallback((flowId: string) => {
     if (onDeleteFlow) {
       onDeleteFlow(flowId);
@@ -253,6 +260,10 @@ const Publisher = ({
 
   const handleCloseViewerModal = useCallback(() => {
     setViewingFlow(null);
+  }, []);
+
+  const handleCloseExportModal = useCallback(() => {
+    setExportModalFlow(null);
   }, []);
 
   const handleToggleFlowPublic = useCallback((flowId: string, isPublic: boolean) => {
@@ -331,6 +342,7 @@ const Publisher = ({
                     supabaseConnected={supabaseConnected}
                     onView={handleViewFlow}
                     onEdit={handleEditFlow}
+                    onExport={handleExportFlow}
                     onShare={handleShareFlow}
                     onSaveToSupabase={handleSaveToSupabase}
                     onDeleteLocal={handleDeleteLocalFlow}
@@ -364,6 +376,16 @@ const Publisher = ({
             isPublic={shareModalFlow.isPublic || false}
             onClose={handleCloseShareModal}
             onTogglePublic={(isPublic: boolean) => handleToggleFlowPublic(shareModalFlow.id, isPublic)}
+          />
+        )}
+
+        {/* Modal de Exportação */}
+        {exportModalFlow && (
+          <ExportModal
+            isOpen={true}
+            flow={exportModalFlow}
+            publishedFlows={publishedFlows}
+            onClose={handleCloseExportModal}
           />
         )}
 

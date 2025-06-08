@@ -1,666 +1,536 @@
-// aiService.ts - Serviço para integração com DeepSeek API
+// services/aiService.ts - Orquestrador Principal do Sistema de IA
 
-import type { Node, Edge } from 'reactflow';
-import { MarkerType } from 'reactflow';
+import type { GenerationOptions, ReactFlowResult } from './ai/types';
+import { APIClient } from './ai/apiClient';
+import { FlowAnalyzer } from './ai/flowAnalyzer';
+import { LayoutEngine } from './ai/layoutEngine';
+import { TemplateGenerator } from './ai/templateGenerator';
+import { FlowConverter } from './ai/flowConverter';
 
-interface GenerationOptions {
-  includeDecisions: boolean;
-  detectLoops: boolean;
-  useThematicColors: boolean;
-  addIcons: boolean;
-  complexity: 'simple' | 'medium' | 'complex';
-  style: 'professional' | 'creative' | 'minimal';
-}
-
-interface AIFlowchartResponse {
-  title: string;
-  description: string;
-  nodes: AINode[];
-  edges: AIEdge[];
-}
-
-interface AINode {
-  id: string;
-  type: 'square' | 'circle' | 'ellipse' | 'triangle';
-  label: string;
-  position: { x: number; y: number };
-  style: {
-    backgroundColor: string;
-    textColor: string;
-    icon: string;
-    fontSize: number;
-  };
-  metadata: {
-    category: 'start' | 'process' | 'decision' | 'end' | 'data';
-    isInteractive: boolean;
-  };
-}
-
-interface AIEdge {
-  from: string;
-  to: string;
-  label: string;
-  style: {
-    animated: boolean;
-    color: string;
-  };
-}
-
+/**
+ * Serviço principal de geração de fluxogramas com IA
+ * Orquestra todos os componentes do sistema
+ */
 export class AIFlowchartService {
   
   /**
-   * Gera um fluxograma usando DeepSeek API
+   * Gera um fluxograma usando DeepSeek API com layout inteligente
    */
   static async generateFlowchart(
     prompt: string, 
     options: GenerationOptions
-  ): Promise<{ nodes: Node[]; edges: Edge[]; title: string }> {
+  ): Promise<ReactFlowResult> {
+    
+    console.log('🚀 Iniciando geração de fluxograma com IA...');
+    console.log('📝 Prompt:', prompt);
+    console.log('⚙️ Opções:', options);
     
     try {
-      // 1. Construir prompt otimizado
-      const optimizedPrompt = this.buildOptimizedPrompt(prompt, options);
+      // 1. Tentar gerar via API com retry automático
+      const aiResponse = await APIClient.generateWithRetry(prompt, options, 2);
+      console.log('✅ Resposta da API recebida');
       
-      // 2. Chamar DeepSeek API
-      const aiResponse = await this.callDeepSeekAPI(optimizedPrompt);
+      // 2. Aplicar layout automático inteligente
+      const layoutResult = LayoutEngine.organizeFlowLayout(aiResponse.nodes, aiResponse.edges);
+      console.log(`🎯 Layout aplicado: ${layoutResult.layoutType}`, layoutResult.metrics);
       
-      // 3. Validar e processar resposta
-      const validatedData = this.validateAIResponse(aiResponse);
+      // 3. Otimizar posições finais
+      const optimizedNodes = LayoutEngine.optimizePositions(layoutResult.nodes);
       
-      // 4. Converter para formato ReactFlow
-      const result = this.convertToReactFlow(validatedData);
+      // 4. Validar layout
+      const layoutValidation = LayoutEngine.validateLayout(optimizedNodes);
+      if (!layoutValidation.isValid) {
+        console.warn('⚠️ Problemas no layout:', layoutValidation.issues);
+      }
       
-      return result;
+      // 5. Converter para formato ReactFlow
+      const conversionResult = FlowConverter.convertWithValidation({
+        ...aiResponse,
+        nodes: optimizedNodes
+      });
       
-    } catch (error) {
-      console.error('Erro na geração AI:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
-      throw new Error(`Falha na geração: ${errorMessage}`);
-    }
-  }
-
-  /**
-   * Constrói prompt otimizado baseado nas opções
-   */
-private static buildOptimizedPrompt(prompt: string, options: GenerationOptions): string {
-  const systemPrompt = `Você é um especialista em criar fluxogramas profissionais.
-
-RETORNE APENAS JSON VÁLIDO seguindo esta estrutura EXATA:
-
-{
-  "title": "Nome do fluxograma",
-  "description": "Breve descrição",
-  "nodes": [
-    {
-      "id": "id_unico",
-      "type": "square|circle|ellipse|triangle",
-      "label": "Texto do nó",
-      "position": {"x": 250, "y": 100},
-      "style": {
-        "backgroundColor": "#3b82f6",
-        "textColor": "#ffffff",
-        "icon": "🚀",
-        "fontSize": 14
-      },
-      "metadata": {
-        "category": "start|process|decision|end|data",
-        "isInteractive": false
+      if (!conversionResult.result) {
+        throw new Error(`Falha na conversão: ${conversionResult.validation.errors.join(', ')}`);
       }
-    }
-  ],
-  "edges": [
-    {
-      "from": "id_origem",
-      "to": "id_destino",
-      "label": "texto_opcional",
-      "style": {
-        "animated": true,
-        "color": "#374151"
-      }
-    }
-  ]
-}
-
-REGRAS:
-- Use cores: início/fim=#10b981, processo=#3b82f6, decisão=#f59e0b, erro=#ef4444
-- Formas: início/fim=ellipse, processo=square, decisão=triangle
-- Posições: espaçamento 250px horizontal, 150px vertical
-- ${options.addIcons ? 'Inclua ícones apropriados' : 'Não use ícones'}
-- ${options.includeDecisions ? 'Inclua nós de decisão quando apropriado' : 'Evite nós de decisão'}
-- Complexidade: ${options.complexity === 'simple' ? 'máximo 5 elementos' : options.complexity === 'medium' ? '5-15 elementos' : '15+ elementos'}
-- Textos dos nós: máximo 25 caracteres, seja conciso e claro
-- Use abreviações quando necessário: "Validar" em vez de "Validação de dados"
-- Prefira verbos no infinitivo: "Processar", "Validar", "Enviar"
-
-IMPORTANTE: Retorne APENAS o JSON, sem explicações ou markdown.`;
-
-  const userPrompt = `Crie um fluxograma para: ${prompt}`;
-
-  return `${systemPrompt}\n\nUsuário: ${userPrompt}`;
-}
-
-  /**
-   * Chama a API do DeepSeek
-   */
-private static async callDeepSeekAPI(prompt: string): Promise<string> {
-  const API_KEY = import.meta.env.VITE_DEEPSEEK_API_KEY;
-
-  if (!API_KEY) {
-    throw new Error('VITE_DEEPSEEK_API_KEY não configurada');
-  }
-
-  try {
-    const response = await fetch("https://api.deepseek.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${API_KEY}`, // ✅ Igual ao seu
-        "Content-Type": "application/json", // ✅ Igual ao seu
-      },
-      body: JSON.stringify({
-        model: "deepseek-chat", // ✅ Igual ao seu
-        temperature: 0.3, // Mais baixa para respostas consistentes
-        messages: [
-          { 
-            role: "system", 
-            content: "Você é um especialista em criar fluxogramas profissionais. Retorne APENAS JSON válido conforme especificado." 
-          },
-          { 
-            role: "user", 
-            content: prompt 
-          },
-        ],
-      }),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ error: 'Erro desconhecido' }));
-      throw new Error(`API Error ${response.status}: ${errorData.error || errorData.message || 'Falha na requisição'}`);
-    }
-
-    const data = await response.json();
-    
-    if (!data.choices || !data.choices[0] || !data.choices[0].message) {
-      throw new Error('Resposta da API inválida - formato inesperado');
-    }
-
-    return data.choices[0].message.content;
-
-  } catch (error) {
-    // Tratar diferentes tipos de erro
-    if (error instanceof TypeError && error.message.includes('fetch')) {
-      throw new Error('Erro de conexão com a API DeepSeek - verifique sua internet');
-    }
-    
-    throw error; // Re-throw outros erros
-  }
-}
-
-  /**
-   * Valida e processa resposta da IA
-   */
-  private static validateAIResponse(response: string): AIFlowchartResponse {
-    try {
-      // Limpar resposta (remover markdown se houver)
-      const cleanResponse = response
-        .replace(/```json\n?/g, '')
-        .replace(/```\n?/g, '')
-        .trim();
-
-      const data = JSON.parse(cleanResponse);
-
-      // Validações obrigatórias
-      if (!data.title || typeof data.title !== 'string') {
-        throw new Error('Campo "title" obrigatório');
-      }
-
-      if (!Array.isArray(data.nodes) || data.nodes.length === 0) {
-        throw new Error('Campo "nodes" deve ser array não vazio');
-      }
-
-      if (!Array.isArray(data.edges)) {
-        throw new Error('Campo "edges" deve ser array');
-      }
-
-      // Validar estrutura dos nós
-      for (const node of data.nodes) {
-        if (!node.id || !node.type || !node.label) {
-          throw new Error('Nó inválido: faltam campos obrigatórios');
-        }
-
-        if (!['square', 'circle', 'ellipse', 'triangle'].includes(node.type)) {
-          throw new Error(`Tipo de nó inválido: ${node.type}`);
-        }
-
-        if (!node.position || typeof node.position.x !== 'number' || typeof node.position.y !== 'number') {
-          throw new Error('Posição do nó inválida');
-        }
-      }
-
-      // Validar estrutura das edges
-      for (const edge of data.edges) {
-        if (!edge.from || !edge.to) {
-          throw new Error('Edge inválida: faltam from/to');
-        }
-
-        // Verificar se os IDs existem nos nós
-        const nodeIds = data.nodes.map((n: AINode) => n.id);
-        if (!nodeIds.includes(edge.from) || !nodeIds.includes(edge.to)) {
-          throw new Error(`Edge referencia nó inexistente: ${edge.from} -> ${edge.to}`);
-        }
-      }
-
-      return data as AIFlowchartResponse;
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
-      throw new Error(`JSON inválido: ${errorMessage}`);
-    }
-  }
-
-  /**
-   * Converte resposta da IA para formato ReactFlow
-   */
-private static convertToReactFlow(aiData: AIFlowchartResponse): {
-  nodes: Node[];
-  edges: Edge[];
-  title: string;
-} {
-  const nodes = aiData.nodes.map((node: AINode) => ({
-    id: `node-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-    type: 'custom' as const,
-    position: node.position,
-    data: {
-      label: node.type,
-      text: node.label,
-      backgroundColor: node.style?.backgroundColor || '#3b82f6',
-      borderColor: this.getBorderColor(node.style?.backgroundColor || '#3b82f6'),
-      textColor: node.style?.textColor || '#ffffff',
-      fontSize: node.style?.fontSize || 14,
-      fontFamily: 'Inter',
-      textAlign: 'center' as const,
-      isBold: false,
-      isItalic: false,
-      isStrikethrough: false,
-      nodeWidth: 'auto' as const,
-      nodeHeight: 'auto' as const,
-      padding: 16,
-      borderWidth: 2,
-      borderRadius: 8,
-      hasShadow: true,
-      shadowOpacity: 0.1,
-      nodeOpacity: 1,
-      selectedIcon: node.style?.icon || '',
-      isInteractive: node.metadata?.isInteractive || false,
-      actionType: 'none' as const,
-      linkedFlowId: '',
-      customContent: {},
-      // Metadados para referência
-      _aiNodeId: node.id,
-      _aiCategory: node.metadata?.category || 'process'
-    }
-  }));
-
-  const edges = aiData.edges.map((edge: AIEdge) => {
-    const sourceNode = nodes.find(n => n.data._aiNodeId === edge.from);
-    const targetNode = nodes.find(n => n.data._aiNodeId === edge.to);
-
-    return {
-      id: `edge-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      source: sourceNode?.id || '',
-      target: targetNode?.id || '',
-      sourceHandle: null,
-      targetHandle: null,
-      type: 'smoothstep' as const,
-      animated: edge.style?.animated !== false,
-      label: edge.label || '',
-      style: {
-        stroke: edge.style?.color || '#374151',
-        strokeWidth: 2,
-        opacity: 1
-      },
-      // ✅ CORREÇÃO PRINCIPAL - Usar MarkerType.ArrowClosed
-      markerEnd: {
-        type: MarkerType.ArrowClosed, // 👈 CORRIGIDO
-        width: 20,
-        height: 20,
-        color: edge.style?.color || '#374151'
-      },
-      data: {
-        originalStroke: edge.style?.color || '#374151',
-        originalStrokeWidth: 2,
-        originalOpacity: 1,
-        originalType: 'smoothstep',
-        originalAnimated: edge.style?.animated !== false,
-        originalMarkerEnd: {
-          type: MarkerType.ArrowClosed, // 👈 CORRIGIDO
-          width: 20,
-          height: 20,
-          color: edge.style?.color || '#374151'
-        },
-        originalLabelStyle: { fill: edge.style?.color || '#374151' }
-      }
-    };
-  });
-
-  return {
-    nodes,
-    edges,
-    title: aiData.title
-  };
-}
-
-  /**
-   * Calcula cor da borda baseada na cor de fundo
-   */
-  private static getBorderColor(backgroundColor: string): string {
-    const colorMap: { [key: string]: string } = {
-      '#10b981': '#059669', // Verde
-      '#3b82f6': '#1d4ed8', // Azul  
-      '#f59e0b': '#d97706', // Amarelo
-      '#ef4444': '#dc2626', // Vermelho
-      '#8b5cf6': '#7c3aed', // Roxo
-      '#ec4899': '#be185d', // Rosa
-      '#06b6d4': '#0891b2', // Ciano
-      '#6b7280': '#374151', // Cinza
-      '#374151': '#1f2937'  // Cinza escuro
-    };
-    return colorMap[backgroundColor] || '#1d4ed8';
-  }
-
-  /**
-   * Testa a conectividade com a API
-   */
-  static async testConnection(): Promise<{ success: boolean; error?: string }> {
-    try {
-      const testPrompt = `Você é um especialista em fluxogramas. Retorne APENAS este JSON:
-{
-  "title": "Teste de Conexão",
-  "description": "Fluxo de teste",
-  "nodes": [
-    {
-      "id": "test",
-      "type": "square",
-      "label": "Teste",
-      "position": {"x": 100, "y": 100},
-      "style": {"backgroundColor": "#3b82f6", "textColor": "#ffffff", "icon": "✅", "fontSize": 14},
-      "metadata": {"category": "process", "isInteractive": false}
-    }
-  ],
-  "edges": []
-}`;
-
-      await this.callDeepSeekAPI(testPrompt);
-      return { success: true };
-    } catch (error) {
-      return { 
-        success: false, 
-        error: error instanceof Error ? error.message : 'Erro desconhecido' 
+      
+      // 6. Gerar estatísticas e adicionar informações do layout
+      const stats = FlowConverter.generateStats(conversionResult.result);
+      console.log('📊 Estatísticas:', stats);
+      
+      // 7. Adicionar metadados do layout ao resultado
+      const enhancedResult: ReactFlowResult = {
+        ...conversionResult.result
       };
+      
+      // Adicionar metadados como propriedade adicional se suportado
+      (enhancedResult as any).metadata = {
+        layoutType: layoutResult.layoutType,
+        layoutMetrics: layoutResult.metrics,
+        generationStats: stats,
+        prompt: prompt.slice(0, 100), // Primeiros 100 chars do prompt
+        options: options
+      };
+      
+      console.log('🎉 Fluxograma gerado com sucesso!');
+      return enhancedResult;
+      
+    } catch (error) {
+      console.error('❌ Erro na geração via API:', error);
+      
+      // Fallback para template local
+      console.log('🔄 Tentando fallback com template...');
+      return this.generateFallbackFlowchart(prompt, options);
     }
   }
 
   /**
-   * Fallback usando template local se API falhar
+   * Fallback com templates locais e layout inteligente
    */
   static async generateFallbackFlowchart(
     prompt: string, 
     options: GenerationOptions
-  ): Promise<{ nodes: Node[]; edges: Edge[]; title: string }> {
+  ): Promise<ReactFlowResult> {
     
-    console.log('Usando fallback local para prompt:', prompt);
+    console.log('🔄 Usando geração fallback com layout inteligente...');
     
-    // Análise simples do prompt para determinar tipo de fluxo
-    const isLoginFlow = prompt.toLowerCase().includes('login') || prompt.toLowerCase().includes('autenticação');
-    const isPaymentFlow = prompt.toLowerCase().includes('pagamento') || prompt.toLowerCase().includes('compra');
-    const isApprovalFlow = prompt.toLowerCase().includes('aprovação') || prompt.toLowerCase().includes('validação');
-    
-    let templateNodes: Partial<AINode>[] = [];
-    let templateEdges: Partial<AIEdge>[] = [];
-    let title = '';
+    try {
+      // 1. Gerar template baseado no contexto
+      const templateData = TemplateGenerator.generateTemplate(prompt, options);
+      console.log('📋 Template gerado:', templateData.title);
+      
+      // 2. Aplicar análise e validação
+      const graphValidation = FlowAnalyzer.validateGraphIntegrity(templateData.nodes, templateData.edges);
+      if (!graphValidation.isValid) {
+        console.warn('⚠️ Problemas no grafo:', graphValidation.errors);
+      }
+      
+      // 3. Aplicar layout automático
+      const layoutResult = LayoutEngine.organizeFlowLayout(templateData.nodes, templateData.edges);
+      console.log(`🎯 Layout fallback aplicado: ${layoutResult.layoutType}`);
+      
+      // 4. Otimizar posições
+      const optimizedNodes = LayoutEngine.optimizePositions(layoutResult.nodes);
+      
+      // 5. Converter para ReactFlow
+      const conversionResult = FlowConverter.convertWithValidation({
+        ...templateData,
+        nodes: optimizedNodes
+      });
+      
+      if (!conversionResult.result) {
+        throw new Error(`Falha na conversão fallback: ${conversionResult.validation.errors.join(', ')}`);
+      }
+      
+      console.log('✅ Fallback gerado com sucesso!');
+      return conversionResult.result;
+      
+    } catch (error) {
+      console.error('❌ Erro no fallback:', error);
+      
+      // Último recurso: template mínimo
+      return this.generateMinimalTemplate(prompt, options);
+    }
+  }
 
-    if (isLoginFlow) {
+  /**
+   * Template mínimo como último recurso
+   */
+  private static generateMinimalTemplate(
+    prompt: string, 
+    options: GenerationOptions
+  ): ReactFlowResult {
+    
+    console.log('🆘 Gerando template mínimo baseado no prompt...');
+    
+    // Analisar prompt para gerar conteúdo mais contextual
+    const promptLower = prompt.toLowerCase();
+    
+    // Gerar título baseado no prompt
+    let title = 'Processo Básico';
+    let processLabel = 'Processar';
+    let processIcon = '⚙️';
+    
+    if (promptLower.includes('login') || promptLower.includes('autenticação')) {
       title = 'Sistema de Login';
-      templateNodes = [
-        {
-          id: 'start',
-          type: 'ellipse',
-          label: 'Início',
-          position: { x: 250, y: 50 },
-          style: { backgroundColor: '#10b981', textColor: '#ffffff', icon: '🚀', fontSize: 14 },
-          metadata: { category: 'start', isInteractive: false }
-        },
-        {
-          id: 'show_form',
-          type: 'square',
-          label: 'Exibir Formulário',
-          position: { x: 250, y: 200 },
-          style: { backgroundColor: '#3b82f6', textColor: '#ffffff', icon: '📝', fontSize: 14 },
-          metadata: { category: 'process', isInteractive: false }
-        }
-      ];
-      
-      if (options.includeDecisions) {
-        templateNodes.push({
-          id: 'validate',
-          type: 'triangle',
-          label: 'Credenciais válidas?',
-          position: { x: 250, y: 350 },
-          style: { backgroundColor: '#f59e0b', textColor: '#ffffff', icon: '❓', fontSize: 14 },
-          metadata: { category: 'decision', isInteractive: false }
-        });
-        
-        templateNodes.push({
-          id: 'success',
-          type: 'ellipse',
-          label: 'Acesso Liberado',
-          position: { x: 100, y: 500 },
-          style: { backgroundColor: '#10b981', textColor: '#ffffff', icon: '✅', fontSize: 14 },
-          metadata: { category: 'end', isInteractive: false }
-        });
-        
-        templateNodes.push({
-          id: 'error',
-          type: 'square',
-          label: 'Mostrar Erro',
-          position: { x: 400, y: 500 },
-          style: { backgroundColor: '#ef4444', textColor: '#ffffff', icon: '❌', fontSize: 14 },
-          metadata: { category: 'process', isInteractive: false }
-        });
-      }
-      
-      templateEdges = [
-        { from: 'start', to: 'show_form', label: '', style: { animated: true, color: '#374151' } },
-        { from: 'show_form', to: 'validate', label: '', style: { animated: true, color: '#374151' } },
-        { from: 'validate', to: 'success', label: 'Sim', style: { animated: true, color: '#374151' } },
-        { from: 'validate', to: 'error', label: 'Não', style: { animated: true, color: '#374151' } },
-        { from: 'error', to: 'show_form', label: 'Tentar novamente', style: { animated: true, color: '#374151' } }
-      ];
-      
-    } else if (isPaymentFlow) {
+      processLabel = 'Validar Credenciais';
+      processIcon = '🔐';
+    } else if (promptLower.includes('pagamento') || promptLower.includes('compra')) {
       title = 'Processo de Pagamento';
-      templateNodes = [
-        {
-          id: 'start',
-          type: 'ellipse',
-          label: 'Iniciar Pagamento',
-          position: { x: 250, y: 50 },
-          style: { backgroundColor: '#10b981', textColor: '#ffffff', icon: '💳', fontSize: 14 },
-          metadata: { category: 'start', isInteractive: false }
-        },
-        {
-          id: 'select_method',
-          type: 'square',
-          label: 'Selecionar Método',
-          position: { x: 250, y: 200 },
-          style: { backgroundColor: '#3b82f6', textColor: '#ffffff', icon: '💰', fontSize: 14 },
-          metadata: { category: 'process', isInteractive: false }
-        },
-        {
-          id: 'process_payment',
-          type: 'square',
-          label: 'Processar Pagamento',
-          position: { x: 250, y: 350 },
-          style: { backgroundColor: '#8b5cf6', textColor: '#ffffff', icon: '⚙️', fontSize: 14 },
-          metadata: { category: 'process', isInteractive: false }
-        }
-      ];
-      
-      if (options.includeDecisions) {
-        templateNodes.push({
-          id: 'payment_ok',
-          type: 'triangle',
-          label: 'Pagamento aprovado?',
-          position: { x: 250, y: 500 },
-          style: { backgroundColor: '#f59e0b', textColor: '#ffffff', icon: '❓', fontSize: 14 },
-          metadata: { category: 'decision', isInteractive: false }
-        });
-      }
-      
-      templateEdges = [
-        { from: 'start', to: 'select_method', label: '', style: { animated: true, color: '#374151' } },
-        { from: 'select_method', to: 'process_payment', label: '', style: { animated: true, color: '#374151' } },
-        { from: 'process_payment', to: 'payment_ok', label: '', style: { animated: true, color: '#374151' } }
-      ];
-
-    } else if (isApprovalFlow) {
-      // ✅ NOVO: Template para fluxos de aprovação
+      processLabel = 'Processar Pagamento';
+      processIcon = '💳';
+    } else if (promptLower.includes('aprovação') || promptLower.includes('análise')) {
       title = 'Processo de Aprovação';
-      templateNodes = [
-        {
-          id: 'start',
-          type: 'ellipse',
-          label: 'Solicitação',
-          position: { x: 250, y: 50 },
-          style: { backgroundColor: '#10b981', textColor: '#ffffff', icon: '📋', fontSize: 14 },
-          metadata: { category: 'start', isInteractive: false }
-        },
-        {
-          id: 'review',
-          type: 'square',
-          label: 'Análise Inicial',
-          position: { x: 250, y: 200 },
-          style: { backgroundColor: '#3b82f6', textColor: '#ffffff', icon: '🔍', fontSize: 14 },
-          metadata: { category: 'process', isInteractive: false }
-        },
-        {
-          id: 'approve_decision',
-          type: 'triangle',
-          label: 'Aprovar?',
-          position: { x: 250, y: 350 },
-          style: { backgroundColor: '#f59e0b', textColor: '#ffffff', icon: '❓', fontSize: 14 },
-          metadata: { category: 'decision', isInteractive: false }
-        },
-        {
-          id: 'approved',
-          type: 'ellipse',
-          label: 'Aprovado',
-          position: { x: 100, y: 500 },
-          style: { backgroundColor: '#10b981', textColor: '#ffffff', icon: '✅', fontSize: 14 },
-          metadata: { category: 'end', isInteractive: false }
-        },
-        {
-          id: 'rejected',
-          type: 'ellipse',
-          label: 'Rejeitado',
-          position: { x: 400, y: 500 },
-          style: { backgroundColor: '#ef4444', textColor: '#ffffff', icon: '❌', fontSize: 14 },
-          metadata: { category: 'end', isInteractive: false }
-        }
-      ];
-      
-      templateEdges = [
-        { from: 'start', to: 'review', label: '', style: { animated: true, color: '#374151' } },
-        { from: 'review', to: 'approve_decision', label: '', style: { animated: true, color: '#374151' } },
-        { from: 'approve_decision', to: 'approved', label: 'Sim', style: { animated: true, color: '#374151' } },
-        { from: 'approve_decision', to: 'rejected', label: 'Não', style: { animated: true, color: '#374151' } }
-      ];
-      
+      processLabel = 'Analisar Solicitação';
+      processIcon = '📋';
+    } else if (promptLower.includes('cadastro') || promptLower.includes('registro')) {
+      title = 'Sistema de Cadastro';
+      processLabel = 'Validar Dados';
+      processIcon = '📝';
     } else {
-      // Template genérico - continua igual
-      title = 'Processo Personalizado';
-      templateNodes = [
+      // Tentar extrair palavras-chave do prompt para o título
+      const words = prompt.trim().split(' ').filter(word => word.length > 3);
+      if (words.length > 0) {
+        const mainWord = words[0];
+        title = `Processo de ${mainWord.charAt(0).toUpperCase() + mainWord.slice(1)}`;
+        processLabel = `Processar ${mainWord}`;
+      }
+    }
+    
+    const minimalTemplate = {
+      title,
+      description: `Template mínimo baseado em: ${prompt.slice(0, 50)}${prompt.length > 50 ? '...' : ''}`,
+      nodes: [
         {
           id: 'start',
-          type: 'ellipse',
+          type: 'ellipse' as const,
           label: 'Início',
-          position: { x: 250, y: 50 },
-          style: { backgroundColor: '#10b981', textColor: '#ffffff', icon: '🚀', fontSize: 14 },
-          metadata: { category: 'start', isInteractive: false }
+          position: { x: 400, y: 100 },
+          style: {
+            backgroundColor: '#10b981',
+            textColor: '#ffffff',
+            icon: options.addIcons ? '🚀' : '',
+            fontSize: 14
+          },
+          metadata: {
+            category: 'start' as const,
+            isInteractive: false,
+            order: 1
+          }
         },
         {
           id: 'process',
-          type: 'square',
-          label: 'Processar',
-          position: { x: 250, y: 200 },
-          style: { backgroundColor: '#3b82f6', textColor: '#ffffff', icon: '⚙️', fontSize: 14 },
-          metadata: { category: 'process', isInteractive: false }
+          type: 'square' as const,
+          label: processLabel,
+          position: { x: 400, y: 300 },
+          style: {
+            backgroundColor: '#3b82f6',
+            textColor: '#ffffff',
+            icon: options.addIcons ? processIcon : '',
+            fontSize: 14
+          },
+          metadata: {
+            category: 'process' as const,
+            isInteractive: false,
+            order: 2
+          }
         },
         {
           id: 'end',
-          type: 'ellipse',
-          label: 'Fim',
-          position: { x: 250, y: 350 },
-          style: { backgroundColor: '#10b981', textColor: '#ffffff', icon: '✅', fontSize: 14 },
-          metadata: { category: 'end', isInteractive: false }
+          type: 'ellipse' as const,
+          label: 'Concluído',
+          position: { x: 400, y: 500 },
+          style: {
+            backgroundColor: '#10b981',
+            textColor: '#ffffff',
+            icon: options.addIcons ? '✅' : '',
+            fontSize: 14
+          },
+          metadata: {
+            category: 'end' as const,
+            isInteractive: false,
+            order: 3
+          }
         }
-      ];
-      
-      templateEdges = [
-        { from: 'start', to: 'process', label: '', style: { animated: true, color: '#374151' } },
-        { from: 'process', to: 'end', label: '', style: { animated: true, color: '#374151' } }
-      ];
-    }
-
-    // Aplicar ajustes baseados nas opções
-    if (!options.addIcons) {
-      templateNodes.forEach(node => {
-        if (node.style) node.style.icon = '';
-      });
-    }
-
-    if (options.style === 'creative') {
-      templateNodes.forEach(node => {
-        if (node.style) {
-          // Cores mais vibrantes para estilo criativo
-          if (node.style.backgroundColor === '#3b82f6') node.style.backgroundColor = '#8b5cf6';
-          if (node.style.backgroundColor === '#10b981') node.style.backgroundColor = '#ec4899';
+      ],
+      edges: [
+        {
+          from: 'start',
+          to: 'process',
+          label: '',
+          style: { animated: true, color: '#374151' }
+        },
+        {
+          from: 'process',
+          to: 'end',
+          label: '',
+          style: { animated: true, color: '#374151' }
         }
-      });
-    } else if (options.style === 'minimal') {
-      templateNodes.forEach(node => {
-        if (node.style) {
-          // Cores neutras para estilo minimal
-          node.style.backgroundColor = '#6b7280';
-        }
-      });
-    }
-
-    // Converter para formato ReactFlow
-    const mockAIData: AIFlowchartResponse = {
-      title,
-      description: `Fluxo gerado para: ${prompt.slice(0, 50)}...`,
-      nodes: templateNodes as AINode[],
-      edges: templateEdges as AIEdge[]
+      ]
     };
+    
+    const result = FlowConverter.convertToReactFlow(minimalTemplate);
+    console.log(`✅ Template mínimo contextual gerado: "${title}"`);
+    return result;
+  }
 
-    return this.convertToReactFlow(mockAIData);
+  /**
+   * Testa conectividade com todos os componentes
+   */
+  static async testSystem(): Promise<{
+    api: { success: boolean; error?: string };
+    layout: { success: boolean; error?: string };
+    converter: { success: boolean; error?: string };
+    overall: boolean;
+  }> {
+    
+    console.log('🧪 Testando sistema completo...');
+    
+    // Teste da API
+    const apiTest = await APIClient.testConnection();
+    
+    // Teste do layout engine
+    let layoutTest: { success: boolean; error?: string } = { success: true, error: undefined };
+    try {
+      const testNodes = [
+        {
+          id: 'test1',
+          type: 'square' as const,
+          label: 'Teste',
+          position: { x: 100, y: 100 },
+          style: { backgroundColor: '#3b82f6', textColor: '#ffffff', icon: '', fontSize: 14 },
+          metadata: { category: 'process' as const, isInteractive: false }
+        }
+      ];
+      const testEdges: any[] = [];
+      
+      LayoutEngine.organizeFlowLayout(testNodes, testEdges);
+    } catch (error) {
+      layoutTest = {
+        success: false,
+        error: error instanceof Error ? error.message : 'Erro no layout engine'
+      };
+    }
+    
+    // Teste do converter
+    let converterTest: { success: boolean; error?: string } = { success: true, error: undefined };
+    try {
+      const testData = {
+        title: 'Teste',
+        description: 'Teste do converter',
+        nodes: [
+          {
+            id: 'test',
+            type: 'square' as const,
+            label: 'Teste',
+            position: { x: 100, y: 100 },
+            style: { backgroundColor: '#3b82f6', textColor: '#ffffff', icon: '', fontSize: 14 },
+            metadata: { category: 'process' as const, isInteractive: false }
+          }
+        ],
+        edges: []
+      };
+      
+      FlowConverter.convertToReactFlow(testData);
+    } catch (error) {
+      converterTest = {
+        success: false,
+        error: error instanceof Error ? error.message : 'Erro no converter'
+      };
+    }
+    
+    const overall = apiTest.success && layoutTest.success && converterTest.success;
+    
+    console.log('📋 Resultado dos testes:', {
+      api: apiTest.success,
+      layout: layoutTest.success,
+      converter: converterTest.success,
+      overall
+    });
+    
+    return {
+      api: apiTest,
+      layout: layoutTest,
+      converter: converterTest,
+      overall
+    };
+  }
+
+  /**
+   * Analisa um prompt para dar sugestões de melhoria
+   */
+  static analyzePrompt(prompt: string): {
+    score: number;
+    suggestions: string[];
+    estimatedComplexity: 'simple' | 'medium' | 'complex';
+    detectedKeywords: string[];
+  } {
+    
+    const suggestions: string[] = [];
+    let score = 50; // Score base
+    
+    // Analisar tamanho
+    if (prompt.length < 20) {
+      suggestions.push('Prompt muito curto. Adicione mais detalhes sobre o processo.');
+      score -= 20;
+    } else if (prompt.length > 500) {
+      suggestions.push('Prompt muito longo. Tente ser mais conciso.');
+      score -= 10;
+    } else {
+      score += 10;
+    }
+    
+    // Detectar palavras-chave de processo
+    const processKeywords = ['processo', 'fluxo', 'sistema', 'validar', 'processar', 'verificar', 'analisar'];
+    const detectedKeywords = processKeywords.filter(keyword => 
+      prompt.toLowerCase().includes(keyword)
+    );
+    
+    if (detectedKeywords.length > 0) {
+      score += detectedKeywords.length * 5;
+    } else {
+      suggestions.push('Inclua palavras-chave como "processo", "validar", "verificar" para melhor contexto.');
+    }
+    
+    // Detectar verbos de ação
+    const actionVerbs = ['criar', 'gerar', 'enviar', 'calcular', 'aprovar', 'rejeitar'];
+    const hasActionVerbs = actionVerbs.some(verb => prompt.toLowerCase().includes(verb));
+    
+    if (hasActionVerbs) {
+      score += 15;
+    } else {
+      suggestions.push('Use verbos de ação para descrever as etapas (ex: "validar", "processar", "enviar").');
+    }
+    
+    // Detectar estrutura sequencial
+    const sequenceWords = ['primeiro', 'depois', 'então', 'finalmente', 'em seguida'];
+    const hasSequence = sequenceWords.some(word => prompt.toLowerCase().includes(word));
+    
+    if (hasSequence) {
+      score += 10;
+    } else {
+      suggestions.push('Use palavras que indiquem sequência: "primeiro", "depois", "então", "finalmente".');
+    }
+    
+    // Estimar complexidade
+    let estimatedComplexity: 'simple' | 'medium' | 'complex' = 'simple';
+    const decisionWords = ['se', 'caso', 'decisão', 'aprovar', 'rejeitar', 'válido'];
+    const hasDecisions = decisionWords.some(word => prompt.toLowerCase().includes(word));
+    
+    if (prompt.length > 200 && hasDecisions && detectedKeywords.length > 3) {
+      estimatedComplexity = 'complex';
+    } else if (prompt.length > 100 || hasDecisions || detectedKeywords.length > 1) {
+      estimatedComplexity = 'medium';
+    }
+    
+    // Limitar score
+    score = Math.max(0, Math.min(100, score));
+    
+    return {
+      score,
+      suggestions,
+      estimatedComplexity,
+      detectedKeywords
+    };
+  }
+
+  /**
+   * Gera múltiplas variações de um fluxograma
+   */
+  static async generateVariations(
+    prompt: string,
+    baseOptions: GenerationOptions,
+    variationCount: number = 3
+  ): Promise<ReactFlowResult[]> {
+    
+    console.log(`🔄 Gerando ${variationCount} variações...`);
+    
+    const variations: ReactFlowResult[] = [];
+    const optionVariations: GenerationOptions[] = [
+      { ...baseOptions }, // Original
+      { ...baseOptions, style: 'creative', useThematicColors: true },
+      { ...baseOptions, complexity: 'complex', includeDecisions: true },
+      { ...baseOptions, style: 'minimal', addIcons: false }
+    ];
+    
+    for (let i = 0; i < Math.min(variationCount, optionVariations.length); i++) {
+      try {
+        const variation = await this.generateFallbackFlowchart(prompt, optionVariations[i]);
+        variations.push({
+          ...variation,
+          title: `${variation.title} - Variação ${i + 1}`
+        });
+      } catch (error) {
+        console.warn(`Falha ao gerar variação ${i + 1}:`, error);
+      }
+    }
+    
+    console.log(`✅ ${variations.length} variações geradas`);
+    return variations;
+  }
+
+  /**
+   * Valida e otimiza um fluxograma existente
+   */
+  static optimizeExistingFlowchart(
+    nodes: import('reactflow').Node[], 
+    edges: import('reactflow').Edge[],
+    title: string = 'Fluxograma Otimizado'
+  ): ReactFlowResult {
+    
+    console.log('🔧 Otimizando fluxograma existente...');
+    
+    try {
+      // Converter nodes/edges do ReactFlow para formato AI temporariamente
+      const aiNodes = nodes.map(node => ({
+        id: node.data._aiNodeId || node.id,
+        type: node.data.label as 'square' | 'circle' | 'ellipse' | 'triangle',
+        label: node.data.text || 'Nó',
+        position: node.position,
+        style: {
+          backgroundColor: node.data.backgroundColor || '#3b82f6',
+          textColor: node.data.textColor || '#ffffff',
+          icon: node.data.selectedIcon || '',
+          fontSize: node.data.fontSize || 14
+        },
+        metadata: {
+          category: node.data._aiCategory as 'start' | 'process' | 'decision' | 'end' | 'data' || 'process',
+          isInteractive: node.data.isInteractive || false,
+          order: node.data._aiOrder || 0
+        }
+      }));
+
+      const aiEdges = edges.map(edge => ({
+        from: nodes.find(n => n.id === edge.source)?.data._aiNodeId || edge.source,
+        to: nodes.find(n => n.id === edge.target)?.data._aiNodeId || edge.target,
+        label: edge.label as string || '',
+        style: {
+          animated: edge.animated !== false,
+          color: edge.style?.stroke || '#374151'
+        }
+      }));
+
+      // Aplicar novo layout
+      const layoutResult = LayoutEngine.organizeFlowLayout(aiNodes, aiEdges);
+      console.log(`🎯 Novo layout aplicado: ${layoutResult.layoutType}`);
+
+      // Converter de volta para ReactFlow
+      const optimizedResult = FlowConverter.convertToReactFlow({
+        title,
+        description: 'Fluxograma otimizado automaticamente',
+        nodes: layoutResult.nodes,
+        edges: aiEdges
+      });
+
+      console.log('✅ Fluxograma otimizado com sucesso!');
+      return optimizedResult;
+
+    } catch (error) {
+      console.error('❌ Erro na otimização:', error);
+      
+      // Retornar original se otimização falhar
+      return {
+        nodes,
+        edges,
+        title
+      };
+    }
   }
 }
 
-// Função utilitária para uso fácil
+// Função utilitária para uso simples
 export async function generateAIFlowchart(
   prompt: string, 
   options: GenerationOptions,
   useFallback: boolean = true
-): Promise<{ nodes: Node[]; edges: Edge[]; title: string }> {
+): Promise<ReactFlowResult> {
   
   try {
-    // Tentar API primeiro
     return await AIFlowchartService.generateFlowchart(prompt, options);
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
-    console.warn('API falhou, usando fallback:', errorMessage);
+    console.warn('API falhou:', errorMessage);
     
     if (useFallback) {
-      // Usar fallback local
       return await AIFlowchartService.generateFallbackFlowchart(prompt, options);
     } else {
       throw error;
@@ -668,14 +538,10 @@ export async function generateAIFlowchart(
   }
 }
 
-// Constantes para configuração
-export const AI_CONFIG = {
-  API_URL: 'https://api.deepseek.com/v1/chat/completions',
-  MODEL: 'deepseek-chat',
-  DEFAULT_TEMPERATURE: 0.3,
-  DEFAULT_MAX_TOKENS: 3000,
-  TIMEOUT_MS: 30000
-} as const;
-
-// Tipos exportados para uso em outros arquivos
-export type { GenerationOptions, AIFlowchartResponse, AINode, AIEdge };
+// Exportar todos os tipos e componentes
+export * from './ai/types';
+export { APIClient } from './ai/apiClient';
+export { FlowAnalyzer } from './ai/flowAnalyzer';
+export { LayoutEngine } from './ai/layoutEngine';
+export { TemplateGenerator } from './ai/templateGenerator';
+export { FlowConverter } from './ai/flowConverter';

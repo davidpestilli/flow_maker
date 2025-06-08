@@ -34,9 +34,10 @@ const CustomNode = ({ data, selected }: NodeProps) => {
   // Ícone com fallback seguro
   const selectedIcon = data.selectedIcon || "";
 
-  // NOVO: Verificar se estamos no modo interativo
+  // CORREÇÃO: Verificar modos de operação
   const isInteractiveMode = data._isInteractiveMode || false;
   const isClickable = data._isClickable || false;
+  const isExportMode = data._isExportMode || false; // NOVO: flag para modo de exportação
 
   // Função para gerar o estilo do texto
   const getTextStyle = () => {
@@ -89,12 +90,19 @@ const CustomNode = ({ data, selected }: NodeProps) => {
   const renderShape = () => {
     const selectedClass = selected ? 'ring-2 ring-blue-400 ring-offset-1' : '';
     
-    // NOVO: Adicionar estilo para nós clicáveis no modo interativo
+    // CORREÇÃO: Adicionar estilo para nós clicáveis no modo interativo
     const interactiveStyle = isInteractiveMode && isClickable ? {
       cursor: 'pointer',
       boxShadow: hasShadow ? 
         `0 4px 6px rgba(0, 0, 0, ${shadowOpacity}), 0 0 0 2px rgba(59, 130, 246, 0.3)` : 
         '0 0 0 2px rgba(59, 130, 246, 0.3)'
+    } : {};
+
+  // CORREÇÃO: Estilo específico para modo de exportação
+  const exportModeStyle = isExportMode ? {
+  // Garantir que não há interações no modo de exportação
+    pointerEvents: 'none' as const,
+    userSelect: 'none' as const,
     } : {};
     
     // Estilo base comum a todos os elementos
@@ -112,7 +120,8 @@ const CustomNode = ({ data, selected }: NodeProps) => {
       alignItems: 'center',
       justifyContent: 'center',
       overflow: 'hidden',
-      ...interactiveStyle
+      ...interactiveStyle,
+      ...exportModeStyle
     };
 
     switch (label) {
@@ -188,7 +197,8 @@ const CustomNode = ({ data, selected }: NodeProps) => {
               opacity: nodeOpacity,
               filter: hasShadow ? `drop-shadow(0 4px 6px rgba(0, 0, 0, ${shadowOpacity}))` : 'none',
               cursor: isInteractiveMode && isClickable ? 'pointer' : 'default',
-              ...interactiveStyle
+              ...interactiveStyle,
+              ...exportModeStyle  // ← NOVO: aplicado aqui também
             }}
           >
             <svg 
@@ -248,7 +258,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
         const { width, height } = getDimensions(156, 156);
         
         return (
-          <div 
+          <div
             className={`border shadow-md transition-all duration-200 ${selectedClass}`}
             style={{
               ...baseStyle,
@@ -269,6 +279,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
   // Renderiza os handles de conexão
   // CORREÇÃO: Sempre renderizar handles, mesmo no modo de visualização
   const renderHandles = () => {
+    const isConnectable = !isInteractiveMode && !isExportMode;
     const handleStyle = {
       background: '#3b82f6',
       border: '2px solid white',
@@ -276,8 +287,8 @@ const CustomNode = ({ data, selected }: NodeProps) => {
       height: '12px',
       zIndex: 10,
       // NOVO: No modo de visualização, tornar handles invisíveis mas funcionais
-      opacity: isInteractiveMode ? 0 : 1,
-      pointerEvents: isInteractiveMode ? 'none' : 'auto',
+      opacity: isExportMode ? 0 : (isInteractiveMode ? 0 : 1),
+      pointerEvents: (isInteractiveMode || isExportMode) ? 'none' : 'auto',
       transition: 'background-color 0.2s ease',
     } as const;
 
@@ -292,7 +303,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
           id="top"
           className={handleClassName}
           style={handleStyle}
-          isConnectable={!isInteractiveMode}
+          isConnectable={isConnectable}
         />
         
         {/* Handle direito - funciona como source E target */}
@@ -302,7 +313,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
           id="right"
           className={handleClassName}
           style={handleStyle}
-          isConnectable={!isInteractiveMode}
+          isConnectable={isConnectable}
         />
 
         {/* Handle inferior - funciona como source E target */}
@@ -312,7 +323,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
           id="bottom"
           className={handleClassName}
           style={handleStyle}
-          isConnectable={!isInteractiveMode}
+          isConnectable={isConnectable}
         />
 
         {/* Handle esquerdo - funciona como source E target */}
@@ -322,7 +333,7 @@ const CustomNode = ({ data, selected }: NodeProps) => {
           id="left"
           className={handleClassName}
           style={handleStyle}
-          isConnectable={!isInteractiveMode}
+          isConnectable={isConnectable}
         />
       </>
     );
