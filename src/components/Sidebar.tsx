@@ -119,6 +119,7 @@ const Sidebar = ({
   const [edgeLabelBold, setEdgeLabelBold] = useState(false);
   const [edgeLabelItalic, setEdgeLabelItalic] = useState(false);
   const [edgeLabelUnderline, setEdgeLabelUnderline] = useState(false);
+  const [edgeLabelFontSize, setEdgeLabelFontSize] = useState(12);
 
   // Estados para arquivos
   const [localFlowTitle, setLocalFlowTitle] = useState(flowTitle);
@@ -165,6 +166,8 @@ const Sidebar = ({
       setEdgeType(selectedEdge.type || "smoothstep");
       setEdgeAnimated(selectedEdge.animated !== false);
       setEdgeLabelColor(selectedEdge.labelStyle?.fill || "#374151");
+
+      setEdgeLabelFontSize(typeof selectedEdge.labelStyle?.fontSize === 'number' ? selectedEdge.labelStyle.fontSize : parseInt(selectedEdge.labelStyle?.fontSize as string) || 12);
       
       setEdgeLabelBold(selectedEdge.labelStyle?.fontWeight === 'bold' || false);
       setEdgeLabelItalic(selectedEdge.labelStyle?.fontStyle === 'italic' || false);
@@ -229,6 +232,7 @@ const Sidebar = ({
     arrowType,
     arrowSize,
     hasStartArrow,
+    labelFontSize: edgeLabelFontSize,
   };
 
   // Função para atualizar dados do nó
@@ -281,6 +285,7 @@ const Sidebar = ({
     if (updates.arrowType !== undefined) setArrowType(updates.arrowType);
     if (updates.arrowSize !== undefined) setArrowSize(updates.arrowSize);
     if (updates.hasStartArrow !== undefined) setHasStartArrow(updates.hasStartArrow);
+    if (updates.labelFontSize !== undefined) setEdgeLabelFontSize(updates.labelFontSize);
 
     // Propagar para o ReactFlow (conversão dos dados da sidebar para formato ReactFlow)
     if (selectedEdge) {
@@ -305,7 +310,8 @@ const Sidebar = ({
       
       // Label style updates
       if (updates.labelColor || updates.labelBold !== undefined || 
-          updates.labelItalic !== undefined || updates.labelUnderline !== undefined) {
+        updates.labelItalic !== undefined || updates.labelUnderline !== undefined ||
+        updates.labelFontSize !== undefined) {
         edgeUpdates.labelStyle = {};
         if (updates.labelColor) edgeUpdates.labelStyle.fill = updates.labelColor;
         if (updates.labelBold !== undefined) {
@@ -318,6 +324,20 @@ const Sidebar = ({
           edgeUpdates.labelStyle.textDecoration = updates.labelUnderline ? 'underline' : 'none';
         }
       }
+
+if (updates.labelFontSize) {
+  edgeUpdates.labelStyle.fontSize = `${updates.labelFontSize}px`;
+  
+  // 👈 ADICIONAR estas linhas para a caixa acompanhar o tamanho:
+  const fontSize = updates.labelFontSize;
+  edgeUpdates.labelBgPadding = [fontSize * 0.6, fontSize * 0.5]; // [vertical, horizontal]
+  edgeUpdates.labelBgBorderRadius = 4;
+  edgeUpdates.labelBgStyle = { 
+    fill: 'rgba(255, 255, 255, 0.9)', 
+    stroke: 'rgba(0,0,0,0.1)', 
+    strokeWidth: 1 
+  };
+}
       
       // Arrow updates
       if (updates.arrowType !== undefined || updates.arrowSize !== undefined || updates.hasStartArrow !== undefined) {
@@ -345,7 +365,7 @@ const Sidebar = ({
           } : null;
         }
       }
-      
+      console.log('Atualizando edge com:', edgeUpdates);
       onUpdateEdge(selectedEdge.id, edgeUpdates);
     }
   };
