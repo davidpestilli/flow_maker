@@ -1,16 +1,17 @@
-// services/ai/layout/layoutStrategy.ts - Estratégias de Layout
+// services/ai/layout/layoutStrategy.ts - Estratégias de Layout Otimizadas
 
 import { FlowAnalyzer } from '../flowAnalyzer';
+import { OPTIMIZED_LAYOUT_CONFIG, calculateOptimalPositions } from './optimizedConfig';
 import type { AINode, AIEdge } from '../types';
-import { AI_CONFIG } from '../types';
 
 /**
- * Componente responsável pelas estratégias de layout
+ * Componente responsável pelas estratégias de layout otimizadas
+ * Implementa diretrizes de espaçamento e posicionamento ideais
  */
 export class LayoutStrategy {
   
   /**
-   * Aplica estratégia de layout baseada no tipo de fluxo
+   * Aplica estratégia de layout baseada no tipo de fluxo com otimizações
    */
   static applyLayoutStrategy(
     nodes: AINode[], 
@@ -21,149 +22,195 @@ export class LayoutStrategy {
     
     switch (flowType) {
       case 'linear':
-        return this.applyLinearLayout(nodes, levels);
+        return this.applyOptimizedLinearLayout(nodes, levels);
       case 'branched':
-        return this.applyBranchedLayout(nodes, edges, levels);
+        return this.applyOptimizedBranchedLayout(nodes, edges, levels);
       case 'complex':
-        return this.applyComplexLayout(nodes, edges, levels);
+        return this.applyOptimizedComplexLayout(nodes, edges, levels);
       default:
-        return this.applyLinearLayout(nodes, levels);
+        return this.applyOptimizedLinearLayout(nodes, levels);
     }
   }
   
   /**
-   * Layout linear (sequencial)
+   * Layout linear otimizado (250px entre níveis, centralizado)
    */
-  private static applyLinearLayout(nodes: AINode[], levels: Map<string, number>): AINode[] {
-    const { VERTICAL_SPACING, BASE_X, BASE_Y } = AI_CONFIG.LAYOUT;
+  private static applyOptimizedLinearLayout(nodes: AINode[], levels: Map<string, number>): AINode[] {
+    const { VERTICAL_LEVEL_SPACING } = OPTIMIZED_LAYOUT_CONFIG.SPACING;
+    const { CENTER_X, BASE_Y } = OPTIMIZED_LAYOUT_CONFIG.POSITIONING;
     
     // Agrupar nós por nível
     const nodesByLevel = FlowAnalyzer.groupNodesByLevel(nodes, levels);
     
-    // Organizar verticalmente
+    // Organizar verticalmente com espaçamento otimizado
     const organizedNodes = nodes.map(node => {
       const level = levels.get(node.id) || 0;
       const nodesAtLevel = nodesByLevel.get(level) || [];
       const indexAtLevel = nodesAtLevel.findIndex(n => n.id === node.id);
       
-      return {
-        ...node,
-        position: {
-          x: BASE_X + (indexAtLevel * 50), // Pequeno offset se múltiplos nós no mesmo nível
-          y: BASE_Y + (level * VERTICAL_SPACING)
-        },
-        metadata: {
-          ...node.metadata,
-          level,
-          order: level
-        }
-      };
-    });
-    
-    console.log('📏 Layout linear aplicado:', organizedNodes.length, 'nós');
-    return organizedNodes;
-  }
-  
-  /**
-   * Layout com ramificações
-   */
-  private static applyBranchedLayout(
-    nodes: AINode[], 
-    edges: AIEdge[], 
-    levels: Map<string, number>
-  ): AINode[] {
-    const { VERTICAL_SPACING, HORIZONTAL_SPACING, BASE_X, BASE_Y } = AI_CONFIG.LAYOUT;
-    
-    // 1. Agrupar nós por nível
-    const nodesByLevel = FlowAnalyzer.groupNodesByLevel(nodes, levels);
-    
-    // 2. Analisar padrões de conectividade
-    const connectionAnalysis = FlowAnalyzer.analyzeConnections(nodes, edges);
-    
-    // 3. Organizar nós com espaçamento horizontal inteligente baseado em conectividade
-    const organizedNodes = nodes.map(node => {
-      const level = levels.get(node.id) || 0;
-      const nodesAtLevel = nodesByLevel.get(level) || [];
-      const totalAtLevel = nodesAtLevel.length;
-      const indexAtLevel = nodesAtLevel.findIndex(n => n.id === node.id);
-      
-      // Usar análise de conectividade para posicionamento
-      const nodeAnalysis = connectionAnalysis.get(node.id) || { incoming: 0, outgoing: 0, centrality: 0 };
-      
-      // Calcular posição horizontal centralizada com peso de conectividade
-      const totalWidth = (totalAtLevel - 1) * HORIZONTAL_SPACING;
-      const startX = BASE_X - (totalWidth / 2);
-      let posX = startX + (indexAtLevel * HORIZONTAL_SPACING);
-      
-      // Ajustar posição baseado na centralidade
-      if (nodeAnalysis.centrality > 1.5) {
-        posX += (BASE_X - posX) * 0.2; // Puxar nós mais conectados para o centro
+      // Centralizar nó único, distribuir múltiplos nós
+      let xPosition = CENTER_X;
+      if (nodesAtLevel.length > 1) {
+        const spacing = OPTIMIZED_LAYOUT_CONFIG.SPACING.HORIZONTAL_DISTRIBUTION;
+        const totalWidth = (nodesAtLevel.length - 1) * spacing;
+        xPosition = CENTER_X - (totalWidth / 2) + (indexAtLevel * spacing);
       }
       
       return {
         ...node,
         position: {
-          x: posX,
-          y: BASE_Y + (level * VERTICAL_SPACING)
+          x: xPosition,
+          y: BASE_Y + (level * VERTICAL_LEVEL_SPACING)
+        },
+        metadata: {
+          ...node.metadata,
+          level,
+          order: level,
+          layoutOptimized: true
+        }
+      };
+    });
+    
+    console.log('📏 Layout linear otimizado aplicado:', organizedNodes.length, 'nós');
+    return organizedNodes;
+  }
+  
+  /**
+   * Layout ramificado otimizado (300px para decisões, distribuição equilibrada)
+   */
+  private static applyOptimizedBranchedLayout(
+    nodes: AINode[], 
+    edges: AIEdge[], 
+    levels: Map<string, number>
+  ): AINode[] {
+    const { VERTICAL_LEVEL_SPACING, VERTICAL_DECISION_SPACING, HORIZONTAL_NODE_SPACING } = OPTIMIZED_LAYOUT_CONFIG.SPACING;
+    const { CENTER_X, BASE_Y, MULTI_NODE_X_POSITIONS } = OPTIMIZED_LAYOUT_CONFIG.POSITIONING;
+    
+    // Agrupar nós por nível
+    const nodesByLevel = FlowAnalyzer.groupNodesByLevel(nodes, levels);
+    
+    // Analisar padrões de conectividade
+    const connectionAnalysis = FlowAnalyzer.analyzeConnections(nodes, edges);
+    
+    // Organizar nós com espaçamento otimizado baseado em conectividade
+    const organizedNodes = nodes.map(node => {
+      const level = levels.get(node.id) || 0;
+      const nodesAtLevel = nodesByLevel.get(level) || [];
+      const indexAtLevel = nodesAtLevel.findIndex(n => n.id === node.id);
+      const nodeAnalysis = connectionAnalysis.get(node.id) || { incoming: 0, outgoing: 0, centrality: 0 };
+      
+      // Calcular posição X usando posições predefinidas ou distribuição dinâmica
+      let xPosition: number = CENTER_X;
+      if (nodesAtLevel.length > 1) {
+        if (nodesAtLevel.length <= MULTI_NODE_X_POSITIONS.length) {
+          // Usar posições predefinidas (200, 400, 600)
+          xPosition = MULTI_NODE_X_POSITIONS[indexAtLevel];
+        } else {
+          // Distribuição dinâmica para mais nós
+          const spacing = HORIZONTAL_NODE_SPACING;
+          const totalWidth = (nodesAtLevel.length - 1) * spacing;
+          xPosition = CENTER_X - (totalWidth / 2) + (indexAtLevel * spacing);
+        }
+        
+        // Ajustar posição baseado na centralidade (nós importantes mais ao centro)
+        if (nodeAnalysis.centrality > 1.5) {
+          xPosition += (CENTER_X - xPosition) * 0.2;
+        }
+      }
+      
+      // Calcular espaçamento vertical baseado no tipo de nó
+      let verticalSpacing: number = VERTICAL_LEVEL_SPACING;
+      if (node.metadata.category === 'decision') {
+        verticalSpacing = VERTICAL_DECISION_SPACING; // 300px para decisões
+      }
+      
+      return {
+        ...node,
+        position: {
+          x: Math.round(xPosition),
+          y: BASE_Y + (level * verticalSpacing)
         },
         metadata: {
           ...node.metadata,
           level,
           order: level * 100 + indexAtLevel,
-          centrality: nodeAnalysis.centrality
+          centrality: nodeAnalysis.centrality,
+          layoutOptimized: true
         }
       };
     });
     
-    console.log('🌳 Layout ramificado aplicado:', organizedNodes.length, 'nós');
+    console.log('🌳 Layout ramificado otimizado aplicado:', organizedNodes.length, 'nós');
     return organizedNodes;
   }
   
   /**
-   * Layout complexo com algoritmo de força
+   * Layout complexo otimizado (matriz inteligente com posicionamento ótimo)
    */
-  private static applyComplexLayout(
+  private static applyOptimizedComplexLayout(
     nodes: AINode[], 
     edges: AIEdge[], 
     levels: Map<string, number>
   ): AINode[] {
-    const { VERTICAL_SPACING, HORIZONTAL_SPACING, BASE_X, BASE_Y } = AI_CONFIG.LAYOUT;
+    const { VERTICAL_LEVEL_SPACING, HORIZONTAL_DISTRIBUTION } = OPTIMIZED_LAYOUT_CONFIG.SPACING;
+    const { CENTER_X, BASE_Y } = OPTIMIZED_LAYOUT_CONFIG.POSITIONING;
     
-    // 1. Análise avançada de conectividade
-    const connectionAnalysis = FlowAnalyzer.analyzeConnections(nodes, edges);
+    // Detectar se há decisões para usar template apropriado
+    const hasDecisions = nodes.some(n => n.metadata.category === 'decision');
+    const optimalPositions = calculateOptimalPositions(nodes.length, hasDecisions);
+    
+    // Agrupar nós por nível
     const nodesByLevel = FlowAnalyzer.groupNodesByLevel(nodes, levels);
     
-    // 2. Otimizar agrupamento por importância
+    // Analisar conectividade complexa
+    const connectionAnalysis = FlowAnalyzer.analyzeConnections(nodes, edges);
+    
+    // Otimizar agrupamento por importância
     const optimizedLevels = this.optimizeNodeGrouping(nodesByLevel, connectionAnalysis);
     
-    // 3. Criar matriz de posicionamento
-    const positionMatrix = this.createPositionMatrix(optimizedLevels, connectionAnalysis);
-    
-    // 4. Aplicar posições baseadas na matriz
-    const organizedNodes = nodes.map(node => {
-      const matrixPos = positionMatrix.get(node.id) || { row: 0, col: 0 };
+    // Aplicar posições usando templates otimizados
+    const organizedNodes = nodes.map((node, index) => {
       const level = levels.get(node.id) || 0;
+      const nodesAtLevel = optimizedLevels.get(level) || [];
+      const indexAtLevel = nodesAtLevel.findIndex(n => n.id === node.id);
+      
+      // Usar posição otimizada se disponível, senão calcular dinamicamente
+      let position;
+      if (index < optimalPositions.length) {
+        position = optimalPositions[index];
+      } else {
+        // Fallback para cálculo dinâmico
+        const spacing = HORIZONTAL_DISTRIBUTION;
+        const totalWidth = (nodesAtLevel.length - 1) * spacing;
+        const xPos = CENTER_X - (totalWidth / 2) + (indexAtLevel * spacing);
+        
+        position = {
+          x: xPos,
+          y: BASE_Y + (level * VERTICAL_LEVEL_SPACING)
+        };
+      }
       
       return {
         ...node,
         position: {
-          x: BASE_X + (matrixPos.col * HORIZONTAL_SPACING) - ((optimizedLevels.get(level)?.length || 1) * HORIZONTAL_SPACING / 2),
-          y: BASE_Y + (matrixPos.row * VERTICAL_SPACING)
+          x: Math.round(position.x),
+          y: Math.round(position.y)
         },
         metadata: {
           ...node.metadata,
           level,
-          order: matrixPos.row * 1000 + matrixPos.col
+          order: level * 1000 + indexAtLevel,
+          layoutOptimized: true
         }
       };
     });
     
-    console.log('🧩 Layout complexo aplicado:', organizedNodes.length, 'nós');
+    console.log('🧩 Layout complexo otimizado aplicado:', organizedNodes.length, 'nós');
     return organizedNodes;
   }
   
   /**
-   * Otimiza agrupamento de nós por importância
+   * Otimiza agrupamento de nós por importância (mantido da versão anterior)
    */
   private static optimizeNodeGrouping(
     nodesByLevel: Map<number, AINode[]>,
@@ -186,32 +233,5 @@ export class LayoutStrategy {
     });
     
     return optimized;
-  }
-  
-  /**
-   * Cria matriz de posicionamento para layouts complexos
-   */
-  private static createPositionMatrix(
-    nodesByLevel: Map<number, AINode[]>,
-    connectionAnalysis: Map<string, any>
-  ): Map<string, { row: number; col: number }> {
-    const matrix = new Map<string, { row: number; col: number }>();
-    
-    nodesByLevel.forEach((nodes, level) => {
-      const sortedNodes = nodes.sort((a, b) => {
-        const aAnalysis = connectionAnalysis.get(a.id) || { incoming: 0, outgoing: 0, centrality: 0 };
-        const bAnalysis = connectionAnalysis.get(b.id) || { incoming: 0, outgoing: 0, centrality: 0 };
-        return bAnalysis.centrality - aAnalysis.centrality;
-      });
-      
-      sortedNodes.forEach((node, index) => {
-        matrix.set(node.id, {
-          row: level,
-          col: index
-        });
-      });
-    });
-    
-    return matrix;
   }
 }

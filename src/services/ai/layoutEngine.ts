@@ -10,6 +10,7 @@ import type { AINode, AIEdge, FlowLayoutResult } from './types';
 /**
  * Motor de layout automático para fluxogramas - Orquestrador Principal
  * Coordena componentes especializados para organização de layout
+ * Aplica diretrizes de layout otimizado para máxima legibilidade
  */
 export class LayoutEngine {
   

@@ -1,19 +1,19 @@
-// services/ai/apiClient.ts - Versão otimizada para prevenir sobreposições
+// services/ai/apiClient.ts - Cliente para API DeepSeek com Layout Otimizado
 
 import type { GenerationOptions, AIFlowchartResponse } from './types';
 import { AI_CONFIG } from './types';
 
 /**
- * Cliente otimizado para comunicação com a API DeepSeek
- * Foco na prevenção de sobreposições de triângulos
+ * Cliente para comunicação com a API DeepSeek
+ * Inclui diretrizes de layout otimizado baseadas em melhores práticas
  */
 export class APIClient {
   
   /**
-   * Constrói prompt super otimizado para evitar sobreposições
+   * Constrói prompt otimizado com diretrizes de layout baseadas no documento
    */
   static buildOptimizedPrompt(prompt: string, options: GenerationOptions): string {
-    const systemPrompt = `Você é um especialista em criar fluxogramas profissionais com LAYOUT PERFEITO e ZERO SOBREPOSIÇÕES.
+    const systemPrompt = `Você é um especialista em criar fluxogramas profissionais com LAYOUT OTIMIZADO e SEQUÊNCIA LÓGICA CLARA.
 
 RETORNE APENAS JSON VÁLIDO seguindo esta estrutura EXATA:
 
@@ -52,112 +52,116 @@ RETORNE APENAS JSON VÁLIDO seguindo esta estrutura EXATA:
   ]
 }
 
-🚨 REGRAS CRÍTICAS ANTI-SOBREPOSIÇÃO:
+DIRETRIZES CRÍTICAS DE LAYOUT OTIMIZADO:
 
 1. ESPAÇAMENTO OBRIGATÓRIO:
-   - TRIÂNGULOS (decisão): mínimo 200px de distância de qualquer outro nó
-   - QUADRADOS (processo): mínimo 150px entre si
-   - CÍRCULOS/ELIPSES: mínimo 120px entre si
-   - NUNCA coloque nós na mesma coordenada Y se estiverem próximos em X
+   - DISTÂNCIA MÍNIMA: 200px entre nós adjacentes
+   - DISTÂNCIA RECOMENDADA: 250px para melhor legibilidade  
+   - DISTÂNCIA ÓTIMA: 300px para máxima clareza visual
+   - EVITE: Nós sobrepostos ou muito próximos
 
-2. POSICIONAMENTO INTELIGENTE:
-   - Distribua nós em NÍVEIS HIERÁRQUICOS claros (Y diferente para cada nível)
-   - Use múltiplos de 150 para coordenadas Y: 100, 250, 400, 550, etc.
-   - Use múltiplos de 200 para coordenadas X: 200, 400, 600, 800, etc.
-   - TRIÂNGULOS sempre em posições "isoladas" com espaço ao redor
+2. ORGANIZAÇÃO HIERÁRQUICA VERTICAL:
+   - Organize nós em NÍVEIS CLARAMENTE DEFINIDOS
+   - Separação vertical CONSISTENTE de 250-300px entre níveis
+   - Nós do mesmo nível devem estar ALINHADOS HORIZONTALMENTE
 
-3. ESTRUTURA VISUAL PERFEITA:
-   - Nível 1 (Y=100): Nó de início (ellipse verde)
-   - Nível 2 (Y=250): Primeiros processos (squares azuis)
-   - Nível 3 (Y=400): Decisões (triangles amarelos) - COM ESPAÇO EXTRA
-   - Nível 4 (Y=550): Processos finais
-   - Nível 5 (Y=700): Nó de fim (ellipse verde)
+3. POSICIONAMENTO OTIMIZADO POR COORDENADAS:
+   - Centro de referência: X = 400 (sempre centralizar fluxo)
+   - Coordenadas por nível:
+     • Nível 1 (início): Y = 100
+     • Nível 2 (primeiro processo): Y = 350  
+     • Nível 3 (decisões/processos): Y = 600
+     • Nível 4 (processos finais): Y = 850
+     • Nível 5 (fim): Y = 1100
 
-4. LAYOUTS SEGUROS POR COMPLEXIDADE:
+4. DISTRIBUIÇÃO HORIZONTAL EQUILIBRADA:
+   - Nó único: X = 400 (centralizado)
+   - Dois nós no mesmo nível: X = 200, 600
+   - Três nós no mesmo nível: X = 200, 400, 600
+   - Sempre centrar em relação ao canvas
 
-SIMPLES (até 5 nós):
-- Distribuição vertical: X=400 (centro), Y variando de 100 a 500
-- Espaçamento: 100px entre níveis
+5. POSICIONAMENTO POR TIPO DE NÓ:
+   - start (ellipse verde): x: 400, y: 100 (topo centralizado)
+   - process (square azul): espaçamento 250px vertical entre níveis
+   - decision (triangle amarelo): espaço extra 300px para ramificações
+   - end (ellipse verde): base do fluxo, centralizado
 
-MÉDIO (6-15 nós):
-- 2-3 colunas: X=300, X=500, X=700
-- Espaçamento: 150px entre níveis, 200px entre colunas
-- Triângulos sempre isolados
+6. CONEXÕES OTIMIZADAS:
+   - PREFIRA: Conexões em linha reta (vertical/horizontal)
+   - SEGUNDA OPÇÃO: Conexões em L com UMA CURVA APENAS
+   - EVITE: Múltiplas curvas ou linhas horizontais após curvas
 
-COMPLEXO (15+ nós):
-- Grid organizado: 3-4 colunas
-- Espaçamento generoso: 200px entre tudo
-- Triângulos em posições estratégicas
+EXEMPLOS DE COORDENADAS OTIMIZADAS:
 
-5. VALIDAÇÃO MATEMÁTICA:
-   - Antes de definir uma posição, verifique se há pelo menos 150px de qualquer nó existente
-   - Para triângulos, verifique 200px mínimo
-   - Use coordenadas "redondas" (múltiplos de 50)
+Fluxo Linear (3 nós):
+- Início: {"x": 400, "y": 100}
+- Processo: {"x": 400, "y": 350}  
+- Fim: {"x": 400, "y": 600}
 
-6. CORES E ESTILOS OTIMIZADOS:
-   - start/end: ellipse, #10b981 (verde)
-   - process: square, #3b82f6 (azul)
-   - decision: triangle, #f59e0b (amarelo) - SEMPRE COM ESPAÇO EXTRA
-   - data: circle, #8b5cf6 (roxo)
+Fluxo com Decisão (5 nós):
+- Início: {"x": 400, "y": 100}
+- Processo: {"x": 400, "y": 350}
+- Decisão: {"x": 400, "y": 600}
+- Resultado A: {"x": 200, "y": 850}
+- Resultado B: {"x": 600, "y": 850}
 
-EXEMPLO DE POSICIONAMENTO PERFEITO:
-{
-  "nodes": [
-    {"id": "start", "type": "ellipse", "position": {"x": 400, "y": 100}},
-    {"id": "proc1", "type": "square", "position": {"x": 400, "y": 250}},
-    {"id": "decision", "type": "triangle", "position": {"x": 400, "y": 450}}, // ESPAÇO EXTRA
-    {"id": "proc2", "type": "square", "position": {"x": 200, "y": 600}},
-    {"id": "proc3", "type": "square", "position": {"x": 600, "y": 600}},
-    {"id": "end", "type": "ellipse", "position": {"x": 400, "y": 750}}
-  ]
-}
+REGRAS DE SEQUÊNCIA LÓGICA:
 
-${options.addIcons ? '7. ÍCONES: Inclua ícones apropriados para cada tipo de nó' : '7. ÍCONES: Não use ícones'}
-${options.includeDecisions ? '8. DECISÕES: Inclua nós de decisão com fluxos Sim/Não claros e POSICIONAMENTO ISOLADO' : '8. DECISÕES: Minimize nós de decisão'}
+1. ORDEM CRONOLÓGICA:
+   - Sempre comece com um nó "start" (ellipse, verde #10b981)
+   - Processos em ordem sequencial (square, azul #3b82f6)
+   - Decisões quando necessário (triangle, amarelo #f59e0b)
+   - Termine com nó "end" (ellipse, verde #10b981)
 
-COMPLEXIDADE SOLICITADA: ${this.getComplexityInstructions(options.complexity)}
+2. ESTRUTURA DE FLUXO:
+   - Cada nó deve ter um número de ordem lógica no metadata.order
+   - Conexões devem seguir a sequência lógica sem "pulos"
+   - Use coordenadas que refletem a hierarquia visual
 
-LEMBRE-SE: O layout será reprocessado automaticamente, mas sua estrutura inicial deve estar PERFEITA para evitar correções desnecessárias.`;
+3. CATEGORIZAÇÃO E CORES:
+   - start: Verde #10b981 (círculo/elipse)
+   - process: Azul #3b82f6 (quadrado/retângulo)
+   - decision: Amarelo #f59e0b (triângulo)
+   - end: Verde #10b981 (círculo/elipse)
 
-    const userPrompt = `Crie um fluxograma com ZERO SOBREPOSIÇÕES para: ${prompt}
-    
-FOQUE em posicionamento inteligente e espaçamento generoso entre nós, especialmente triângulos.`;
+4. NOMEAÇÃO CLARA:
+   - Use verbos de ação: "Validar", "Processar", "Enviar"
+   - Seja específico: "Validar CPF" em vez de "Validar"
+   - Decisões como pergunta: "CPF válido?"
+
+5. CONFIGURAÇÕES ESPECÍFICAS:
+   - ${options.addIcons ? 'Inclua ícones apropriados para cada tipo de nó' : 'Não use ícones'}
+   - ${options.includeDecisions ? 'Inclua nós de decisão com espaçamento de 300px para ramificações' : 'Minimize nós de decisão'}
+   - Complexidade: ${options.complexity === 'simple' ? 'máximo 5 elementos com espaçamento ótimo' : options.complexity === 'medium' ? '5-15 elementos distribuídos equilibradamente' : '15+ elementos com layout hierárquico claro'}
+
+VALIDAÇÃO DE LAYOUT:
+- ✅ Verificar se distância entre nós é >= 200px
+- ✅ Confirmar alinhamento horizontal dos mesmos níveis
+- ✅ Garantir centralização do fluxo (média X próxima de 400)
+- ✅ Validar progressão Y crescente conforme hierarquia
+
+IMPORTANTE: 
+- Use EXATAMENTE as coordenadas sugeridas para máxima legibilidade
+- Priorize ESPAÇAMENTO ADEQUADO sobre compactação
+- Mantenha CONSISTÊNCIA na separação vertical entre níveis
+- CENTRALIZE o fluxo usando X=400 como referência`;
+
+    const userPrompt = `Crie um fluxograma com layout otimizado e sequência lógica clara para: ${prompt}
+
+REQUISITOS ESPECÍFICOS:
+- Aplicar espaçamento mínimo de 200px entre nós
+- Usar coordenadas otimizadas sugeridas acima
+- Centralizar fluxo em X=400
+- Organizar hierarquicamente com espaçamento vertical consistente
+- Garantir que cada etapa leva naturalmente à próxima
+
+Retorne APENAS o JSON com as coordenadas otimizadas.`;
 
     return `${systemPrompt}\n\nUsuário: ${userPrompt}`;
   }
-
-  /**
-   * Instruções específicas por complexidade
-   */
-  private static getComplexityInstructions(complexity: string): string {
-    switch (complexity) {
-      case 'simple':
-        return `SIMPLES (máximo 5 nós):
-- Layout linear vertical com X=400
-- Y: 100, 250, 400, 550, 700
-- Um triângulo máximo na posição Y=400`;
-      
-      case 'medium':
-        return `MÉDIO (5-15 nós):
-- 2-3 colunas: X=250, X=400, X=550
-- 3-5 níveis: Y=100, 250, 400, 550, 700
-- Triângulos sempre isolados nas bordas ou centro
-- Máximo 2-3 triângulos bem espaçados`;
-      
-      case 'complex':
-        return `COMPLEXO (15+ nós):
-- Grid 3x5 ou 4x4: colunas X=200, 400, 600, 800
-- Níveis Y=100, 250, 400, 550, 700, 850
-- Triângulos estrategicamente posicionados
-- Ramificações claras com espaço generoso`;
-      
-      default:
-        return 'Complexidade média com layout balanceado';
-    }
-  }
   
   /**
-   * Chama a API DeepSeek com configurações otimizadas
+   * Chama a API DeepSeek
    */
   static async callDeepSeekAPI(prompt: string): Promise<string> {
     const API_KEY = import.meta.env.VITE_DEEPSEEK_API_KEY;
@@ -167,8 +171,6 @@ FOQUE em posicionamento inteligente e espaçamento generoso entre nós, especial
     }
 
     try {
-      console.log('🤖 Enviando prompt otimizado para API...');
-      
       const response = await fetch(AI_CONFIG.API_URL, {
         method: "POST",
         headers: {
@@ -177,658 +179,186 @@ FOQUE em posicionamento inteligente e espaçamento generoso entre nós, especial
         },
         body: JSON.stringify({
           model: AI_CONFIG.MODEL,
-          temperature: 0.3, // Reduzido para maior consistência
+          temperature: AI_CONFIG.DEFAULT_TEMPERATURE,
           max_tokens: AI_CONFIG.DEFAULT_MAX_TOKENS,
           messages: [
             { 
               role: "system", 
-              content: "Você é um especialista em criar fluxogramas profissionais com layout perfeito. Retorne APENAS JSON válido com posicionamento inteligente que evite sobreposições."
+              content: "Você é um especialista em criar fluxogramas profissionais com layout otimizado. Retorne APENAS JSON válido conforme especificado, aplicando as diretrizes de espaçamento e posicionamento."
             },
             { 
               role: "user", 
               content: prompt 
             }
-          ]
+          ],
         }),
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('❌ Erro na API:', response.status, errorText);
-        throw new Error(`API Error: ${response.status} - ${errorText}`);
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          `Erro ${response.status}: ${
+            errorData.error?.message || response.statusText
+          }`
+        );
       }
 
       const data = await response.json();
-      console.log('✅ Resposta da API recebida');
       
-      return data.choices[0]?.message?.content || '';
+      if (!data.choices?.[0]?.message?.content) {
+        throw new Error("Resposta da API em formato inesperado");
+      }
+
+      return data.choices[0].message.content.trim();
       
     } catch (error) {
-      console.error('❌ Erro ao chamar API DeepSeek:', error);
-      throw error;
+      if (error instanceof Error) {
+        throw error;
+      }
+      throw new Error(`Erro na chamada da API: ${error}`);
     }
   }
-
+  
   /**
-   * Pós-processamento para garantir layout perfeito
+   * Valida resposta da IA com verificação de layout
    */
-  static postProcessAIResponse(aiData: AIFlowchartResponse): AIFlowchartResponse {
-    console.log('🔧 Pós-processando resposta da IA...');
-    
-    // 1. Validar e corrigir posições
-    const correctedNodes = this.validateAndCorrectPositions(aiData.nodes);
-    
-    // 2. Aplicar espaçamento inteligente
-    const spacedNodes = this.applyIntelligentSpacing(correctedNodes);
-    
-    // 3. Corrigir triângulos especificamente
-    const triangleOptimized = this.optimizeTriangleLayout(spacedNodes);
-    
-    return {
-      ...aiData,
-      nodes: triangleOptimized
-    };
-  }
-
-  /**
-   * Valida e corrige posições básicas
-   */
-  private static validateAndCorrectPositions(nodes: any[]): any[] {
-    return nodes.map(node => ({
-      ...node,
-      position: {
-        x: Math.max(100, Math.round(node.position.x / 50) * 50), // Arredondar para múltiplos de 50
-        y: Math.max(100, Math.round(node.position.y / 50) * 50)
+  static validateAIResponse(response: string): AIFlowchartResponse {
+    try {
+      // Tentar extrair JSON da resposta
+      const jsonMatch = response.match(/\{[\s\S]*\}/);
+      const jsonString = jsonMatch ? jsonMatch[0] : response;
+      
+      const data = JSON.parse(jsonString);
+      
+      // Validar estrutura básica
+      if (!data.title || !data.nodes || !Array.isArray(data.nodes)) {
+        throw new Error('Estrutura JSON inválida: faltam campos obrigatórios');
       }
-    }));
+      
+      // Validar posições dos nós para layout otimizado
+      const layoutValidation = this.validateLayoutPositions(data.nodes);
+      if (!layoutValidation.isValid) {
+        console.warn('⚠️ Layout gerado não está otimizado:', layoutValidation.issues);
+        // Não bloquear, mas registrar problemas
+      }
+      
+      return {
+        title: data.title,
+        description: data.description || '',
+        nodes: data.nodes,
+        edges: data.edges || []
+      };
+      
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      throw new Error(`JSON inválido: ${errorMessage}`);
+    }
   }
-
+  
   /**
-   * Aplica espaçamento inteligente
+   * Valida se as posições seguem as diretrizes de layout otimizado
    */
-  private static applyIntelligentSpacing(nodes: any[]): any[] {
-    const spacedNodes = [...nodes];
-    const MIN_DISTANCE = 150;
-    const TRIANGLE_DISTANCE = 200;
+  private static validateLayoutPositions(nodes: any[]): {
+    isValid: boolean;
+    issues: string[];
+    score: number;
+  } {
+    const issues: string[] = [];
+    let score = 100;
     
-    for (let i = 0; i < spacedNodes.length; i++) {
-      for (let j = i + 1; j < spacedNodes.length; j++) {
-        const nodeA = spacedNodes[i];
-        const nodeB = spacedNodes[j];
+    // Verificar espaçamento mínimo de 200px
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const nodeA = nodes[i];
+        const nodeB = nodes[j];
+        
+        if (!nodeA.position || !nodeB.position) continue;
         
         const distance = Math.sqrt(
           Math.pow(nodeA.position.x - nodeB.position.x, 2) + 
           Math.pow(nodeA.position.y - nodeB.position.y, 2)
         );
         
-        const requiredDistance = (nodeA.type === 'triangle' || nodeB.type === 'triangle') ? 
-          TRIANGLE_DISTANCE : MIN_DISTANCE;
-        
-        if (distance < requiredDistance) {
-          // Mover nodeB para longe de nodeA
-          const angle = Math.atan2(
-            nodeB.position.y - nodeA.position.y,
-            nodeB.position.x - nodeA.position.x
-          );
-          
-          spacedNodes[j] = {
-            ...nodeB,
-            position: {
-              x: Math.round(nodeA.position.x + Math.cos(angle) * requiredDistance),
-              y: Math.round(nodeA.position.y + Math.sin(angle) * requiredDistance)
-            }
-          };
+        if (distance < 200) {
+          issues.push(`Nós ${nodeA.id} e ${nodeB.id} estão muito próximos (${Math.round(distance)}px < 200px)`);
+          score -= 20;
         }
       }
     }
     
-    return spacedNodes;
-  }
-
-  /**
-   * Otimização específica para layout de triângulos
-   */
-  private static optimizeTriangleLayout(nodes: any[]): any[] {
-    const optimizedNodes = [...nodes];
-    const triangles = optimizedNodes.filter(node => node.type === 'triangle');
+    // Verificar centralização (média X próxima de 400)
+    const avgX = nodes.reduce((sum, node) => sum + (node.position?.x || 400), 0) / nodes.length;
+    if (Math.abs(avgX - 400) > 100) {
+      issues.push(`Fluxo não está centralizado (média X: ${Math.round(avgX)}, deveria ser próximo de 400)`);
+      score -= 15;
+    }
     
-    console.log(`🔺 Otimizando ${triangles.length} triângulos...`);
-    
-    triangles.forEach(triangle => {
-      // Encontrar posição ideal para o triângulo
-      const idealPosition = this.findIdealTrianglePosition(triangle, optimizedNodes);
+    // Verificar coordenadas Y recomendadas
+    const expectedYLevels = [100, 350, 600, 850, 1100];
+    nodes.forEach((node) => {
+      if (!node.position) return;
       
-      const triangleIndex = optimizedNodes.findIndex(n => n.id === triangle.id);
-      if (triangleIndex !== -1) {
-        optimizedNodes[triangleIndex] = {
-          ...optimizedNodes[triangleIndex],
-          position: idealPosition
-        };
+      const closestExpectedY = expectedYLevels.reduce((closest, level) => 
+        Math.abs(level - node.position.y) < Math.abs(closest - node.position.y) ? level : closest
+      );
+      
+      const yDeviation = Math.abs(node.position.y - closestExpectedY);
+      if (yDeviation > 50) {
+        issues.push(`Nó ${node.id} fora das coordenadas Y recomendadas (Y: ${node.position.y}, mais próximo: ${closestExpectedY})`);
+        score -= 10;
       }
     });
     
-    return optimizedNodes;
-  }
-
-  /**
-   * Encontra posição ideal para triângulo
-   */
-  private static findIdealTrianglePosition(triangle: any, allNodes: any[]): { x: number; y: number } {
-    const SAFE_DISTANCE = 200;
-    const originalPos = triangle.position;
+    // Verificar ordem hierárquica (Y deve crescer conforme ordem)
+    const sortedByOrder = nodes
+      .filter(n => n.metadata?.order)
+      .sort((a, b) => a.metadata.order - b.metadata.order);
     
-    // Posições candidatas em grid
-    const candidates = [
-      // Posições centrais
-      { x: 400, y: 400 },
-      { x: 400, y: 550 },
-      { x: 400, y: 250 },
+    for (let i = 1; i < sortedByOrder.length; i++) {
+      const prevNode = sortedByOrder[i - 1];
+      const currentNode = sortedByOrder[i];
       
-      // Posições laterais
-      { x: 200, y: 400 },
-      { x: 600, y: 400 },
-      { x: 800, y: 400 },
-      
-      // Posições extremas
-      { x: 200, y: 250 },
-      { x: 600, y: 250 },
-      { x: 200, y: 550 },
-      { x: 600, y: 550 },
-      
-      // Fallback: posição original ajustada
-      { x: originalPos.x, y: originalPos.y }
-    ];
-    
-    // Testar cada candidata
-    for (const candidate of candidates) {
-      let isSafe = true;
-      
-      for (const otherNode of allNodes) {
-        if (otherNode.id === triangle.id) continue;
-        
-        const distance = Math.sqrt(
-          Math.pow(candidate.x - otherNode.position.x, 2) + 
-          Math.pow(candidate.y - otherNode.position.y, 2)
-        );
-        
-        if (distance < SAFE_DISTANCE) {
-          isSafe = false;
-          break;
-        }
-      }
-      
-      if (isSafe) {
-        console.log(`✅ Posição segura encontrada para triângulo: (${candidate.x}, ${candidate.y})`);
-        return candidate;
+      if (currentNode.position?.y <= prevNode.position?.y) {
+        issues.push(`Ordem hierárquica incorreta: nó ${currentNode.id} deveria estar abaixo de ${prevNode.id}`);
+        score -= 15;
       }
     }
     
-    // Se não encontrou posição segura, usar a menos conflituosa
-    return this.findLeastConflictingTrianglePosition(triangle, allNodes);
-  }
-
-  /**
-   * Encontra posição com menor conflito para triângulo
-   */
-  private static findLeastConflictingTrianglePosition(triangle: any, allNodes: any[]): { x: number; y: number } {
-    let bestPosition = triangle.position;
-    let maxMinDistance = 0;
-    
-    // Grid de teste
-    for (let x = 200; x <= 800; x += 100) {
-      for (let y = 250; y <= 700; y += 150) {
-        const testPos = { x, y };
-        
-        // Calcular menor distância para outros nós
-        let minDistance = Infinity;
-        
-        for (const otherNode of allNodes) {
-          if (otherNode.id === triangle.id) continue;
-          
-          const distance = Math.sqrt(
-            Math.pow(testPos.x - otherNode.position.x, 2) + 
-            Math.pow(testPos.y - otherNode.position.y, 2)
-          );
-          
-          minDistance = Math.min(minDistance, distance);
-        }
-        
-        // Escolher posição com maior distância mínima
-        if (minDistance > maxMinDistance) {
-          maxMinDistance = minDistance;
-          bestPosition = testPos;
-        }
-      }
-    }
-    
-    console.log(`🔧 Melhor posição para triângulo: (${bestPosition.x}, ${bestPosition.y}) com distância mínima ${Math.round(maxMinDistance)}px`);
-    return bestPosition;
-  }
-
-  /**
-   * Gera resposta simulada para testes (quando API não disponível)
-   */
-  static generateMockResponse(prompt: string, options: GenerationOptions): AIFlowchartResponse {
-    console.log('🧪 Gerando resposta simulada com layout otimizado...');
-    
-    const isLogin = prompt.toLowerCase().includes('login');
-    const isPagamento = prompt.toLowerCase().includes('pagamento');
-    const isAprovacao = prompt.toLowerCase().includes('aprovação');
-    
-    if (isLogin) {
-      return this.generateLoginFlowMock(options);
-    } else if (isPagamento) {
-      return this.generatePaymentFlowMock(options);
-    } else if (isAprovacao) {
-      return this.generateApprovalFlowMock(options);
-    } else {
-      return this.generateGenericFlowMock(prompt, options);
-    }
-  }
-
-  /**
-   * Mock otimizado para fluxo de login
-   */
-  private static generateLoginFlowMock(options: GenerationOptions): AIFlowchartResponse {
     return {
-      title: "Sistema de Login Seguro",
-      description: "Fluxo completo de autenticação com validações",
-      nodes: [
-        {
-          id: "start",
-          type: "ellipse",
-          label: "Início",
-          position: { x: 400, y: 100 },
-          style: {
-            backgroundColor: "#10b981",
-            textColor: "#ffffff",
-            icon: options.addIcons ? "🚀" : "",
-            fontSize: 14
-          },
-          metadata: {
-            category: "start",
-            isInteractive: false,
-            order: 1
-          }
-        },
-        {
-          id: "input",
-          type: "square",
-          label: "Inserir Credenciais",
-          position: { x: 400, y: 250 },
-          style: {
-            backgroundColor: "#3b82f6",
-            textColor: "#ffffff",
-            icon: options.addIcons ? "👤" : "",
-            fontSize: 14
-          },
-          metadata: {
-            category: "process",
-            isInteractive: false,
-            order: 2
-          }
-        },
-        {
-          id: "validate",
-          type: "triangle",
-          label: "Credenciais Válidas?",
-          position: { x: 400, y: 450 }, // Posição isolada
-          style: {
-            backgroundColor: "#f59e0b",
-            textColor: "#ffffff",
-            icon: options.addIcons ? "🔍" : "",
-            fontSize: 14
-          },
-          metadata: {
-            category: "decision",
-            isInteractive: false,
-            order: 3
-          }
-        },
-        {
-          id: "success",
-          type: "square",
-          label: "Acesso Liberado",
-          position: { x: 200, y: 600 }, // Bem espaçado
-          style: {
-            backgroundColor: "#10b981",
-            textColor: "#ffffff",
-            icon: options.addIcons ? "✅" : "",
-            fontSize: 14
-          },
-          metadata: {
-            category: "process",
-            isInteractive: false,
-            order: 4
-          }
-        },
-        {
-          id: "error",
-          type: "square",
-          label: "Mostrar Erro",
-          position: { x: 600, y: 600 }, // Bem espaçado
-          style: {
-            backgroundColor: "#ef4444",
-            textColor: "#ffffff",
-            icon: options.addIcons ? "❌" : "",
-            fontSize: 14
-          },
-          metadata: {
-            category: "process",
-            isInteractive: false,
-            order: 4
-          }
-        },
-        {
-          id: "end",
-          type: "ellipse",
-          label: "Fim",
-          position: { x: 400, y: 750 },
-          style: {
-            backgroundColor: "#10b981",
-            textColor: "#ffffff",
-            icon: options.addIcons ? "🏁" : "",
-            fontSize: 14
-          },
-          metadata: {
-            category: "end",
-            isInteractive: false,
-            order: 5
-          }
-        }
-      ],
-      edges: [
-        {
-          from: "start",
-          to: "input",
-          label: "",
-          style: { animated: true, color: "#374151" }
-        },
-        {
-          from: "input",
-          to: "validate",
-          label: "",
-          style: { animated: true, color: "#374151" }
-        },
-        {
-          from: "validate",
-          to: "success",
-          label: "Sim",
-          style: { animated: true, color: "#10b981" }
-        },
-        {
-          from: "validate",
-          to: "error",
-          label: "Não",
-          style: { animated: true, color: "#ef4444" }
-        },
-        {
-          from: "success",
-          to: "end",
-          label: "",
-          style: { animated: true, color: "#374151" }
-        },
-        {
-          from: "error",
-          to: "input",
-          label: "Tentar Novamente",
-          style: { animated: true, color: "#f59e0b" }
-        }
-      ]
+      isValid: issues.length === 0 && score >= 80,
+      issues,
+      score: Math.max(0, score)
     };
   }
-
-  /**
-   * Mock otimizado para fluxo de pagamento
-   */
-  private static generatePaymentFlowMock(options: GenerationOptions): AIFlowchartResponse {
-    return {
-      title: "Processo de Pagamento",
-      description: "Fluxo completo de pagamento online",
-      nodes: [
-        {
-          id: "start",
-          type: "ellipse",
-          label: "Iniciar Pagamento",
-          position: { x: 400, y: 100 },
-          style: { backgroundColor: "#10b981", textColor: "#ffffff", icon: options.addIcons ? "💳" : "", fontSize: 14 },
-          metadata: { category: "start", isInteractive: false, order: 1 }
-        },
-        {
-          id: "select_method",
-          type: "square",
-          label: "Selecionar Método",
-          position: { x: 400, y: 250 },
-          style: { backgroundColor: "#3b82f6", textColor: "#ffffff", icon: options.addIcons ? "💰" : "", fontSize: 14 },
-          metadata: { category: "process", isInteractive: false, order: 2 }
-        },
-        {
-          id: "validate_data",
-          type: "triangle",
-          label: "Dados Válidos?",
-          position: { x: 400, y: 450 }, // Isolado
-          style: { backgroundColor: "#f59e0b", textColor: "#ffffff", icon: options.addIcons ? "🔍" : "", fontSize: 14 },
-          metadata: { category: "decision", isInteractive: false, order: 3 }
-        },
-        {
-          id: "process_payment",
-          type: "square",
-          label: "Processar Pagamento",
-          position: { x: 200, y: 600 },
-          style: { backgroundColor: "#8b5cf6", textColor: "#ffffff", icon: options.addIcons ? "⚡" : "", fontSize: 14 },
-          metadata: { category: "process", isInteractive: false, order: 4 }
-        },
-        {
-          id: "show_error",
-          type: "square",
-          label: "Mostrar Erro",
-          position: { x: 600, y: 600 },
-          style: { backgroundColor: "#ef4444", textColor: "#ffffff", icon: options.addIcons ? "❌" : "", fontSize: 14 },
-          metadata: { category: "process", isInteractive: false, order: 4 }
-        },
-        {
-          id: "confirm",
-          type: "ellipse",
-          label: "Pagamento Confirmado",
-          position: { x: 200, y: 750 },
-          style: { backgroundColor: "#10b981", textColor: "#ffffff", icon: options.addIcons ? "✅" : "", fontSize: 14 },
-          metadata: { category: "end", isInteractive: false, order: 5 }
-        }
-      ],
-      edges: [
-        { from: "start", to: "select_method", label: "", style: { animated: true, color: "#374151" } },
-        { from: "select_method", to: "validate_data", label: "", style: { animated: true, color: "#374151" } },
-        { from: "validate_data", to: "process_payment", label: "Sim", style: { animated: true, color: "#10b981" } },
-        { from: "validate_data", to: "show_error", label: "Não", style: { animated: true, color: "#ef4444" } },
-        { from: "process_payment", to: "confirm", label: "", style: { animated: true, color: "#374151" } },
-        { from: "show_error", to: "select_method", label: "Corrigir", style: { animated: true, color: "#f59e0b" } }
-      ]
-    };
-  }
-
-  /**
-   * Mock genérico otimizado
-   */
-  private static generateGenericFlowMock(prompt: string, options: GenerationOptions): AIFlowchartResponse {
-    return {
-      title: `Processo: ${prompt.slice(0, 30)}...`,
-      description: "Fluxograma gerado automaticamente",
-      nodes: [
-        {
-          id: "start",
-          type: "ellipse",
-          label: "Início",
-          position: { x: 400, y: 100 },
-          style: { backgroundColor: "#10b981", textColor: "#ffffff", icon: options.addIcons ? "🚀" : "", fontSize: 14 },
-          metadata: { category: "start", isInteractive: false, order: 1 }
-        },
-        {
-          id: "process1",
-          type: "square",
-          label: "Primeira Etapa",
-          position: { x: 400, y: 250 },
-          style: { backgroundColor: "#3b82f6", textColor: "#ffffff", icon: options.addIcons ? "⚙️" : "", fontSize: 14 },
-          metadata: { category: "process", isInteractive: false, order: 2 }
-        },
-        {
-          id: "decision",
-          type: "triangle",
-          label: "Continuar?",
-          position: { x: 400, y: 450 }, // Posição isolada e segura
-          style: { backgroundColor: "#f59e0b", textColor: "#ffffff", icon: options.addIcons ? "🔍" : "", fontSize: 14 },
-          metadata: { category: "decision", isInteractive: false, order: 3 }
-        },
-        {
-          id: "process2",
-          type: "square",
-          label: "Finalizar",
-          position: { x: 200, y: 600 },
-          style: { backgroundColor: "#3b82f6", textColor: "#ffffff", icon: options.addIcons ? "✅" : "", fontSize: 14 },
-          metadata: { category: "process", isInteractive: false, order: 4 }
-        },
-        {
-          id: "end",
-          type: "ellipse",
-          label: "Fim",
-          position: { x: 200, y: 750 },
-          style: { backgroundColor: "#10b981", textColor: "#ffffff", icon: options.addIcons ? "🏁" : "", fontSize: 14 },
-          metadata: { category: "end", isInteractive: false, order: 5 }
-        }
-      ],
-      edges: [
-        { from: "start", to: "process1", label: "", style: { animated: true, color: "#374151" } },
-        { from: "process1", to: "decision", label: "", style: { animated: true, color: "#374151" } },
-        { from: "decision", to: "process2", label: "Sim", style: { animated: true, color: "#10b981" } },
-        { from: "process2", to: "end", label: "", style: { animated: true, color: "#374151" } }
-      ]
-    };
-  }
-
-  /**
-   * Mock para fluxo de aprovação
-   */
-  private static generateApprovalFlowMock(options: GenerationOptions): AIFlowchartResponse {
-    return {
-      title: "Fluxo de Aprovação",
-      description: "Processo de aprovação hierárquica",
-      nodes: [
-        {
-          id: "start",
-          type: "ellipse",
-          label: "Solicitação",
-          position: { x: 400, y: 100 },
-          style: { backgroundColor: "#10b981", textColor: "#ffffff", icon: options.addIcons ? "📝" : "", fontSize: 14 },
-          metadata: { category: "start", isInteractive: false, order: 1 }
-        },
-        {
-          id: "review",
-          type: "square",
-          label: "Revisar Documento",
-          position: { x: 400, y: 250 },
-          style: { backgroundColor: "#3b82f6", textColor: "#ffffff", icon: options.addIcons ? "👀" : "", fontSize: 14 },
-          metadata: { category: "process", isInteractive: false, order: 2 }
-        },
-        {
-          id: "approve",
-          type: "triangle",
-          label: "Aprovado?",
-          position: { x: 400, y: 450 }, // Bem isolado
-          style: { backgroundColor: "#f59e0b", textColor: "#ffffff", icon: options.addIcons ? "❓" : "", fontSize: 14 },
-          metadata: { category: "decision", isInteractive: false, order: 3 }
-        },
-        {
-          id: "approved",
-          type: "square",
-          label: "Documento Aprovado",
-          position: { x: 150, y: 600 }, // Espaçamento generoso
-          style: { backgroundColor: "#10b981", textColor: "#ffffff", icon: options.addIcons ? "✅" : "", fontSize: 14 },
-          metadata: { category: "process", isInteractive: false, order: 4 }
-        },
-        {
-          id: "rejected",
-          type: "square",
-          label: "Solicitar Correções",
-          position: { x: 650, y: 600 }, // Espaçamento generoso
-          style: { backgroundColor: "#ef4444", textColor: "#ffffff", icon: options.addIcons ? "❌" : "", fontSize: 14 },
-          metadata: { category: "process", isInteractive: false, order: 4 }
-        },
-        {
-          id: "end",
-          type: "ellipse",
-          label: "Processo Finalizado",
-          position: { x: 400, y: 750 },
-          style: { backgroundColor: "#10b981", textColor: "#ffffff", icon: options.addIcons ? "🏁" : "", fontSize: 14 },
-          metadata: { category: "end", isInteractive: false, order: 5 }
-        }
-      ],
-      edges: [
-        { from: "start", to: "review", label: "", style: { animated: true, color: "#374151" } },
-        { from: "review", to: "approve", label: "", style: { animated: true, color: "#374151" } },
-        { from: "approve", to: "approved", label: "Sim", style: { animated: true, color: "#10b981" } },
-        { from: "approve", to: "rejected", label: "Não", style: { animated: true, color: "#ef4444" } },
-        { from: "approved", to: "end", label: "", style: { animated: true, color: "#374151" } },
-        { from: "rejected", to: "review", label: "Revisar", style: { animated: true, color: "#f59e0b" } }
-      ]
-    };
-}
-
-/**
- * Valida e processa resposta da IA
- */
-static validateAIResponse(response: string): AIFlowchartResponse {
-  try {
-    // Remove possíveis marcadores de código
-    const cleanResponse = response
-      .replace(/```json/g, '')
-      .replace(/```/g, '')
-      .trim();
-    
-    const parsed = JSON.parse(cleanResponse);
-    
-    // Validação básica da estrutura
-    if (!parsed.nodes || !Array.isArray(parsed.nodes)) {
-      throw new Error('Resposta inválida: nodes é obrigatório');
-    }
-    
-    if (!parsed.edges || !Array.isArray(parsed.edges)) {
-      throw new Error('Resposta inválida: edges é obrigatório');
-    }
-    
-    return parsed as AIFlowchartResponse;
-  } catch (error) {
-    console.error('❌ Erro ao validar resposta da IA:', error);
-    throw new Error(`Resposta da IA inválida: ${error instanceof Error ? error.message : 'Formato JSON inválido'}`);
-  }
-}
-
-/**
- * Testa conectividade com a API
- */
-static async testConnection(): Promise<{ success: boolean; error?: string }> {
-  try {
-    const testPrompt = this.buildOptimizedPrompt('teste de conexão simples', {
-      includeDecisions: false,
-      detectLoops: false,
-      useThematicColors: false,
-      addIcons: false,
-      complexity: 'simple',
-      style: 'minimal'
-    });
-
-    const response = await this.callDeepSeekAPI(testPrompt);
-    this.validateAIResponse(response);
-    
-    return { success: true };
-  } catch (error) {
-    return { 
-      success: false, 
-      error: error instanceof Error ? error.message : 'Erro desconhecido' 
-    };
-  }
-}
   
   /**
-   * Gera fluxograma via API com retry automático
+   * Testa conectividade com a API
+   */
+  static async testConnection(): Promise<{ success: boolean; error?: string }> {
+    try {
+      const testPrompt = this.buildOptimizedPrompt('teste de conexão simples', {
+        includeDecisions: false,
+        detectLoops: false,
+        useThematicColors: false,
+        addIcons: false,
+        complexity: 'simple',
+        style: 'minimal'
+      });
+
+      const response = await this.callDeepSeekAPI(testPrompt);
+      this.validateAIResponse(response);
+      
+      return { success: true };
+    } catch (error) {
+      return { 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Erro desconhecido' 
+      };
+    }
+  }
+  
+  /**
+   * Gera fluxograma via API com retry automático e validação de layout
    */
   static async generateWithRetry(
     prompt: string, 
@@ -836,17 +366,34 @@ static async testConnection(): Promise<{ success: boolean; error?: string }> {
     maxRetries: number = 3
   ): Promise<AIFlowchartResponse> {
     let lastError: Error | null = null;
+    let bestResult: AIFlowchartResponse | null = null;
+    let bestScore = 0;
     
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
-        console.log(`🤖 Tentativa ${attempt}/${maxRetries} - Gerando com DeepSeek...`);
+        console.log(`🤖 Tentativa ${attempt}/${maxRetries} - Gerando com layout otimizado...`);
         
         const optimizedPrompt = this.buildOptimizedPrompt(prompt, options);
         const response = await this.callDeepSeekAPI(optimizedPrompt);
         const validatedData = this.validateAIResponse(response);
         
-        console.log(`✅ Sucesso na tentativa ${attempt}`);
-        return validatedData;
+        // Validar qualidade do layout
+        const layoutValidation = this.validateLayoutPositions(validatedData.nodes);
+        console.log(`📊 Qualidade do layout: ${layoutValidation.score}/100`);
+        
+        // Se o layout está muito bom, usar imediatamente
+        if (layoutValidation.score >= 90) {
+          console.log(`✅ Layout excelente na tentativa ${attempt} (${layoutValidation.score}/100)`);
+          return validatedData;
+        }
+        
+        // Guardar o melhor resultado até agora
+        if (layoutValidation.score > bestScore) {
+          bestResult = validatedData;
+          bestScore = layoutValidation.score;
+        }
+        
+        console.log(`⚠️ Layout da tentativa ${attempt} pode ser melhorado (${layoutValidation.score}/100)`);
         
       } catch (error) {
         lastError = error instanceof Error ? error : new Error('Erro desconhecido');
@@ -861,6 +408,242 @@ static async testConnection(): Promise<{ success: boolean; error?: string }> {
       }
     }
     
+    // Se temos um resultado válido, mesmo que não perfeito, usar ele
+    if (bestResult) {
+      console.log(`🎯 Usando melhor resultado obtido (${bestScore}/100 pontos)`);
+      return bestResult;
+    }
+    
     throw new Error(`Falha após ${maxRetries} tentativas. Último erro: ${lastError?.message}`);
+  }
+  
+  /**
+   * Gera resposta mock para testes (método que estava faltando)
+   */
+  static generateMockResponse(prompt: string, options: GenerationOptions): AIFlowchartResponse {
+    console.log('🎭 Gerando resposta mock para testes...');
+    
+    // Analisar prompt para gerar conteúdo contextual
+    const promptLower = prompt.toLowerCase();
+    
+    let title = 'Processo Mock';
+    let processLabel = 'Processar';
+    let processIcon = '⚙️';
+    
+    // Gerar conteúdo baseado no prompt
+    if (promptLower.includes('login') || promptLower.includes('autenticação')) {
+      title = 'Sistema de Login Mock';
+      processLabel = 'Validar Credenciais';
+      processIcon = '🔐';
+    } else if (promptLower.includes('pagamento') || promptLower.includes('compra')) {
+      title = 'Processo de Pagamento Mock';
+      processLabel = 'Processar Pagamento';
+      processIcon = '💳';
+    } else if (promptLower.includes('cadastro') || promptLower.includes('registro')) {
+      title = 'Sistema de Cadastro Mock';
+      processLabel = 'Validar Dados';
+      processIcon = '📝';
+    }
+    
+    // Usar coordenadas otimizadas do documento
+    const mockResponse: AIFlowchartResponse = {
+      title,
+      description: `Mock response para: ${prompt.slice(0, 50)}...`,
+      nodes: [
+        {
+          id: 'start-mock',
+          type: 'ellipse',
+          label: 'Início',
+          position: { x: 400, y: 100 }, // Coordenada otimizada Y=100
+          style: {
+            backgroundColor: '#10b981',
+            textColor: '#ffffff',
+            icon: options.addIcons ? '🚀' : '',
+            fontSize: 14
+          },
+          metadata: {
+            category: 'start',
+            isInteractive: false,
+            order: 1
+          }
+        },
+        {
+          id: 'process-mock',
+          type: 'square',
+          label: processLabel,
+          position: { x: 400, y: 350 }, // Coordenada otimizada Y=350
+          style: {
+            backgroundColor: '#3b82f6',
+            textColor: '#ffffff',
+            icon: options.addIcons ? processIcon : '',
+            fontSize: 14
+          },
+          metadata: {
+            category: 'process',
+            isInteractive: false,
+            order: 2
+          }
+        }
+      ],
+      edges: [
+        {
+          from: 'start-mock',
+          to: 'process-mock',
+          label: '',
+          style: { animated: true, color: '#374151' }
+        }
+      ]
+    };
+    
+    // Adicionar nó de decisão se solicitado
+    if (options.includeDecisions) {
+      mockResponse.nodes.push({
+        id: 'decision-mock',
+        type: 'triangle',
+        label: 'Continuar?',
+        position: { x: 400, y: 600 }, // Coordenada otimizada Y=600
+        style: {
+          backgroundColor: '#f59e0b',
+          textColor: '#ffffff',
+          icon: options.addIcons ? '❓' : '',
+          fontSize: 14
+        },
+        metadata: {
+          category: 'decision',
+          isInteractive: false,
+          order: 3
+        }
+      });
+      
+      mockResponse.edges.push({
+        from: 'process-mock',
+        to: 'decision-mock',
+        label: '',
+        style: { animated: true, color: '#374151' }
+      });
+    }
+    
+    // Adicionar nó final
+    const finalNodeId = 'end-mock';
+    const finalOrder = options.includeDecisions ? 4 : 3;
+    const finalY = options.includeDecisions ? 850 : 600; // Coordenadas otimizadas
+    
+    mockResponse.nodes.push({
+      id: finalNodeId,
+      type: 'ellipse',
+      label: 'Concluído',
+      position: { x: 400, y: finalY },
+      style: {
+        backgroundColor: '#10b981',
+        textColor: '#ffffff',
+        icon: options.addIcons ? '✅' : '',
+        fontSize: 14
+      },
+      metadata: {
+        category: 'end',
+        isInteractive: false,
+        order: finalOrder
+      }
+    });
+    
+    // Conectar ao nó final
+    const lastNodeId = options.includeDecisions ? 'decision-mock' : 'process-mock';
+    mockResponse.edges.push({
+      from: lastNodeId,
+      to: finalNodeId,
+      label: options.includeDecisions ? 'Sim' : '',
+      style: { animated: true, color: '#374151' }
+    });
+    
+    console.log('✅ Resposta mock gerada com coordenadas otimizadas');
+    return mockResponse;
+  }
+
+  /**
+   * Analisa um prompt e sugere melhorias para layout otimizado
+   */
+  static analyzePromptForOptimizedLayout(prompt: string): {
+    score: number;
+    suggestions: string[];
+    estimatedComplexity: 'simple' | 'medium' | 'complex';
+    layoutRecommendations: string[];
+  } {
+    const suggestions: string[] = [];
+    const layoutRecommendations: string[] = [];
+    let score = 50;
+    
+    // Analisar tamanho e clareza
+    if (prompt.length < 20) {
+      suggestions.push('Prompt muito curto. Adicione mais detalhes sobre o processo.');
+      score -= 20;
+    } else if (prompt.length > 500) {
+      suggestions.push('Prompt muito longo. Tente ser mais conciso.');
+      score -= 10;
+    } else {
+      score += 10;
+    }
+    
+    // Detectar palavras-chave de processo
+    const processKeywords = ['processo', 'fluxo', 'etapa', 'passo', 'fase', 'procedimento'];
+    const hasProcessWords = processKeywords.some(keyword => 
+      prompt.toLowerCase().includes(keyword)
+    );
+    
+    if (hasProcessWords) {
+      score += 15;
+      layoutRecommendations.push('✅ Palavras de processo detectadas - usar layout linear');
+    } else {
+      suggestions.push('Adicione palavras que indiquem processo (etapas, passos, fases)');
+      score -= 10;
+    }
+    
+    // Detectar complexidade para recomendações de layout
+    const decisionKeywords = ['se', 'caso', 'decisão', 'escolha', 'opção', 'alternativa'];
+    const hasDecisions = decisionKeywords.some(keyword => 
+      prompt.toLowerCase().includes(keyword)
+    );
+    
+    let estimatedComplexity: 'simple' | 'medium' | 'complex' = 'simple';
+    
+    if (hasDecisions) {
+      estimatedComplexity = 'medium';
+      layoutRecommendations.push('🌳 Decisões detectadas - usar layout ramificado com 300px para decisões');
+      layoutRecommendations.push('📍 Posicionar decisões em Y=600 para melhor ramificação');
+      score += 10;
+    }
+    
+    // Detectar múltiplos processos
+    const processCount = (prompt.match(/\b(fazer|criar|validar|processar|enviar|receber|analisar|verificar)\b/gi) || []).length;
+    
+    if (processCount > 5) {
+      estimatedComplexity = 'complex';
+      layoutRecommendations.push('🧩 Processo complexo - usar matriz hierárquica');
+      layoutRecommendations.push('📏 Aplicar espaçamento de 250-300px entre níveis');
+    } else if (processCount > 2) {
+      if (estimatedComplexity === 'simple') estimatedComplexity = 'medium';
+      layoutRecommendations.push('📊 Processo médio - usar layout linear com espaçamento de 250px');
+    }
+    
+    // Recomendações específicas de layout
+    layoutRecommendations.push('🎯 Centralizar fluxo em X=400 para melhor simetria');
+    layoutRecommendations.push('📐 Manter espaçamento mínimo de 200px entre nós');
+    layoutRecommendations.push('🔗 Preferir conexões retas ou em L com uma curva apenas');
+    
+    // Verificar verbos de ação
+    const actionVerbs = prompt.match(/\b(validar|processar|enviar|criar|analisar|verificar|confirmar)\b/gi);
+    if (actionVerbs && actionVerbs.length > 0) {
+      score += 15;
+      layoutRecommendations.push(`✅ ${actionVerbs.length} verbo(s) de ação detectado(s) - bom para sequência lógica`);
+    } else {
+      suggestions.push('Use verbos de ação claros (validar, processar, enviar, etc.)');
+      score -= 15;
+    }
+    
+    return {
+      score: Math.max(0, Math.min(100, score)),
+      suggestions,
+      estimatedComplexity,
+      layoutRecommendations
+    };
   }
 }
