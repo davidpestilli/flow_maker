@@ -326,16 +326,26 @@ const Sidebar = ({
       }
 
 if (updates.labelFontSize) {
-  edgeUpdates.labelStyle.fontSize = `${updates.labelFontSize}px`;
-  
-  // 👈 ADICIONAR estas linhas para a caixa acompanhar o tamanho:
   const fontSize = updates.labelFontSize;
-  edgeUpdates.labelBgPadding = [fontSize * 0.6, fontSize * 0.5]; // [vertical, horizontal]
-  edgeUpdates.labelBgBorderRadius = 4;
+  
+  edgeUpdates.labelStyle = {
+    ...edgeUpdates.labelStyle,
+    fontSize: `${fontSize}px`,
+    textAnchor: 'middle',        // 👈 FORÇA centralização horizontal
+    dominantBaseline: 'alphabetic', // 👈 FORÇA centralização vertical
+    textAlign: 'center',         // 👈 Adicional para garantir centralização
+    display: 'flex',             // 👈 Se necessário
+    alignItems: 'center',        // 👈 Se necessário  
+    justifyContent: 'center'     // 👈 Se necessário
+  };
+  
+  edgeUpdates.labelBgPadding = [fontSize * 0.8, fontSize * 0.6];
+  edgeUpdates.labelBgBorderRadius = fontSize * 0.2;
   edgeUpdates.labelBgStyle = { 
     fill: 'rgba(255, 255, 255, 0.9)', 
     stroke: 'rgba(0,0,0,0.1)', 
-    strokeWidth: 1 
+    strokeWidth: 1 ,
+    transform: 'translateX(-8px)'
   };
 }
       
