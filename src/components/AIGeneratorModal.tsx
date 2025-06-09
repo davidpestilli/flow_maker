@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import LegalExamplesManager from './LegalExamplesManager';
 
 interface AIGeneratorModalProps {
   isOpen: boolean;
@@ -32,31 +33,6 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
     complexity: 'medium',
     style: 'professional'
   });
-
-  // Exemplos categorizados
-// Exemplos categorizados
-const examples = {
-  civil: [
-    "Processo de execução de título executivo extrajudicial com penhora de bens e adjudicação",
-    "Ação de cobrança com citação, contestação, audiência de conciliação e sentença",
-    "Processo de divórcio consensual com partilha de bens e guarda dos filhos",
-    "Ação de despejo por falta de pagamento com notificação e cumprimento de sentença"
-  ],
-  criminal: [
-    "Procedimento de flagrante delito desde prisão até audiência de custódia",
-    "Processo criminal comum com denúncia, citação, interrogatório e julgamento",
-    "Procedimento de júri popular com pronúncia, libelo e sessão de julgamento",
-    "Execução penal com progressão de regime e livramento condicional"
-  ],
-  trabalhista: [
-    "Reclamação trabalhista com petição inicial, audiência inicial e instrução",
-    "Processo de execução trabalhista com cálculos, penhora e pagamento",
-    "Ação de acidente de trabalho com perícia médica e indenização",
-    "Dissídio coletivo com negociação, mediação e decisão normativa"
-  ]
-};
-
-  const [activeCategory, setActiveCategory] = useState<keyof typeof examples>('civil');
 
   // Fechar modal com ESC
   useEffect(() => {
@@ -132,7 +108,7 @@ const examples = {
               <div>
                 <h2 className="text-2xl font-bold">AI Flowchart Generator</h2>
                 <p className="text-blue-100 text-sm">
-                  Descreva seu processo e deixe a IA criar o fluxograma perfeito
+                  Descreva seu processo jurídico e deixe a IA criar o fluxograma perfeito
                 </p>
               </div>
             </div>
@@ -155,23 +131,23 @@ const examples = {
             <div className="bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-lg p-4">
               <h3 className="font-semibold text-blue-800 mb-3 flex items-center space-x-2">
                 <span>💡</span>
-                <span>Como funciona a magia:</span>
+                <span>Como funciona a magia jurídica:</span>
               </h3>
               <div className="grid md:grid-cols-2 gap-4 text-sm text-blue-700">
                 <ul className="space-y-2">
                   <li className="flex items-start space-x-2">
                     <span className="text-blue-500 mt-0.5">▸</span>
-                    <span><strong>Descreva detalhadamente</strong> seu processo ou algoritmo</span>
+                    <span><strong>Descreva detalhadamente</strong> seu processo jurídico</span>
                   </li>
                   <li className="flex items-start space-x-2">
                     <span className="text-blue-500 mt-0.5">▸</span>
-                    <span><strong>IA analisa</strong> e estrutura automaticamente</span>
+                    <span><strong>IA especializada</strong> em procedimentos legais</span>
                   </li>
                 </ul>
                 <ul className="space-y-2">
                   <li className="flex items-start space-x-2">
                     <span className="text-blue-500 mt-0.5">▸</span>
-                    <span><strong>Fluxograma criado</strong> com suas cores e estilos</span>
+                    <span><strong>Fluxograma criado</strong> com terminologia técnica</span>
                   </li>
                   <li className="flex items-start space-x-2">
                     <span className="text-blue-500 mt-0.5">▸</span>
@@ -184,12 +160,12 @@ const examples = {
             {/* Input Area */}
             <div>
               <label className="block text-sm font-semibold text-gray-800 mb-3">
-                🎯 Descreva seu fluxograma:
+                🎯 Descreva seu processo jurídico:
               </label>
               <textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder="Ex: Sistema de e-commerce completo começando com login do usuário, navegação por produtos, adição ao carrinho, processo de checkout com validação de pagamento, confirmação de pedido e envio de email de confirmação..."
+                placeholder="Ex: Ação de despejo por falta de pagamento iniciando com notificação premonitória ao inquilino, constituição em mora, ajuizamento da ação com pedido liminar, citação do réu, prazo para desocupação voluntária, contestação, audiência de conciliação, sentença e execução forçada com oficial de justiça..."
                 className="w-full h-32 px-4 py-3 border-2 border-gray-300 rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 disabled:bg-gray-50 disabled:cursor-not-allowed"
                 disabled={isLoading}
                 maxLength={2000}
@@ -199,51 +175,16 @@ const examples = {
                   {prompt.length}/2000 caracteres
                 </span>
                 <span className="text-xs text-blue-600 font-medium">
-                  💡 Quanto mais detalhes, melhor o resultado
+                  ⚖️ Quanto mais detalhes processuais, melhor o resultado
                 </span>
               </div>
             </div>
 
-            {/* Examples by Category */}
-            <div>
-              <label className="block text-sm font-semibold text-gray-800 mb-3">
-                📋 Exemplos por categoria:
-              </label>
-              
-              {/* Category Tabs */}
-              <div className="flex space-x-1 mb-4 bg-gray-100 rounded-lg p-1">
-              {Object.keys(examples).map((category) => (
-                <button
-                  key={category}
-                  onClick={() => setActiveCategory(category as keyof typeof examples)}
-                  disabled={isLoading}
-                  className={`flex-1 px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
-                    activeCategory === category
-                      ? 'bg-white text-blue-600 shadow-sm'
-                      : 'text-gray-600 hover:text-gray-800 disabled:opacity-50'
-                  }`}
-                >
-                  {category === 'civil' && '⚖️ Civil'}
-                  {category === 'criminal' && '🔒 Criminal'}
-                  {category === 'trabalhista' && '👔 Trabalhista'}
-                </button>
-              ))}
-              </div>
-
-              {/* Examples List */}
-              <div className="space-y-2 max-h-32 overflow-y-auto">
-                {examples[activeCategory].map((example, index) => (
-                  <button
-                    key={index}
-                    onClick={() => handleExampleClick(example)}
-                    disabled={isLoading}
-                    className="w-full text-left p-3 bg-gray-50 hover:bg-blue-50 border border-gray-200 hover:border-blue-300 rounded-lg text-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed group"
-                  >
-                    <span className="text-blue-600 font-medium group-hover:text-blue-700">→</span> {example}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* Legal Examples Manager Component */}
+            <LegalExamplesManager 
+              onExampleClick={handleExampleClick}
+              isLoading={isLoading}
+            />
 
             {/* Advanced Options */}
             <div className="border-t pt-4">
@@ -262,110 +203,103 @@ const examples = {
               </button>
               
               {showAdvanced && (
-                <div className="space-y-4 p-4 bg-gray-50 rounded-lg border">
+                <div className="space-y-4 bg-gray-50 rounded-lg p-4 border border-gray-200">
                   
-                  {/* Checkboxes */}
+                  {/* Generation Options */}
                   <div className="grid md:grid-cols-2 gap-4">
-                    <label className="flex items-center space-x-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={options.includeDecisions}
-                        onChange={(e) => updateOption('includeDecisions', e.target.checked)}
-                        disabled={isLoading}
-                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 disabled:opacity-50"
-                      />
-                      <span className="text-sm text-gray-700">
-                        <strong>Incluir nós de decisão</strong> - Detectar pontos de escolha
-                      </span>
-                    </label>
-                    
-                    <label className="flex items-center space-x-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={options.detectLoops}
-                        onChange={(e) => updateOption('detectLoops', e.target.checked)}
-                        disabled={isLoading}
-                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 disabled:opacity-50"
-                      />
-                      <span className="text-sm text-gray-700">
-                        <strong>Detectar loops</strong> - Identificar processos repetitivos
-                      </span>
-                    </label>
-                    
-                    <label className="flex items-center space-x-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={options.useThematicColors}
-                        onChange={(e) => updateOption('useThematicColors', e.target.checked)}
-                        disabled={isLoading}
-                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 disabled:opacity-50"
-                      />
-                      <span className="text-sm text-gray-700">
-                        <strong>Cores temáticas</strong> - Aplicar paleta baseada no contexto
-                      </span>
-                    </label>
-                    
-                    <label className="flex items-center space-x-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={options.addIcons}
-                        onChange={(e) => updateOption('addIcons', e.target.checked)}
-                        disabled={isLoading}
-                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 disabled:opacity-50"
-                      />
-                      <span className="text-sm text-gray-700">
-                        <strong>Adicionar ícones</strong> - Incluir emojis contextuais
-                      </span>
-                    </label>
-                  </div>
-
-                  {/* Complexity Slider */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Complexidade: <strong>{options.complexity}</strong>
-                    </label>
-                    <div className="flex items-center space-x-4">
-                      <span className="text-xs text-gray-500">Simples</span>
-                      <input
-                        type="range"
-                        min="0"
-                        max="2"
-                        value={options.complexity === 'simple' ? 0 : options.complexity === 'medium' ? 1 : 2}
-                        onChange={(e) => {
-                          const val = parseInt(e.target.value);
-                          updateOption('complexity', val === 0 ? 'simple' : val === 1 ? 'medium' : 'complex');
-                        }}
-                        disabled={isLoading}
-                        className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer disabled:opacity-50"
-                      />
-                      <span className="text-xs text-gray-500">Complexo</span>
+                    <div className="space-y-3">
+                      <h4 className="text-sm font-semibold text-gray-700">🎛️ Configurações de Geração</h4>
+                      
+                      {/* Checkboxes */}
+                      <div className="space-y-2">
+                        <label className="flex items-center space-x-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={options.includeDecisions}
+                            onChange={(e) => updateOption('includeDecisions', e.target.checked)}
+                            disabled={isLoading}
+                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          />
+                          <span>Incluir nós de decisão (recomendado para processos)</span>
+                        </label>
+                        
+                        <label className="flex items-center space-x-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={options.detectLoops}
+                            onChange={(e) => updateOption('detectLoops', e.target.checked)}
+                            disabled={isLoading}
+                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          />
+                          <span>Detectar recursos e loops processuais</span>
+                        </label>
+                        
+                        <label className="flex items-center space-x-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={options.useThematicColors}
+                            onChange={(e) => updateOption('useThematicColors', e.target.checked)}
+                            disabled={isLoading}
+                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          />
+                          <span>Usar cores temáticas jurídicas</span>
+                        </label>
+                        
+                        <label className="flex items-center space-x-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={options.addIcons}
+                            onChange={(e) => updateOption('addIcons', e.target.checked)}
+                            disabled={isLoading}
+                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          />
+                          <span>Adicionar ícones jurídicos</span>
+                        </label>
+                      </div>
                     </div>
-                    <p className="text-xs text-gray-600 mt-1">
-                      {getComplexityDescription(options.complexity)}
-                    </p>
-                  </div>
-
-                  {/* Style Selection */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Estilo Visual:
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {(['professional', 'creative', 'minimal'] as const).map((style) => (
-                        <button
-                          key={style}
-                          onClick={() => updateOption('style', style)}
+                    
+                    <div className="space-y-3">
+                      <h4 className="text-sm font-semibold text-gray-700">🎨 Estilo e Complexidade</h4>
+                      
+                      {/* Complexity */}
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                          Complexidade do Processo:
+                        </label>
+                        <select
+                          value={options.complexity}
+                          onChange={(e) => updateOption('complexity', e.target.value)}
                           disabled={isLoading}
-                          className={`p-3 text-xs rounded-lg border-2 transition-all duration-200 ${
-                            options.style === style
-                              ? 'border-blue-500 bg-blue-50 text-blue-700'
-                              : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 disabled:opacity-50'
-                          }`}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
                         >
-                          <div className="font-medium mb-1 capitalize">{style}</div>
-                          <div className="text-gray-500">{getStyleDescription(style)}</div>
-                        </button>
-                      ))}
+                          <option value="simple">Simples</option>
+                          <option value="medium">Médio</option>
+                          <option value="complex">Complexo</option>
+                        </select>
+                        <p className="text-xs text-gray-500 mt-1">
+                          {getComplexityDescription(options.complexity)}
+                        </p>
+                      </div>
+                      
+                      {/* Style */}
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                          Estilo Visual:
+                        </label>
+                        <select
+                          value={options.style}
+                          onChange={(e) => updateOption('style', e.target.value)}
+                          disabled={isLoading}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                        >
+                          <option value="professional">Profissional</option>
+                          <option value="creative">Criativo</option>
+                          <option value="minimal">Minimalista</option>
+                        </select>
+                        <p className="text-xs text-gray-500 mt-1">
+                          {getStyleDescription(options.style)}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -375,33 +309,15 @@ const examples = {
         </div>
 
         {/* Footer */}
-        <div className="bg-gray-50 px-6 py-4 border-t flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <div className="text-xs text-gray-500 flex items-center space-x-2">
-              <span>Powered by</span>
-              <strong className="text-blue-600">DeepSeek AI</strong>
-              <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+        <div className="bg-gray-50 px-6 py-4 border-t">
+          <div className="flex items-center justify-between">
+            <div className="text-xs text-gray-500">
+              <span className="font-medium">💡 Dica:</span> Use terminologia técnica para resultados mais precisos
             </div>
-            {isLoading && (
-              <div className="text-xs text-blue-600 flex items-center space-x-2">
-                <div className="animate-spin h-3 w-3 border border-blue-600 border-t-transparent rounded-full"></div>
-                <span>Processando com IA...</span>
-              </div>
-            )}
-          </div>
-          
-          <div className="flex space-x-3">
-            <button
-              onClick={onClose}
-              disabled={isLoading}
-              className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Cancelar
-            </button>
             <button
               onClick={handleGenerate}
               disabled={!prompt.trim() || isLoading}
-              className="px-6 py-2 text-sm bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-md hover:from-blue-700 hover:to-purple-700 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2 font-medium shadow-lg"
+              className="px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-semibold text-sm shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center space-x-2"
             >
               {isLoading ? (
                 <>
@@ -411,7 +327,7 @@ const examples = {
               ) : (
                 <>
                   <span>🚀</span>
-                  <span>Gerar Fluxograma</span>
+                  <span>Gerar Fluxograma Jurídico</span>
                 </>
               )}
             </button>
@@ -424,23 +340,23 @@ const examples = {
             <div className="text-center max-w-md">
               <div className="animate-spin h-16 w-16 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-6"></div>
               <h3 className="text-xl font-semibold text-gray-800 mb-3">
-                🤖 IA criando seu fluxograma...
+                🤖 IA criando seu fluxograma jurídico...
               </h3>
               <p className="text-sm text-gray-600 mb-4">
-                Analisando o processo e estruturando elementos
+                Analisando o processo e estruturando procedimentos legais
               </p>
               <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
                 <div className="text-xs text-blue-700 space-y-1">
                   <div className="flex items-center justify-between">
-                    <span>📝 Processando texto</span>
+                    <span>📝 Processando texto jurídico</span>
                     <span className="text-green-600">✓</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span>🧠 Analisando estrutura</span>
+                    <span>⚖️ Analisando procedimentos</span>
                     <div className="animate-pulse text-blue-600">⏳</div>
                   </div>
                   <div className="flex items-center justify-between opacity-50">
-                    <span>🎨 Aplicando estilos</span>
+                    <span>🎨 Aplicando estilos jurídicos</span>
                     <span>⏸️</span>
                   </div>
                   <div className="flex items-center justify-between opacity-50">
