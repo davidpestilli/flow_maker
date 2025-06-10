@@ -127,3 +127,12 @@ html, body, #root {
   border-radius: 50%;
   border: none;
 }
+
+.react-flow__edge g circle {
+  pointer-events: all !important;
+  cursor: grab;
+}
+
+.react-flow__edge g circle:active {
+  cursor: grabbing;
+}
