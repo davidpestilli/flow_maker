@@ -353,98 +353,18 @@ const App = () => {
   };
 
   // Handlers para edição de fluxos
-const handleEditFlow = (flowId: string) => {
-  console.log('🔄 Iniciando edição do fluxo:', flowId);
-  
-  const flow = publishedFlows.find(f => f.id === flowId);
-  
-  if (!flow) {
-    console.error('❌ Fluxo não encontrado:', flowId);
-    alert('Erro: Fluxograma não encontrado!');
-    return;
-  }
-
-  console.log('📋 Fluxo encontrado:', flow.title);
-  console.log('📊 Dados:', { nodes: flow.nodes.length, edges: flow.edges.length });
-
-  // 1. Primeiro define o estado de edição
-  setEditingFlowId(flowId);
-  setFlowTitle(flow.title);
-
-  // 2. Muda para a aba Creator
-  setActiveTab('creator');
-  setCurrentRoute('creator');
-
-  // 3. Força um pequeno delay para garantir que o componente Creator seja montado
-  setTimeout(() => {
-    if (loadCanvasDataFuncRef.current) {
-      console.log('⚡ Carregando dados no canvas...');
-      
-      // Garantir que os nós tenham dados válidos
-      const validNodes = flow.nodes.map(node => ({
-        ...node,
-        type: node.type || 'custom',
-        data: {
-          // Garantir propriedades básicas
-          label: node.data?.label || 'Novo Nó',
-          backgroundColor: node.data?.backgroundColor || '#ffffff',
-          borderColor: node.data?.borderColor || '#9ca3af',
-          borderWidth: node.data?.borderWidth || 2,
-          borderRadius: node.data?.borderRadius || 8,
-          fontSize: node.data?.fontSize || 14,
-          fontFamily: node.data?.fontFamily || 'Inter',
-          textAlign: node.data?.textAlign || 'center',
-          textColor: node.data?.textColor || '#000000',
-          nodeWidth: node.data?.nodeWidth || 'auto',
-          nodeHeight: node.data?.nodeHeight || 'auto',
-          padding: node.data?.padding || 16,
-          hasShadow: node.data?.hasShadow !== undefined ? node.data.hasShadow : true,
-          shadowOpacity: node.data?.shadowOpacity || 0.1,
-          nodeOpacity: node.data?.nodeOpacity || 1,
-          isBold: node.data?.isBold || false,
-          isItalic: node.data?.isItalic || false,
-          isStrikethrough: node.data?.isStrikethrough || false,
-          selectedIcon: node.data?.selectedIcon || '',
-          isInteractive: node.data?.isInteractive || false,
-          actionType: node.data?.actionType || 'none',
-          linkedFlowId: node.data?.linkedFlowId || '',
-          customContent: node.data?.customContent || {},
-          ...node.data // Preservar dados originais
-        }
-      }));
-
-      const validEdges = flow.edges.map(edge => ({
-        ...edge,
-        type: edge.type || 'smoothstep',
-        animated: edge.animated !== undefined ? edge.animated : true,
-        style: {
-          stroke: '#374151',
-          strokeWidth: 2,
-          ...edge.style
-        },
-        data: {
-          originalType: edge.type || 'smoothstep',
-          originalAnimated: edge.animated !== undefined ? edge.animated : true,
-          originalStroke: edge.style?.stroke || '#374151',
-          originalStrokeWidth: edge.style?.strokeWidth || 2,
-          originalOpacity: edge.style?.opacity || 1,
-          ...edge.data
-        }
-      }));
-
-      loadCanvasDataFuncRef.current(validNodes, validEdges);
-      console.log('✅ Dados carregados com sucesso!');
-    } else {
-      console.error('❌ loadCanvasDataFuncRef.current é null');
-      // Tentar novamente após mais tempo
-      setTimeout(() => {
-        if (loadCanvasDataFuncRef.current) {
-          loadCanvasDataFuncRef.current(flow.nodes, flow.edges);
-        }
-      }, 500);
+  const handleEditFlow = (flowId: string) => {
+    const flow = publishedFlows.find(f => f.id === flowId);
+    if (flow) {
+      setEditingFlowId(flowId);
+      setFlowTitle(flow.title);
+      if (loadCanvasDataFuncRef.current) {
+        loadCanvasDataFuncRef.current(flow.nodes, flow.edges);
+      }
+      setActiveTab('creator');
+      setCurrentRoute('creator');
     }
-  }, 150); // Delay um pouco maior para garantir que o Creator seja montado
-};
+  };
 
   const handleCancelEdit = () => {
     if (window.confirm('Tem certeza que deseja cancelar a edição? Todas as alterações não salvas serão perdidas.')) {
