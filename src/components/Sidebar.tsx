@@ -345,7 +345,7 @@ if (updates.labelFontSize) {
     fill: 'rgba(255, 255, 255, 0.9)', 
     stroke: 'rgba(0,0,0,0.1)', 
     strokeWidth: 1 ,
-    transform: 'translateX(-8px)'
+    transform: 'translateX(-13px)'
   };
 }
       
