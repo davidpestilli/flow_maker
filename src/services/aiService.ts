@@ -12,10 +12,7 @@ import { FlowConverter } from './ai/flowConverter';
  * Orquestra todos os componentes do sistema
  */
 export class AIFlowchartService {
-  
-  /**
-   * Gera um fluxograma usando DeepSeek API com layout inteligente
-   */
+
   static async generateFlowchart(
     prompt: string, 
     options: GenerationOptions

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import LegalExamplesManager from './LegalExamplesManager';
+import type { GenerationOptions } from '../services/ai/types';
 
 interface AIGeneratorModalProps {
   isOpen: boolean;
@@ -8,21 +9,17 @@ interface AIGeneratorModalProps {
   isLoading: boolean;
 }
 
-interface GenerationOptions {
-  includeDecisions: boolean;
-  detectLoops: boolean;
-  useThematicColors: boolean;
-  addIcons: boolean;
-  complexity: 'simple' | 'medium' | 'complex';
-  style: 'professional' | 'creative' | 'minimal';
-}
-
 const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
   isOpen,
   onClose,
   onGenerateFlowchart,
   isLoading
 }) => {
+  console.log('🎭 AIGeneratorModal render:', { 
+    isOpen, 
+    isLoading, 
+    timestamp: new Date().toLocaleTimeString() 
+  });
   const [prompt, setPrompt] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [options, setOptions] = useState<GenerationOptions>({
@@ -58,11 +55,35 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
     }
   }, [isOpen]);
 
-  const handleGenerate = () => {
-    if (prompt.trim() && !isLoading) {
-      onGenerateFlowchart(prompt.trim(), options);
+const handleGenerate = () => {
+  console.log('🎯 handleGenerate() EXECUTADO!');
+  console.log('📋 Verificações:');
+  console.log('   - prompt.trim():', prompt.trim());
+  console.log('   - !prompt.trim():', !prompt.trim());
+  console.log('   - isLoading:', isLoading);
+  console.log('   - Condição (!prompt.trim() || isLoading):', (!prompt.trim() || isLoading));
+  
+  if (prompt.trim() && !isLoading) {
+    console.log('✅ Condições OK - Vai chamar onGenerateFlowchart()');
+    console.log('📤 Chamando onGenerateFlowchart com:', {
+      prompt: prompt.trim(),
+      options: options
+    });
+    
+    onGenerateFlowchart(prompt.trim(), options);
+    
+    console.log('📤 onGenerateFlowchart() foi chamado!');
+  } else {
+    console.log('❌ Condições FALHOU - NÃO vai chamar onGenerateFlowchart');
+    console.log('❌ Motivo:');
+    if (!prompt.trim()) {
+      console.log('   - Prompt está vazio');
     }
-  };
+    if (isLoading) {
+      console.log('   - Já está carregando (isLoading = true)');
+    }
+  }
+};
 
   const handleExampleClick = (example: string) => {
     if (!isLoading) {
@@ -314,8 +335,12 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
             <div className="text-xs text-gray-500">
               <span className="font-medium">💡 Dica:</span> Use terminologia técnica para resultados mais precisos
             </div>
-            <button
-              onClick={handleGenerate}
+<button
+  onClick={() => {
+    console.log('=== 🖱️ CLIQUE NO BOTÃO ===');
+    console.log('Timestamp:', new Date().toLocaleTimeString());
+    handleGenerate();
+  }}
               disabled={!prompt.trim() || isLoading}
               className="px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-semibold text-sm shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center space-x-2"
             >
@@ -336,7 +361,7 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
 
         {/* Loading Overlay */}
         {isLoading && (
-          <div className="absolute inset-0 bg-white bg-opacity-95 flex items-center justify-center backdrop-blur-sm">
+          <div className="absolute inset-0 bg-white bg-opacity-95 flex items-center justify-center backdrop-blur-sm z-[100]">
             <div className="text-center max-w-md">
               <div className="animate-spin h-16 w-16 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-6"></div>
               <h3 className="text-xl font-semibold text-gray-800 mb-3">

@@ -7,20 +7,13 @@ import Criacao from "./pages/Criacao";
 import Publisher from "./pages/Publisher";
 import PublicViewerPage from "./pages/PublicViewerPage";
 import AIGeneratorModal from "./components/AIGeneratorModal";
+import { AIFlowchartService, type GenerationOptions } from './services/aiService';
 
 // Importar os arquivos de conteúdo específico
 import { useAppState } from "./hooks/useAppState";
 import { useTemplateLogic } from "./hooks/useTemplateLogic";
 import { useRouteHandlers } from "./hooks/useRouteHandlers";
 
-interface GenerationOptions {
-  includeDecisions: boolean;
-  detectLoops: boolean;
-  useThematicColors: boolean;
-  addIcons: boolean;
-  complexity: 'simple' | 'medium' | 'complex';
-  style: 'professional' | 'creative' | 'minimal';
-}
 
 const App = () => {
   // =============== ESTADO PRINCIPAL ===============
@@ -236,121 +229,241 @@ const App = () => {
   };
 
   // Handler para geração com IA
-  const handleAIGeneration = async (prompt: string, options: GenerationOptions) => {
-    setAiGenerating(true);
+const handleAIGeneration = async (prompt: string, options: GenerationOptions) => {
+  console.log('=== 🚀 HANDLE AI GENERATION ===');
+  console.log('Recebeu prompt:', prompt);
+  console.log('Recebeu options:', options);
+  
+  setAiGenerating(true);
+  console.log('=== ✅ setAiGenerating(true) ===');
+  
+  try {
+    console.log('🤖 Gerando fluxograma com IA real:', { prompt, options });
     
     try {
-      // Simulação da geração por IA - substitua pela lógica real
-      const simulatedNodes: Node[] = [
-        {
-          id: `node-${Date.now()}-1`,
-          type: 'custom',
-          position: { x: 250, y: 100 },
-          data: {
-            label: 'circle',
-            text: prompt.includes('login') ? 'Início do Login' : 'Início do Processo',
-            backgroundColor: options.style === 'professional' ? '#10b981' : 
-                            options.style === 'creative' ? '#f59e0b' : '#6b7280',
-            borderColor: '#059669',
-            textColor: '#ffffff',
-            fontSize: 14,
-            fontFamily: 'Inter',
-            textAlign: 'center',
-            isBold: false,
-            isItalic: false,
-            isStrikethrough: false,
-            nodeWidth: 'auto',
-            nodeHeight: 'auto',
-            padding: 16,
-            borderWidth: 2,
-            borderRadius: 50,
-            hasShadow: true,
-            shadowOpacity: 0.1,
-            nodeOpacity: 1,
-            selectedIcon: options.addIcons ? '🚀' : '',
-            isInteractive: false,
-            actionType: 'none',
-            linkedFlowId: '',
-            customContent: {},
-          }
-        },
-        {
-          id: `node-${Date.now()}-2`,
-          type: 'custom',
-          position: { x: 250, y: 250 },
-          data: {
-            label: 'square',
-            text: prompt.includes('login') ? 'Exibir Formulário de Login' : 'Processar Dados',
-            backgroundColor: options.style === 'professional' ? '#3b82f6' : 
-                            options.style === 'creative' ? '#8b5cf6' : '#6b7280',
-            borderColor: '#1d4ed8',
-            textColor: '#ffffff',
-            fontSize: 14,
-            fontFamily: 'Inter',
-            textAlign: 'center',
-            isBold: false,
-            isItalic: false,
-            isStrikethrough: false,
-            nodeWidth: 'auto',
-            nodeHeight: 'auto',
-            padding: 16,
-            borderWidth: 2,
-            borderRadius: 8,
-            hasShadow: true,
-            shadowOpacity: 0.1,
-            nodeOpacity: 1,
-            selectedIcon: options.addIcons ? '📝' : '',
-            isInteractive: false,
-            actionType: 'none',
-            linkedFlowId: '',
-            customContent: {},
-          }
-        }
-      ];
-
-      const simulatedEdges: Edge[] = [
-        {
-          id: `edge-${Date.now()}-1`,
-          source: simulatedNodes[0].id,
-          target: simulatedNodes[1].id,
-          type: 'smoothstep',
-          animated: options.style === 'creative',
-          style: {
-            stroke: options.useThematicColors ? '#3b82f6' : '#374151',
-            strokeWidth: 2,
-          },
-          markerEnd: {
-            type: MarkerType.ArrowClosed,
-            width: 20,
-            height: 20,
-          }
-        }
-      ];
-
-      const generatedTitle = prompt.includes('login') ? 'Sistema de Login' :
-                            prompt.includes('pagamento') ? 'Processo de Pagamento' :
-                            prompt.includes('aprovação') ? 'Fluxo de Aprovação' :
-                            'Processo Gerado por IA';
-
+      console.log('📡 Chamando AIFlowchartService.generateFlowchart...');
+      const result = await AIFlowchartService.generateFlowchart(prompt, options);
+      
+      console.log('✅ Sucesso da API:', result);
+      
+      // Carregar no canvas
       if (loadCanvasDataFuncRef.current) {
-        loadCanvasDataFuncRef.current(simulatedNodes, simulatedEdges);
+        loadCanvasDataFuncRef.current(result.nodes, result.edges);
       }
-
-      setFlowTitle(generatedTitle);
+      
+      setFlowTitle(result.title);
+      
+      console.log('🔐 Fechando modal...');
       setShowAIGenerator(false);
       setAiModalManuallyClosed(false);
-
+      
       setTimeout(() => {
-        alert(`✨ Fluxograma "${generatedTitle}" gerado com sucesso!\n\n🎨 Você pode agora editá-lo livremente usando as ferramentas da sidebar.`);
+        alert(`🚀 Fluxograma "${result.title}" gerado com IA real!`);
       }, 500);
-
-    } catch (error) {
-      console.error('Erro na geração de IA:', error);
-      alert('❌ Erro ao gerar fluxograma com IA. Tente novamente.');
-    } finally {
-      setAiGenerating(false);
+      
+    } catch (apiError) {
+      console.warn('⚠️ API falhou, tentando fallback local:', apiError);
+      
+      try {
+        console.log('🔄 Tentando fallback...');
+        const fallbackResult = await AIFlowchartService.generateFallbackFlowchart(prompt, options);
+        
+        if (loadCanvasDataFuncRef.current) {
+          loadCanvasDataFuncRef.current(fallbackResult.nodes, fallbackResult.edges);
+        }
+        
+        setFlowTitle(fallbackResult.title);
+        
+        console.log('🔐 Fechando modal após fallback...');
+        setShowAIGenerator(false);
+        setAiModalManuallyClosed(false);
+        
+        setTimeout(() => {
+          alert(`✨ Fluxograma "${fallbackResult.title}" gerado com fallback!`);
+        }, 500);
+        
+      } catch (fallbackError) {
+        console.error('❌ Fallback também falhou:', fallbackError);
+        
+        console.log('🆘 Usando simulação básica...');
+        await simulateBasicFlowchart(prompt, options);
+        
+        console.log('🔐 Fechando modal após simulação...');
+        setShowAIGenerator(false);
+        setAiModalManuallyClosed(false);
+      }
     }
-  };
+    
+  } catch (generalError) {
+    console.error('❌ Erro geral na geração:', generalError);
+    alert(`❌ Erro ao gerar fluxograma`);
+    
+    console.log('🔐 Fechando modal após erro...');
+    setShowAIGenerator(false);
+  } finally {
+    console.log('🏁 setAiGenerating(false) - Loading deve sumir agora');
+    setAiGenerating(false);
+  }
+};
+
+// ============== ADICIONAR função de backup simples ==============
+
+const simulateBasicFlowchart = async (prompt: string, options: GenerationOptions): Promise<void> => {
+  console.log('🆘 Usando simulação básica como último recurso...');
+  
+await new Promise(resolve => setTimeout(resolve, 8000)); // Simular delay
+  
+  const basicNodes: Node[] = [
+    {
+      id: `node-${Date.now()}-1`,
+      type: 'custom',
+      position: { x: 400, y: 100 },
+      data: {
+        label: 'ellipse',
+        text: 'Início',
+        backgroundColor: '#10b981',
+        borderColor: '#059669',
+        textColor: '#ffffff',
+        fontSize: 14,
+        fontFamily: 'Inter',
+        textAlign: 'center',
+        isBold: false,
+        isItalic: false,
+        isStrikethrough: false,
+        nodeWidth: 'auto',
+        nodeHeight: 'auto',
+        padding: 16,
+        borderWidth: 2,
+        borderRadius: 50,
+        hasShadow: true,
+        shadowOpacity: 0.1,
+        nodeOpacity: 1,
+        selectedIcon: options.addIcons ? '🚀' : '',
+        isInteractive: false,
+        actionType: 'none',
+        linkedFlowId: '',
+        customContent: {},
+      }
+    },
+    {
+      id: `node-${Date.now()}-2`,
+      type: 'custom',
+      position: { x: 400, y: 350 },
+      data: {
+        label: 'square',
+        text: prompt.includes('login') ? 'Validar Credenciais' : 
+              prompt.includes('pagamento') ? 'Processar Pagamento' :
+              'Processar Dados',
+        backgroundColor: '#3b82f6',
+        borderColor: '#1d4ed8',
+        textColor: '#ffffff',
+        fontSize: 14,
+        fontFamily: 'Inter',
+        textAlign: 'center',
+        isBold: false,
+        isItalic: false,
+        isStrikethrough: false,
+        nodeWidth: 'auto',
+        nodeHeight: 'auto',
+        padding: 16,
+        borderWidth: 2,
+        borderRadius: 8,
+        hasShadow: true,
+        shadowOpacity: 0.1,
+        nodeOpacity: 1,
+        selectedIcon: options.addIcons ? '⚙️' : '',
+        isInteractive: false,
+        actionType: 'none',
+        linkedFlowId: '',
+        customContent: {},
+      }
+    },
+    {
+      id: `node-${Date.now()}-3`,
+      type: 'custom',
+      position: { x: 400, y: 600 },
+      data: {
+        label: 'ellipse',
+        text: 'Concluído',
+        backgroundColor: '#10b981',
+        borderColor: '#059669',
+        textColor: '#ffffff',
+        fontSize: 14,
+        fontFamily: 'Inter',
+        textAlign: 'center',
+        isBold: false,
+        isItalic: false,
+        isStrikethrough: false,
+        nodeWidth: 'auto',
+        nodeHeight: 'auto',
+        padding: 16,
+        borderWidth: 2,
+        borderRadius: 50,
+        hasShadow: true,
+        shadowOpacity: 0.1,
+        nodeOpacity: 1,
+        selectedIcon: options.addIcons ? '✅' : '',
+        isInteractive: false,
+        actionType: 'none',
+        linkedFlowId: '',
+        customContent: {},
+      }
+    }
+  ];
+
+  const basicEdges: Edge[] = [
+    {
+      id: `edge-${Date.now()}-1`,
+      source: basicNodes[0].id,
+      target: basicNodes[1].id,
+      sourceHandle: 'bottom',
+      targetHandle: 'top',
+      type: 'smoothstep',
+      animated: true,
+      style: { stroke: '#374151', strokeWidth: 2, opacity: 1 },
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        width: 20,
+        height: 20,
+        color: '#374151',
+      }
+    },
+    {
+      id: `edge-${Date.now()}-2`,
+      source: basicNodes[1].id,
+      target: basicNodes[2].id,
+      sourceHandle: 'bottom',
+      targetHandle: 'top',
+      type: 'smoothstep',
+      animated: true,
+      style: { stroke: '#374151', strokeWidth: 2, opacity: 1 },
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        width: 20,
+        height: 20,
+        color: '#374151',
+      }
+    }
+  ];
+
+  const basicTitle = prompt.includes('login') ? 'Sistema de Login Básico' :
+                    prompt.includes('pagamento') ? 'Processo de Pagamento Básico' :
+                    'Processo Básico';
+
+  if (loadCanvasDataFuncRef.current) {
+    loadCanvasDataFuncRef.current(basicNodes, basicEdges);
+  }
+
+  setFlowTitle(basicTitle);
+  //setShowAIGenerator(false);
+  //setAiModalManuallyClosed(false);
+
+  setTimeout(() => {
+    alert(`🔧 Fluxograma "${basicTitle}" gerado como backup!\n\n` +
+          `⚠️ Sistema de IA temporariamente indisponível.\n\n` +
+          `🎨 Você pode editá-lo e personalizá-lo usando as ferramentas da sidebar.`);
+  }, 500);
+};
 
   // Handlers para edição de fluxos
   const handleEditFlow = (flowId: string) => {
@@ -456,10 +569,10 @@ const App = () => {
             </div>
 
             <AIGeneratorModal
-              isOpen={showAIGenerator}
+              isOpen={showAIGenerator || aiGenerating}
               onClose={handleCloseAIGenerator}
-              onGenerateFlowchart={handleAIGeneration}
               isLoading={aiGenerating}
+              onGenerateFlowchart={handleAIGeneration}
             />
           </>
         ) : currentRoute === 'publisher' ? (
