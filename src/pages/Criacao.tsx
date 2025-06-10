@@ -54,29 +54,88 @@ const CriacaoCanvas = ({
   const [showInstructions, setShowInstructions] = useState(true);
 
   // NOVA: Função para carregar dados no canvas
-  const loadCanvasData = useCallback((newNodes: Node[], newEdges: Edge[]) => {
-    console.log('CriacaoCanvas: Loading data - Nodes:', newNodes, 'Edges:', newEdges);
-    
-    // Garantir que os nós tenham o tipo correto
-    const processedNodes = newNodes.map(node => ({
+const loadCanvasData = useCallback((newNodes: Node[], newEdges: Edge[]) => {
+  console.log('🎨 CriacaoCanvas: Carregando dados...');
+  console.log('📦 Nodes:', newNodes.length, 'Edges:', newEdges.length);
+  
+  if (!newNodes || !newEdges) {
+    console.error('❌ Dados inválidos recebidos');
+    return;
+  }
+
+  // Processar nós para garantir compatibilidade
+  const processedNodes = newNodes.map((node, index) => {
+    const processedNode = {
       ...node,
-      type: node.type || 'custom' // Garantir que seja 'custom' se não estiver definido
-    }));
+      id: node.id || `node-${Date.now()}-${index}`,
+      type: node.type || 'custom',
+      position: node.position || { x: 100 + index * 200, y: 100 },
+      data: {
+        label: 'Nó',
+        backgroundColor: '#ffffff',
+        borderColor: '#9ca3af',
+        borderWidth: 2,
+        borderRadius: 8,
+        fontSize: 14,
+        fontFamily: 'Inter',
+        textAlign: 'center',
+        textColor: '#000000',
+        nodeWidth: 'auto',
+        nodeHeight: 'auto',
+        padding: 16,
+        hasShadow: true,
+        shadowOpacity: 0.1,
+        nodeOpacity: 1,
+        isBold: false,
+        isItalic: false,
+        isStrikethrough: false,
+        selectedIcon: '',
+        isInteractive: false,
+        actionType: 'none',
+        linkedFlowId: '',
+        customContent: {},
+        ...node.data // Sobrescrever com dados originais
+      }
+    };
     
-    setNodes(processedNodes);
-    setEdges(newEdges);
-    
-    // Limpar seleções quando carregar novos dados
-    onNodeSelect(null);
-    onEdgeSelect(null);
-  }, [setNodes, setEdges, onNodeSelect, onEdgeSelect]);
+    console.log(`🔧 Node ${index} processado:`, processedNode.data.label);
+    return processedNode;
+  });
+
+  console.log('✅ Aplicando nodes ao canvas:', processedNodes.length);
+  setNodes(processedNodes);
+  setEdges(newEdges);
+  
+  // Limpar seleções
+  onNodeSelect(null);
+  onEdgeSelect(null);
+  
+  // Esconder instruções se houver conteúdo
+  if (processedNodes.length > 0) {
+    setShowInstructions(false);
+  }
+  
+  console.log('🎉 Canvas atualizado com sucesso!');
+}, [setNodes, setEdges, onNodeSelect, onEdgeSelect]);
 
   // Registrar a função de carregamento no App
-  useEffect(() => {
+useEffect(() => {
+  console.log('🔗 Registrando função loadCanvasData');
+  
+  if (setLoadCanvasDataFunc) {
+    setLoadCanvasDataFunc(loadCanvasData);
+    console.log('✅ Função registrada com sucesso');
+  } else {
+    console.warn('⚠️ setLoadCanvasDataFunc não disponível');
+  }
+  
+  // Cleanup function para evitar vazamentos
+  return () => {
     if (setLoadCanvasDataFunc) {
-      setLoadCanvasDataFunc(loadCanvasData);
+      setLoadCanvasDataFunc(() => {});
     }
-  }, [loadCanvasData, setLoadCanvasDataFunc]);
+  };
+}, [loadCanvasData, setLoadCanvasDataFunc]);
 
   const onConnect = useCallback(
     (params: Edge | Connection) => {
@@ -465,7 +524,7 @@ const CriacaoCanvas = ({
             return node.data.backgroundColor;
           }
           switch (node.data.label) {
-            case 'square': return '#3b82f6';
+            case 'rectangle': return '#3b82f6';
             case 'ellipse': return '#10b981';
             case 'circle': return '#6366f1';
             case 'triangle': return '#f59e0b';

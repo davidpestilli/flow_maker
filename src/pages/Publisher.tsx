@@ -210,11 +210,23 @@ const Publisher = ({
     setViewingFlow(flow);
   }, []);
 
-  const handleEditFlow = useCallback((flowId: string) => {
-    if (onEditFlow) {
-      onEditFlow(flowId);
-    }
-  }, [onEditFlow]);
+const handleEditFlow = useCallback((flowId: string) => {
+  console.log('📝 Publisher: Solicitando edição do fluxo:', flowId);
+  
+  if (!flowId) {
+    console.error('❌ ID do fluxo inválido');
+    return;
+  }
+  
+  if (!onEditFlow) {
+    console.error('❌ Função onEditFlow não disponível');
+    alert('Erro: Função de edição não está disponível');
+    return;
+  }
+  
+  console.log('⚡ Chamando onEditFlow...');
+  onEditFlow(flowId);
+}, [onEditFlow]);
 
   const handleExportFlow = useCallback((flow: PublishedFlow) => {
     console.log('handleExportFlow called with flow:', flow.id, flow.title);
