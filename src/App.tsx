@@ -13,7 +13,7 @@ import { AIFlowchartService, type GenerationOptions } from './services/aiService
 import { useAppState } from "./hooks/useAppState";
 import { useTemplateLogic } from "./hooks/useTemplateLogic";
 import { useRouteHandlers } from "./hooks/useRouteHandlers";
-
+import { useState, useEffect } from "react";
 
 const App = () => {
   // =============== ESTADO PRINCIPAL ===============
@@ -122,6 +122,9 @@ const {
       setSelectedEdge(null);
     }
   };
+  
+  const [pendingFlowData, setPendingFlowData] = useState<{nodes: Node[], edges: Edge[]} | null>(null);
+  
 
   const handleEdgeSelect = (edge: Edge | null) => {
     console.log('App: Edge selected:', edge);
@@ -153,9 +156,16 @@ const {
     updateEdgeFuncRef.current = func;
   };
 
-  const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => {
-    loadCanvasDataFuncRef.current = func;
-  };
+const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => {
+  loadCanvasDataFuncRef.current = func;
+  
+  // Verificar se há dados pendentes para carregar
+  if (pendingFlowData && func) {
+    console.log('✅ Função registrada! Carregando dados pendentes...');
+    func(pendingFlowData.nodes, pendingFlowData.edges);
+    setPendingFlowData(null);
+  }
+};
 
   // Handlers para arquivos
   const handleFlowTitleChange = (title: string) => {
@@ -225,6 +235,14 @@ const {
     setCurrentNodes(nodes);
     setCurrentEdges(edges);
   };
+
+  useEffect(() => {
+  if (pendingFlowData && loadCanvasDataFuncRef.current) {
+    console.log('✅ Carregando dados pendentes no canvas...');
+    loadCanvasDataFuncRef.current(pendingFlowData.nodes, pendingFlowData.edges);
+    setPendingFlowData(null); // Limpar dados pendentes
+  }
+}, [pendingFlowData, loadCanvasDataFuncRef.current]);
 
   // Handler para fechamento do AI Generator
   const handleCloseAIGenerator = () => {
@@ -470,18 +488,24 @@ await new Promise(resolve => setTimeout(resolve, 8000)); // Simular delay
 };
 
   // Handlers para edição de fluxos
-  const handleEditFlow = (flowId: string) => {
-    const flow = publishedFlows.find(f => f.id === flowId);
-    if (flow) {
-      setEditingFlowId(flowId);
-      setFlowTitle(flow.title);
-      if (loadCanvasDataFuncRef.current) {
-        loadCanvasDataFuncRef.current(flow.nodes, flow.edges);
-      }
-      setActiveTab('creator');
-      setCurrentRoute('creator');
-    }
-  };
+const handleEditFlow = (flowId: string) => {
+  const flow = publishedFlows.find(f => f.id === flowId);
+  if (flow) {
+    console.log('🔧 Iniciando edição do flow:', flowId);
+    
+    setEditingFlowId(flowId);
+    setFlowTitle(flow.title);
+    
+    // Armazenar dados para carregar depois
+    setPendingFlowData({
+      nodes: flow.nodes,
+      edges: flow.edges
+    });
+    
+    setActiveTab('creator');
+    setCurrentRoute('creator');
+  }
+};
 
   const handleCancelEdit = () => {
     if (window.confirm('Tem certeza que deseja cancelar a edição? Todas as alterações não salvas serão perdidas.')) {
