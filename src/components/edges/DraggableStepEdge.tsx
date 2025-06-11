@@ -6,7 +6,10 @@ import type { EdgeProps } from 'reactflow';
 interface DraggableStepEdgeData {
   controlPoints?: { x: number; y: number }[];
   isDragging?: boolean;
-  dragDirection?: 'horizontal' | 'vertical' | null; // Nova propriedade para direção
+  dragDirection?: 'horizontal' | 'vertical' | null;
+  label?: string;        
+  labelColor?: string;    
+  labelFontSize?: number; 
 }
 
 interface DraggableStepEdgeProps extends EdgeProps {
@@ -391,6 +394,22 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
           Arraste para alongamento simétrico
         </text>
       )}
+
+      {/* Renderização do texto da conexão */}
+      {data.label && (
+        <text
+          x={dragPoint.x}
+          y={dragPoint.y - 15}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fontSize={data.labelFontSize || 12}
+          fill={data.labelColor || '#374151'}
+          style={{ pointerEvents: 'none', userSelect: 'none' }}
+        >
+          {data.label}
+        </text>
+      )}
+
     </>
   );
 };

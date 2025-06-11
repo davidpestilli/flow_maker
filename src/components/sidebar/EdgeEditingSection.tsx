@@ -79,7 +79,7 @@ export const EdgeEditingSection: React.FC<EdgeEditingSectionProps> = ({
           </label>
           <input
             type="text"
-            value={edgeData.label}
+            value={edgeData.label || ''}
             onChange={(e) => updateEdgeData({ label: e.target.value })}
             className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             placeholder="Digite o texto..."
