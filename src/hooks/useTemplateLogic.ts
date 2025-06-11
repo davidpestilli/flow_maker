@@ -1,4 +1,4 @@
-// hooks/useTemplateLogic.ts - Lógica para sistema de templates de nós e edges
+// hooks/useTemplateLogic.ts - Lógica para sistema de templates - VERSÃO FINAL CORRIGIDA
 import { useState, useCallback } from "react";
 import type { Node, Edge } from "reactflow";
 
@@ -9,6 +9,9 @@ interface TemplateLogicProps {
   currentSidebarEdgeDataRef: React.MutableRefObject<any>;
   updateNodeFuncRef: React.MutableRefObject<((nodeId: string, updates: any) => void) | null>;
   updateEdgeFuncRef: React.MutableRefObject<((edgeId: string, updates: any) => void) | null>;
+  // ✅ ESTADO EXTERNO - EVITA DUPLICAÇÃO
+  globalTemplate: any;
+  setGlobalTemplate: (template: any) => void;
 }
 
 export const useTemplateLogic = ({
@@ -17,103 +20,155 @@ export const useTemplateLogic = ({
   currentSidebarNodeDataRef,
   currentSidebarEdgeDataRef,
   updateNodeFuncRef,
-  updateEdgeFuncRef
+  updateEdgeFuncRef,
+  globalTemplate,
+  setGlobalTemplate
 }: TemplateLogicProps) => {
-  // =============== ESTADO DO TEMPLATE ===============
-  const [globalTemplate, setGlobalTemplate] = useState<any>(null);
+  // =============== APENAS ESTADO DE FEEDBACK VISUAL ===============
   const [showTemplateSuccess, setShowTemplateSuccess] = useState(false);
 
   // =============== FUNÇÃO PARA COPIAR TEMPLATE DE NÓ ===============
   const copyNodeTemplate = useCallback(() => {
-    if (!selectedNode) return;
+    if (!selectedNode) {
+      console.warn('No node selected for template copying');
+      return;
+    }
     
     const sidebarData = currentSidebarNodeDataRef.current;
     
-    if (!sidebarData) {
-      console.warn('Sidebar node data not available, falling back to node data');
+    // Fallback: usar dados do próprio nó quando sidebar data não está disponível
+    const sourceData = sidebarData || selectedNode.data;
+    
+    if (!sourceData) {
+      console.warn('Neither sidebar data nor node data available');
       return;
     }
     
     const nodeTemplate = {
       type: 'node',
       data: {
-        label: sidebarData.label,
-        backgroundColor: sidebarData.backgroundColor,
-        borderColor: sidebarData.borderColor,
-        textColor: sidebarData.textColor,
-        fontSize: sidebarData.fontSize,
-        fontFamily: sidebarData.fontFamily,
-        textAlign: sidebarData.textAlign,
-        isBold: sidebarData.isBold,
-        isItalic: sidebarData.isItalic,
-        isStrikethrough: sidebarData.isStrikethrough,
-        borderWidth: sidebarData.borderWidth,
-        borderRadius: sidebarData.borderRadius,
-        nodeWidth: sidebarData.nodeWidth,
-        nodeHeight: sidebarData.nodeHeight,
-        padding: sidebarData.padding,
-        hasShadow: sidebarData.hasShadow,
-        shadowOpacity: sidebarData.shadowOpacity,
-        nodeOpacity: sidebarData.nodeOpacity,
-        selectedIcon: sidebarData.selectedIcon,
+        // ✅ PROPRIEDADES VISUAIS APENAS (SEM LABEL = SEM ALTERAÇÃO DE FORMA)
+        backgroundColor: sourceData.backgroundColor || sourceData.style?.backgroundColor || '#ffffff',
+        borderColor: sourceData.borderColor || sourceData.style?.borderColor || '#9ca3af',
+        textColor: sourceData.textColor || sourceData.style?.color || '#000000',
+        fontSize: sourceData.fontSize || 14,
+        fontFamily: sourceData.fontFamily || 'Inter',
+        textAlign: sourceData.textAlign || 'center',
+        isBold: sourceData.isBold || false,
+        isItalic: sourceData.isItalic || false,
+        isStrikethrough: sourceData.isStrikethrough || false,
+        borderWidth: sourceData.borderWidth || 2,
+        borderRadius: sourceData.borderRadius || 8,
+        nodeWidth: sourceData.nodeWidth || 'auto',
+        nodeHeight: sourceData.nodeHeight || 'auto',
+        padding: sourceData.padding || 16,
+        hasShadow: sourceData.hasShadow !== false,
+        shadowOpacity: sourceData.shadowOpacity || 0.1,
+        nodeOpacity: sourceData.nodeOpacity || 1,
+        selectedIcon: sourceData.selectedIcon || '',
       },
-      sourceNodeId: selectedNode.id
+      sourceNodeId: selectedNode.id,
+      copiedAt: Date.now() // ✅ TIMESTAMP PARA DEBUG
     };
 
-    console.log('Copying node template with SIDEBAR data:', nodeTemplate.data);
+    console.log('🎨 COPYING NODE TEMPLATE - Shape will be preserved:', {
+      nodeId: selectedNode.id,
+      originalShape: selectedNode.data?.label || 'unknown',
+      templateData: nodeTemplate.data,
+      dataSource: sidebarData ? 'sidebar' : 'node fallback',
+      timestamp: nodeTemplate.copiedAt
+    });
+    
     setGlobalTemplate(nodeTemplate);
     
     setShowTemplateSuccess(true);
     setTimeout(() => setShowTemplateSuccess(false), 2000);
-  }, [selectedNode, currentSidebarNodeDataRef]);
+  }, [selectedNode, currentSidebarNodeDataRef, setGlobalTemplate]);
 
   // =============== FUNÇÃO PARA COPIAR TEMPLATE DE EDGE ===============
   const copyEdgeTemplate = useCallback(() => {
-    if (!selectedEdge) return;
+    if (!selectedEdge) {
+      console.warn('No edge selected for template copying');
+      return;
+    }
     
     const sidebarData = currentSidebarEdgeDataRef.current;
     
-    if (!sidebarData) {
-      console.warn('Sidebar edge data not available, falling back to edge data');
-      return;
-    }
+    // Fallback: usar dados do próprio edge quando sidebar data não está disponível
+    const sourceData = sidebarData || {
+      type: selectedEdge.type || 'smoothstep',
+      animated: selectedEdge.animated !== false,
+      color: selectedEdge.style?.stroke || '#374151',
+      width: selectedEdge.style?.strokeWidth || 2,
+      opacity: selectedEdge.style?.opacity || 1,
+      style: selectedEdge.style?.strokeDasharray ? 
+        (selectedEdge.style.strokeDasharray === "2,2" ? "dotted" : "dashed") : "solid",
+      labelColor: selectedEdge.labelStyle?.fill || '#374151',
+      labelBold: selectedEdge.labelStyle?.fontWeight === 'bold' || false,
+      labelItalic: selectedEdge.labelStyle?.fontStyle === 'italic' || false,
+      labelUnderline: selectedEdge.labelStyle?.textDecoration === 'underline' || false,
+      arrowType: typeof selectedEdge.markerEnd === 'string' ? selectedEdge.markerEnd : selectedEdge.markerEnd?.type || 'none',
+      arrowSize: typeof selectedEdge.markerEnd === 'object' && selectedEdge.markerEnd ? (selectedEdge.markerEnd as any).width || 20 : 20,
+      hasStartArrow: !!selectedEdge.markerStart,
+    };
     
     const edgeTemplate = {
       type: 'edge',
       data: {
-        type: sidebarData.type,
-        animated: sidebarData.animated,
-        color: sidebarData.color,
-        width: sidebarData.width,
-        opacity: sidebarData.opacity,
-        style: sidebarData.style,
-        labelColor: sidebarData.labelColor,
-        labelBold: sidebarData.labelBold,
-        labelItalic: sidebarData.labelItalic,
-        labelUnderline: sidebarData.labelUnderline,
-        arrowType: sidebarData.arrowType,
-        arrowSize: sidebarData.arrowSize,
-        hasStartArrow: sidebarData.hasStartArrow,
+        type: sourceData.type,
+        animated: sourceData.animated,
+        color: sourceData.color,
+        width: sourceData.width,
+        opacity: sourceData.opacity,
+        style: sourceData.style,
+        labelColor: sourceData.labelColor,
+        labelBold: sourceData.labelBold,
+        labelItalic: sourceData.labelItalic,
+        labelUnderline: sourceData.labelUnderline,
+        arrowType: sourceData.arrowType,
+        arrowSize: sourceData.arrowSize,
+        hasStartArrow: sourceData.hasStartArrow,
       },
-      sourceEdgeId: selectedEdge.id
+      sourceEdgeId: selectedEdge.id,
+      copiedAt: Date.now() // ✅ TIMESTAMP PARA DEBUG
     };
 
-    console.log('Copying edge template with SIDEBAR data:', edgeTemplate.data);
+    console.log('🎨 COPYING EDGE TEMPLATE:', {
+      edgeId: selectedEdge.id,
+      templateData: edgeTemplate.data,
+      dataSource: sidebarData ? 'sidebar' : 'edge fallback',
+      timestamp: edgeTemplate.copiedAt
+    });
+    
     setGlobalTemplate(edgeTemplate);
     
     setShowTemplateSuccess(true);
     setTimeout(() => setShowTemplateSuccess(false), 2000);
-  }, [selectedEdge, currentSidebarEdgeDataRef]);
+  }, [selectedEdge, currentSidebarEdgeDataRef, setGlobalTemplate]);
 
   // =============== FUNÇÃO PARA APLICAR TEMPLATE EM NÓ ===============
   const applyNodeTemplate = useCallback(() => {
-    if (!globalTemplate || globalTemplate.type !== 'node' || !selectedNode) return;
+    if (!globalTemplate || globalTemplate.type !== 'node' || !selectedNode) {
+      console.warn('Cannot apply node template:', {
+        hasTemplate: !!globalTemplate,
+        templateType: globalTemplate?.type,
+        hasSelectedNode: !!selectedNode
+      });
+      return;
+    }
 
     const templateData = globalTemplate.data;
-    console.log('Applying node template data:', templateData);
+    
+    console.log('🎨 APPLYING NODE TEMPLATE - Shape preserved:', {
+      targetNodeId: selectedNode.id,
+      targetOriginalShape: selectedNode.data?.label || 'unknown',
+      templateData: templateData,
+      templateCopiedAt: globalTemplate.copiedAt,
+      applyingAt: Date.now()
+    });
 
+    // ✅ CRUCIAL: Não incluir 'label' para preservar a forma geométrica
     const nodeUpdates = {
-      label: templateData.label,
       backgroundColor: templateData.backgroundColor,
       borderColor: templateData.borderColor,
       textColor: templateData.textColor,
@@ -136,6 +191,9 @@ export const useTemplateLogic = ({
 
     if (updateNodeFuncRef.current) {
       updateNodeFuncRef.current(selectedNode.id, nodeUpdates);
+      console.log('✅ Node template applied successfully');
+    } else {
+      console.error('❌ updateNodeFuncRef.current is null');
     }
 
     setShowTemplateSuccess(true);
@@ -144,10 +202,23 @@ export const useTemplateLogic = ({
 
   // =============== FUNÇÃO PARA APLICAR TEMPLATE EM EDGE ===============
   const applyEdgeTemplate = useCallback(() => {
-    if (!globalTemplate || globalTemplate.type !== 'edge' || !selectedEdge) return;
+    if (!globalTemplate || globalTemplate.type !== 'edge' || !selectedEdge) {
+      console.warn('Cannot apply edge template:', {
+        hasTemplate: !!globalTemplate,
+        templateType: globalTemplate?.type,
+        hasSelectedEdge: !!selectedEdge
+      });
+      return;
+    }
 
     const templateData = globalTemplate.data;
-    console.log('Applying edge template data:', templateData);
+    
+    console.log('🎨 APPLYING EDGE TEMPLATE:', {
+      targetEdgeId: selectedEdge.id,
+      templateData: templateData,
+      templateCopiedAt: globalTemplate.copiedAt,
+      applyingAt: Date.now()
+    });
 
     const edgeUpdates: any = {
       type: templateData.type,
@@ -192,6 +263,9 @@ export const useTemplateLogic = ({
 
     if (updateEdgeFuncRef.current) {
       updateEdgeFuncRef.current(selectedEdge.id, edgeUpdates);
+      console.log('✅ Edge template applied successfully');
+    } else {
+      console.error('❌ updateEdgeFuncRef.current is null');
     }
 
     setShowTemplateSuccess(true);
@@ -200,8 +274,9 @@ export const useTemplateLogic = ({
 
   // =============== FUNÇÃO PARA LIMPAR TEMPLATE ===============
   const clearTemplate = useCallback(() => {
+    console.log('🗑️ Clearing template');
     setGlobalTemplate(null);
-  }, []);
+  }, [setGlobalTemplate]);
 
   // =============== FUNÇÃO PARA ATUALIZAR DADOS ATUAIS DA SIDEBAR ===============
   const updateCurrentSidebarData = useCallback((nodeData: any, edgeData: any) => {
@@ -210,14 +285,15 @@ export const useTemplateLogic = ({
   }, [currentSidebarNodeDataRef, currentSidebarEdgeDataRef]);
 
   return {
-    globalTemplate,
-    setGlobalTemplate,
+    // ✅ NÃO RETORNA globalTemplate/setGlobalTemplate (usa os externos)
     showTemplateSuccess,
     copyNodeTemplate,
     copyEdgeTemplate,
     applyNodeTemplate,
     applyEdgeTemplate,
     clearTemplate,
-    updateCurrentSidebarData
+    updateCurrentSidebarData,
+    hasNodeTemplate: globalTemplate?.type === 'node',
+    hasEdgeTemplate: globalTemplate?.type === 'edge'
   };
 };

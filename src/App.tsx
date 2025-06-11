@@ -56,6 +56,10 @@ const App = () => {
     aiModalManuallyClosed,
     setAiModalManuallyClosed,
     
+    // Estados do template global
+    globalTemplate,
+    setGlobalTemplate,
+    
     // Referências
     updateNodeFuncRef,
     updateEdgeFuncRef,
@@ -65,24 +69,24 @@ const App = () => {
   } = useAppState();
 
   // =============== LÓGICA DE TEMPLATES ===============
-  const {
-    globalTemplate,
-    setGlobalTemplate,
-    showTemplateSuccess,
-    copyNodeTemplate,
-    copyEdgeTemplate,
-    applyNodeTemplate,
-    applyEdgeTemplate,
-    clearTemplate,
-    updateCurrentSidebarData
-  } = useTemplateLogic({
-    selectedNode,
-    selectedEdge,
-    currentSidebarNodeDataRef,
-    currentSidebarEdgeDataRef,
-    updateNodeFuncRef,
-    updateEdgeFuncRef
-  });
+const {
+  showTemplateSuccess,
+  copyNodeTemplate,
+  copyEdgeTemplate,
+  applyNodeTemplate,
+  applyEdgeTemplate,
+  clearTemplate,
+  updateCurrentSidebarData
+} = useTemplateLogic({
+  selectedNode,
+  selectedEdge,
+  currentSidebarNodeDataRef,
+  currentSidebarEdgeDataRef,
+  updateNodeFuncRef,
+  updateEdgeFuncRef,
+  globalTemplate,        // ✅ PASSAR O ESTADO GLOBAL
+  setGlobalTemplate      // ✅ PASSAR A FUNÇÃO SETTER
+});
 
   // =============== HANDLERS ADICIONAIS PARA TEMPLATES ===============
   const handleClearTemplate = () => {

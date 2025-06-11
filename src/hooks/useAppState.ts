@@ -40,6 +40,7 @@ export const useAppState = () => {
   const [currentNodes, setCurrentNodes] = useState<Node[]>([]);
   const [currentEdges, setCurrentEdges] = useState<Edge[]>([]);
   const [editingFlowId, setEditingFlowId] = useState<string | null>(null);
+  const [globalTemplate, setGlobalTemplate] = useState<any>(null);
 
   // =============== ESTADOS DO AI GENERATOR ===============
   const [showAIGenerator, setShowAIGenerator] = useState(true);
@@ -186,6 +187,8 @@ export const useAppState = () => {
     setSelectedNodes,
     selectedEdges,
     setSelectedEdges,
+    globalTemplate,
+    setGlobalTemplate,
     
     // Estados de dados
     flowTitle,
