@@ -146,21 +146,42 @@ const CustomNode = ({ data, selected, id }: NodeProps) => {
       }
 
       case "ellipse": {
-        const { width, height } = getDimensions(156, 156);
+        const { width, height } = getDimensions(156, 156); // Mantém área quadrada para conexões
         
         return (
           <div 
-            className={`border shadow-md transition-all duration-200 ${selectedClass}`}
+            className={`transition-all duration-200 ${selectedClass}`}
             style={{
-              ...baseStyle,
-              borderRadius: '50%',
               width: `${width}px`,
               height: `${height}px`,
               minWidth: `${width}px`,
               minHeight: `${height}px`,
+              backgroundColor: 'transparent', // Container invisível
+              border: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              position: 'relative',
             }}
           >
-            {renderTextContent()}
+            {/* Elipse visual com todas as propriedades */}
+            <div
+              className="shadow-md"
+              style={{
+                ...baseStyle, // Todos os estilos originais
+                borderRadius: '50%',
+                width: `${width * 0.9}px`,    // 90% = ~140px (elíptica)
+                height: `${height * 0.65}px`, // 65% = ~101px (elíptica)
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                // Manter todas as propriedades visuais
+                border: `${baseStyle.borderWidth || 2}px solid ${baseStyle.borderColor}`,
+                backgroundColor: baseStyle.backgroundColor,
+              }}
+            >
+              {renderTextContent()}
+            </div>
           </div>
         );
       }
