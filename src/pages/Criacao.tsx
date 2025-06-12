@@ -16,12 +16,13 @@ import type { Edge, Node, Connection, NodeChange } from "reactflow";
 import CustomNode from "../components/CustomNode";
 import "reactflow/dist/style.css";
 import { DraggableStepEdge } from "../components/edges/DraggableStepEdge";
-import "reactflow/dist/style.css";
+import { SelectionBox } from '../components/SelectionBox';
+import { useAreaSelection } from '../hooks/useAreaSelection';
 
 const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
 
-// Definir nodeTypes fora do componente para evitar recriação
+// Definir nodeTypes e edgeTypes fora do componente para evitar recriação
 const nodeTypes = {
   custom: CustomNode,
 };
@@ -40,12 +41,13 @@ interface CriacaoCanvasProps {
   onMultipleNodesSelect?: (nodes: Node[]) => void;
   onMultipleEdgesSelect?: (edges: Edge[]) => void;
   onCanvasDataUpdate?: (nodes: Node[], edges: Edge[]) => void;
-  // NOVA prop para carregamento de dados
   setLoadCanvasDataFunc?: (func: (nodes: Node[], edges: Edge[]) => void) => void;
 }
 
-const CriacaoCanvas = ({
-  selectedEdge,
+// Componente CriacaoCanvas
+const CriacaoCanvas = ({ 
+  selectedNode: _selectedNode,     // Prefixo _ indica "não usado diretamente"
+  selectedEdge, 
   onNodeSelect, 
   onEdgeSelect, 
   setUpdateNodeFunc, 
@@ -61,211 +63,186 @@ const CriacaoCanvas = ({
   const [showInstructions, setShowInstructions] = useState(true);
 
   // NOVA: Função para carregar dados no canvas
-const loadCanvasData = useCallback((newNodes: Node[], newEdges: Edge[]) => {
-  console.log('🎨 CriacaoCanvas: Carregando dados...');
-  console.log('📦 Nodes:', newNodes.length, 'Edges:', newEdges.length);
-  
-  if (!newNodes || !newEdges) {
-    console.error('❌ Dados inválidos recebidos');
-    return;
-  }
-
-  // Processar nós para garantir compatibilidade (mantido exatamente igual)
-  const processedNodes = newNodes.map((node, index) => {
-    const processedNode = {
-      ...node,
-      id: node.id || `node-${Date.now()}-${index}`,
-      type: node.type || 'custom',
-      position: node.position || { x: 100 + index * 200, y: 100 },
-      data: {
-        label: 'Nó',
-        backgroundColor: '#ffffff',
-        borderColor: '#9ca3af',
-        borderWidth: 2,
-        borderRadius: 8,
-        fontSize: 14,
-        fontFamily: 'Inter',
-        textAlign: 'center',
-        textColor: '#000000',
-        nodeWidth: 'auto',
-        nodeHeight: 'auto',
-        padding: 16,
-        hasShadow: true,
-        shadowOpacity: 0.1,
-        nodeOpacity: 1,
-        isBold: false,
-        isItalic: false,
-        isStrikethrough: false,
-        selectedIcon: '',
-        isInteractive: false,
-        actionType: 'none',
-        linkedFlowId: '',
-        customContent: {},
-        ...node.data // Sobrescrever com dados originais
-      }
-    };
+  const loadCanvasData = useCallback((newNodes: Node[], newEdges: Edge[]) => {
+    console.log('🎨 CriacaoCanvas: Carregando dados...');
+    console.log('📦 Nodes:', newNodes.length, 'Edges:', newEdges.length);
     
-    console.log(`🔧 Node ${index} processado:`, processedNode.data.label);
-    return processedNode;
-  });
-
-  // MODIFICADO: Processar edges - agora NÃO torna todas arrastáveis por padrão
-  const processedEdges = newEdges.map((edge, index) => {
-    // MUDANÇA: Só é arrastável se explicitamente for do tipo 'draggableStep'
-    const shouldBeDraggable = edge.type === 'draggableStep' || edge.data?.canBeDragged === true;
-
-    const processedEdge = {
-      ...edge,
-      id: edge.id || `edge-${Date.now()}-${index}`,
-      // MUDANÇA: Manter tipo original, não forçar draggableStep
-      type: shouldBeDraggable ? 'draggableStep' : (edge.type || 'smoothstep'),
-      style: {
-        stroke: '#b1b1b7',
-        strokeWidth: 2,
-        ...edge.style // Manter estilos originais
-      },
-      markerEnd: edge.markerEnd || {
-        type: MarkerType.ArrowClosed,
-        width: 20,
-        height: 20,
-        color: edge.style?.stroke || '#b1b1b7'
-      },
-      data: {
-        // Manter dados originais
-        ...edge.data,
-        
-        // MODIFICADO: Dados específicos para edges arrastavéis
-        controlPoints: edge.data?.controlPoints || [],
-        canBeDragged: shouldBeDraggable, // Baseado apenas no tipo explícito
-        isDragging: false,
-        
-        // Preservar dados originais para restauração posterior
-        originalStroke: edge.data?.originalStroke || edge.style?.stroke || '#b1b1b7',
-        originalStrokeWidth: edge.data?.originalStrokeWidth || edge.style?.strokeWidth || 2,
-        originalOpacity: edge.data?.originalOpacity || edge.style?.opacity || 1,
-        originalType: edge.data?.originalType || edge.type || 'smoothstep',
-        originalAnimated: edge.data?.originalAnimated !== undefined ? edge.data.originalAnimated : (edge.animated || false),
-        originalMarkerEnd: edge.data?.originalMarkerEnd || edge.markerEnd,
-        originalMarkerStart: edge.data?.originalMarkerStart || edge.markerStart,
-        originalLabelStyle: edge.data?.originalLabelStyle || {}
-      }
-    };
-    
-    console.log(`🔗 Edge ${index} processado:`, {
-      id: processedEdge.id,
-      type: processedEdge.type,
-      draggable: processedEdge.data.canBeDragged,
-      controlPoints: processedEdge.data.controlPoints.length
-    });
-    
-    return processedEdge;
-  });
-
-  console.log('✅ Aplicando nodes ao canvas:', processedNodes.length);
-  console.log('🔗 Aplicando edges ao canvas:', processedEdges.length, 
-    `(${processedEdges.filter(e => e.data.canBeDragged).length} arrastavéis)`);
-  
-  setNodes(processedNodes);
-  setEdges(processedEdges); // ← MODIFICADO: usar edges processadas
-  
-  // Limpar seleções (mantido igual)
-  onNodeSelect(null);
-  onEdgeSelect(null);
-  
-  // Esconder instruções se houver conteúdo (mantido igual)
-  if (processedNodes.length > 0) {
-    setShowInstructions(false);
-  }
-  
-  console.log('🎉 Canvas atualizado com sucesso!');
-  console.log('📊 Resumo:', {
-    nodes: processedNodes.length,
-    edges: processedEdges.length,
-    draggableEdges: processedEdges.filter(e => e.data.canBeDragged).length
-  });
-}, [setNodes, setEdges, onNodeSelect, onEdgeSelect, setShowInstructions]);
-// ↑ ADICIONAR setShowInstructions nas dependências se ela existir
-
-  // Registrar a função de carregamento no App
-useEffect(() => {
-  console.log('🔗 Registrando função loadCanvasData');
-  
-  if (setLoadCanvasDataFunc) {
-    setLoadCanvasDataFunc(loadCanvasData);
-    console.log('✅ Função registrada com sucesso');
-  } else {
-    console.warn('⚠️ setLoadCanvasDataFunc não disponível');
-  }
-  
-  // Cleanup function para evitar vazamentos
-  return () => {
-    if (setLoadCanvasDataFunc) {
-      setLoadCanvasDataFunc(() => {});
-    }
-  };
-}, [loadCanvasData, setLoadCanvasDataFunc]);
-
-// SUBSTITUIR sua função onConnect existente por esta versão expandida:
-
-const onConnect = useCallback(
-  (params: Edge | Connection) => {
-    console.log('Connection params:', params);
-
-    if (!params.source || !params.target) {
-      console.error('Invalid connection params:', params);
+    if (!newNodes || !newEdges) {
+      console.error('❌ Dados inválidos recebidos');
       return;
     }
 
-    // MODIFICAÇÃO: Criar conexão smoothstep normal por padrão
-    const newEdge: Edge = {
-      id: `edge-${+new Date()}`,
-      source: params.source,
-      target: params.target,
-      sourceHandle: params.sourceHandle || null,
-      targetHandle: params.targetHandle || null,
-      type: 'smoothstep', // ← MODIFICADO: usar smoothstep normal por padrão
-      animated: true,
-      style: { 
-        stroke: '#374151', 
-        strokeWidth: 2,
-        opacity: 1,
-        cursor: 'pointer'
-      },
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        width: 20,
-        height: 20,
-        color: '#374151',
-      },
-      data: {
-        // Dados para controle de arraste (inicialmente desabilitado)
-        controlPoints: [],
-        canBeDragged: false, // ← MODIFICADO: não arrastável por padrão
-        isDragging: false,
-        
-        // Dados originais para restauração
-        originalStroke: '#374151',
-        originalStrokeWidth: 2,
-        originalOpacity: 1,
-        originalType: 'smoothstep',
-        originalAnimated: true,
-        originalMarkerEnd: {
+    // Processar nós para garantir compatibilidade
+    const processedNodes = newNodes.map((node, index) => {
+      const processedNode = {
+        ...node,
+        id: node.id || `node-${Date.now()}-${index}`,
+        type: node.type || 'custom',
+        position: node.position || { x: 100 + index * 200, y: 100 },
+        data: {
+          label: 'Nó',
+          backgroundColor: '#ffffff',
+          borderColor: '#9ca3af',
+          borderWidth: 2,
+          borderRadius: 8,
+          fontSize: 14,
+          fontFamily: 'Inter',
+          textAlign: 'center',
+          textColor: '#000000',
+          nodeWidth: 'auto',
+          nodeHeight: 'auto',
+          padding: 16,
+          hasShadow: true,
+          shadowOpacity: 0.1,
+          nodeOpacity: 1,
+          isBold: false,
+          isItalic: false,
+          isStrikethrough: false,
+          selectedIcon: '',
+          isInteractive: false,
+          actionType: 'none',
+          linkedFlowId: '',
+          customContent: {},
+          ...node.data
+        }
+      };
+      
+      console.log(`🔧 Node ${index} processado:`, processedNode.data.label);
+      return processedNode;
+    });
+
+    // Processar edges
+    const processedEdges = newEdges.map((edge, index) => {
+      const shouldBeDraggable = edge.type === 'draggableStep' || edge.data?.canBeDragged === true;
+
+      const processedEdge = {
+        ...edge,
+        id: edge.id || `edge-${Date.now()}-${index}`,
+        type: shouldBeDraggable ? 'draggableStep' : (edge.type || 'smoothstep'),
+        style: {
+          stroke: '#b1b1b7',
+          strokeWidth: 2,
+          ...edge.style
+        },
+        markerEnd: edge.markerEnd || {
+          type: MarkerType.ArrowClosed,
+          width: 20,
+          height: 20,
+          color: edge.style?.stroke || '#b1b1b7'
+        },
+        data: {
+          ...edge.data,
+          controlPoints: edge.data?.controlPoints || [],
+          canBeDragged: shouldBeDraggable,
+          isDragging: false,
+          originalStroke: edge.data?.originalStroke || edge.style?.stroke || '#b1b1b7',
+          originalStrokeWidth: edge.data?.originalStrokeWidth || edge.style?.strokeWidth || 2,
+          originalOpacity: edge.data?.originalOpacity || edge.style?.opacity || 1,
+          originalType: edge.data?.originalType || edge.type || 'smoothstep',
+          originalAnimated: edge.data?.originalAnimated !== undefined ? edge.data.originalAnimated : (edge.animated || false),
+          originalMarkerEnd: edge.data?.originalMarkerEnd || edge.markerEnd,
+          originalMarkerStart: edge.data?.originalMarkerStart || edge.markerStart,
+          originalLabelStyle: edge.data?.originalLabelStyle || {}
+        }
+      };
+      
+      console.log(`🔗 Edge ${index} processado:`, {
+        id: processedEdge.id,
+        type: processedEdge.type,
+        draggable: processedEdge.data.canBeDragged
+      });
+      
+      return processedEdge;
+    });
+
+    console.log('✅ Aplicando dados ao canvas');
+    setNodes(processedNodes);
+    setEdges(processedEdges);
+    
+    // Limpar seleções
+    onNodeSelect(null);
+    onEdgeSelect(null);
+    
+    // Esconder instruções se houver conteúdo
+    if (processedNodes.length > 0) {
+      setShowInstructions(false);
+    }
+    
+    console.log('🎉 Canvas atualizado com sucesso!');
+  }, [setNodes, setEdges, onNodeSelect, onEdgeSelect, setShowInstructions]);
+
+  // Registrar a função de carregamento
+  useEffect(() => {
+    console.log('🔗 Registrando função loadCanvasData');
+    
+    if (setLoadCanvasDataFunc) {
+      setLoadCanvasDataFunc(loadCanvasData);
+      console.log('✅ Função registrada com sucesso');
+    }
+    
+    return () => {
+      if (setLoadCanvasDataFunc) {
+        setLoadCanvasDataFunc(() => {});
+      }
+    };
+  }, [loadCanvasData, setLoadCanvasDataFunc]);
+
+  // Função para conectar nós
+  const onConnect = useCallback(
+    (params: Edge | Connection) => {
+      console.log('Connection params:', params);
+
+      if (!params.source || !params.target) {
+        console.error('Invalid connection params:', params);
+        return;
+      }
+
+      const newEdge: Edge = {
+        id: `edge-${+new Date()}`,
+        source: params.source,
+        target: params.target,
+        sourceHandle: params.sourceHandle || null,
+        targetHandle: params.targetHandle || null,
+        type: 'smoothstep',
+        animated: true,
+        style: { 
+          stroke: '#374151', 
+          strokeWidth: 2,
+          opacity: 1,
+          cursor: 'pointer'
+        },
+        markerEnd: {
           type: MarkerType.ArrowClosed,
           width: 20,
           height: 20,
           color: '#374151',
+        },
+        data: {
+          controlPoints: [],
+          canBeDragged: false,
+          isDragging: false,
+          originalStroke: '#374151',
+          originalStrokeWidth: 2,
+          originalOpacity: 1,
+          originalType: 'smoothstep',
+          originalAnimated: true,
+          originalMarkerEnd: {
+            type: MarkerType.ArrowClosed,
+            width: 20,
+            height: 20,
+            color: '#374151',
+          }
         }
-      }
-    };
+      };
 
-    console.log('Nova conexão criada:', newEdge);
-    setEdges((edges) => addEdge(newEdge, edges));
-  },
-  [setEdges]
-);
+      console.log('Nova conexão criada:', newEdge);
+      setEdges((edges) => addEdge(newEdge, edges));
+    },
+    [setEdges]
+  );
 
-const onDrop = useCallback(
-  (event: React.DragEvent) => {
+  // Função para drop de elementos
+  const handleDrop = useCallback((event: React.DragEvent) => {
     event.preventDefault();
     const type = event.dataTransfer.getData("application/reactflow");
     if (!type) return;
@@ -276,7 +253,6 @@ const onDrop = useCallback(
       y: event.clientY - bounds.top,
     });
 
-    // ✅ MANTER EXATAMENTE COMO ESTÁ - configuração base padrão
     const newNodeData = { 
       label: type,
       text: type,
@@ -304,25 +280,24 @@ const onDrop = useCallback(
       customContent: {},
     };
 
-    // 🆕 APENAS ADICIONAR - customizações específicas para post-it
+    // Customizações específicas para post-it
     if (type === 'postit') {
       newNodeData.text = "Nova anotação";
-      newNodeData.backgroundColor = "#fbbf24";  // Amarelo post-it
-      newNodeData.borderColor = "#f59e0b";      // Borda mais escura
-      newNodeData.textColor = "#1f2937";        // Texto escuro
-      newNodeData.fontSize = 12;                // Fonte menor
-      newNodeData.textAlign = "left";           // Alinhamento à esquerda
-      newNodeData.nodeWidth = "140";            // Largura específica
-      newNodeData.nodeHeight = "120";           // Altura específica
-      newNodeData.padding = 12;                 // Padding menor
-      newNodeData.borderWidth = 1;              // Borda mais fina
-      newNodeData.borderRadius = 4;             // Cantos menos arredondados
-      newNodeData.shadowOpacity = 0.15;         // Sombra um pouco mais forte
-      newNodeData.nodeOpacity = 0.95;           // Ligeiramente translúcido
-      newNodeData.selectedIcon = "📝";          // Ícone padrão
+      newNodeData.backgroundColor = "#fbbf24";
+      newNodeData.borderColor = "#f59e0b";
+      newNodeData.textColor = "#1f2937";
+      newNodeData.fontSize = 12;
+      newNodeData.textAlign = "left";
+      newNodeData.nodeWidth = "140";
+      newNodeData.nodeHeight = "120";
+      newNodeData.padding = 12;
+      newNodeData.borderWidth = 1;
+      newNodeData.borderRadius = 4;
+      newNodeData.shadowOpacity = 0.15;
+      newNodeData.nodeOpacity = 0.95;
+      newNodeData.selectedIcon = "📝";
     }
 
-    // ✅ MANTER EXATAMENTE COMO ESTÁ
     const newNode: Node = {
       id: `node-${+new Date()}`,
       type: "custom",
@@ -332,107 +307,97 @@ const onDrop = useCallback(
 
     console.log('Creating new node with data:', newNodeData);
     setNodes((nds) => nds.concat(newNode));
-  },
-  [project, setNodes]
-);
+  }, [project, setNodes]);
 
-// ✅ MANTER TODAS AS OUTRAS FUNÇÕES EXATAMENTE IGUAIS
+  const handleDragOver = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+  }, []);
 
-const onDragOver = useCallback((event: React.DragEvent) => {
-  event.preventDefault();
-  event.dataTransfer.dropEffect = "move";
-}, []);
+  // Função para atualizar nós
+  const handleUpdateNode = useCallback((nodeId: string, updates: any) => {
+    console.log('CriacaoCanvas: Updating node', nodeId, 'with:', updates);
+    
+    setNodes((nds) =>
+      nds.map((node) => {
+        if (node.id === nodeId) {
+          const updatedNode = { ...node, data: { ...node.data, ...updates } };
+          console.log('CriacaoCanvas: Node updated - Full data:', updatedNode.data);
+          return updatedNode;
+        }
+        return node;
+      })
+    );
+  }, [setNodes]);
 
-// Função que realmente atualiza os nodes no canvas
-const handleUpdateNode = useCallback((nodeId: string, updates: any) => {
-  console.log('CriacaoCanvas: Updating node', nodeId, 'with:', updates);
-  
-  setNodes((nds) =>
-    nds.map((node) => {
-      if (node.id === nodeId) {
-        const updatedNode = { ...node, data: { ...node.data, ...updates } };
-        console.log('CriacaoCanvas: Node updated - Full data:', updatedNode.data);
-        return updatedNode;
-      }
-      return node;
-    })
-  );
-}, [setNodes]);
-
-  // Função que realmente atualiza os edges no canvas
-// SUBSTITUIR a função handleUpdateEdge existente por esta versão expandida:
-
-const handleUpdateEdge = useCallback((edgeId: string, updates: any) => {
-  console.log('CriacaoCanvas: Updating edge', edgeId, 'with:', updates);
-  
-  setEdges((eds) =>
-    eds.map((edge) => {
-      if (edge.id === edgeId) {
-        const updatedEdge = { 
-          ...edge, 
-          ...updates,
-          style: edge.style ? { ...edge.style, ...updates.style } : updates.style,
-          markerEnd: updates.markerEnd === null ? undefined : 
-            (updates.markerEnd ? 
-              (edge.markerEnd && typeof edge.markerEnd === 'object' && typeof updates.markerEnd === 'object' ? 
-                { ...edge.markerEnd, ...updates.markerEnd } : 
-                updates.markerEnd) 
-              : edge.markerEnd),
-          markerStart: updates.markerStart === null ? undefined :
-            (updates.markerStart ? 
-              (edge.markerStart && typeof edge.markerStart === 'object' && typeof updates.markerStart === 'object' ? 
-                { ...edge.markerStart, ...updates.markerStart } : 
-                updates.markerStart) 
-              : edge.markerStart),
-          data: {
-            ...edge.data,
-            // ADICIONAR: Suporte a pontos de controle para edges arrastavéis
-            controlPoints: updates.controlPoints !== undefined ? 
-              updates.controlPoints : 
-              edge.data?.controlPoints || [],
-            // ADICIONAR: Flag para indicar se a edge pode ser arrastada
-            canBeDragged: updates.canBeDragged !== undefined ? 
-              updates.canBeDragged : 
-              edge.data?.canBeDragged || false,
-            // ADICIONAR: Flag para indicar se está sendo arrastada
-            isDragging: updates.isDragging !== undefined ? 
-              updates.isDragging : 
-              edge.data?.isDragging || false,
-            // Dados originais existentes
-            originalStroke: updates.style?.stroke || edge.data?.originalStroke || edge.style?.stroke,
-            originalStrokeWidth: updates.style?.strokeWidth || edge.data?.originalStrokeWidth || edge.style?.strokeWidth,
-            originalOpacity: updates.style?.opacity || edge.data?.originalOpacity || edge.style?.opacity,
-            originalType: updates.type || edge.data?.originalType || edge.type,
-            originalAnimated: updates.animated !== undefined ? updates.animated : edge.data?.originalAnimated,
-            originalMarkerEnd: updates.markerEnd === null ? null : 
+  // Função para atualizar edges
+  const handleUpdateEdge = useCallback((edgeId: string, updates: any) => {
+    console.log('CriacaoCanvas: Updating edge', edgeId, 'with:', updates);
+    
+    setEdges((eds) =>
+      eds.map((edge) => {
+        if (edge.id === edgeId) {
+          const updatedEdge = { 
+            ...edge, 
+            ...updates,
+            style: edge.style ? { ...edge.style, ...updates.style } : updates.style,
+            markerEnd: updates.markerEnd === null ? undefined : 
               (updates.markerEnd ? 
-                { ...edge.data?.originalMarkerEnd, ...updates.markerEnd } :
-                edge.data?.originalMarkerEnd),
-            originalMarkerStart: updates.markerStart === null ? null :
-              (updates.markerStart !== undefined ? 
-                updates.markerStart : 
-                edge.data?.originalMarkerStart),
-            originalLabelStyle: updates.labelStyle ? 
-              { ...edge.data?.originalLabelStyle, ...updates.labelStyle } :
-              edge.data?.originalLabelStyle,
-          }
-        };
-        console.log('CriacaoCanvas: Edge updated:', updatedEdge);
-        return updatedEdge;
-      }
-      return edge;
-    })
-  );
-}, [setEdges]);
+                (edge.markerEnd && typeof edge.markerEnd === 'object' && typeof updates.markerEnd === 'object' ? 
+                  { ...edge.markerEnd, ...updates.markerEnd } : 
+                  updates.markerEnd) 
+                : edge.markerEnd),
+            markerStart: updates.markerStart === null ? undefined :
+              (updates.markerStart ? 
+                (edge.markerStart && typeof edge.markerStart === 'object' && typeof updates.markerStart === 'object' ? 
+                  { ...edge.markerStart, ...updates.markerStart } : 
+                  updates.markerStart) 
+                : edge.markerStart),
+            data: {
+              ...edge.data,
+              controlPoints: updates.controlPoints !== undefined ? 
+                updates.controlPoints : 
+                edge.data?.controlPoints || [],
+              canBeDragged: updates.canBeDragged !== undefined ? 
+                updates.canBeDragged : 
+                edge.data?.canBeDragged || false,
+              isDragging: updates.isDragging !== undefined ? 
+                updates.isDragging : 
+                edge.data?.isDragging || false,
+              originalStroke: updates.style?.stroke || edge.data?.originalStroke || edge.style?.stroke,
+              originalStrokeWidth: updates.style?.strokeWidth || edge.data?.originalStrokeWidth || edge.style?.strokeWidth,
+              originalOpacity: updates.style?.opacity || edge.data?.originalOpacity || edge.style?.opacity,
+              originalType: updates.type || edge.data?.originalType || edge.type,
+              originalAnimated: updates.animated !== undefined ? updates.animated : edge.data?.originalAnimated,
+              originalMarkerEnd: updates.markerEnd === null ? null : 
+                (updates.markerEnd ? 
+                  { ...edge.data?.originalMarkerEnd, ...updates.markerEnd } :
+                  edge.data?.originalMarkerEnd),
+              originalMarkerStart: updates.markerStart === null ? null :
+                (updates.markerStart !== undefined ? 
+                  updates.markerStart : 
+                  edge.data?.originalMarkerStart),
+              originalLabelStyle: updates.labelStyle ? 
+                { ...edge.data?.originalLabelStyle, ...updates.labelStyle } :
+                edge.data?.originalLabelStyle,
+            }
+          };
+          console.log('CriacaoCanvas: Edge updated:', updatedEdge);
+          return updatedEdge;
+        }
+        return edge;
+      })
+    );
+  }, [setEdges]);
 
-  // Registra as funções de atualização no App
-useEffect(() => {
-  setUpdateNodeFunc(handleUpdateNode);
-  setUpdateEdgeFunc(handleUpdateEdge); 
-  if (setLoadCanvasDataFunc) {
-    setLoadCanvasDataFunc(loadCanvasData); 
-  }
-}, [handleUpdateNode, handleUpdateEdge, setUpdateNodeFunc, setUpdateEdgeFunc, loadCanvasData, setLoadCanvasDataFunc]);
+  // Registrar funções de atualização
+  useEffect(() => {
+    setUpdateNodeFunc(handleUpdateNode);
+    setUpdateEdgeFunc(handleUpdateEdge); 
+    if (setLoadCanvasDataFunc) {
+      setLoadCanvasDataFunc(loadCanvasData); 
+    }
+  }, [handleUpdateNode, handleUpdateEdge, setUpdateNodeFunc, setUpdateEdgeFunc, loadCanvasData, setLoadCanvasDataFunc]);
 
   // Enviar dados do canvas para o App quando houver mudanças
   useEffect(() => {
@@ -441,15 +406,24 @@ useEffect(() => {
     }
   }, [nodes, edges, onCanvasDataUpdate]);
 
-  // Detecta seleção através do clique no nó
+  // Handler para cliques em nós
   const handleNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
     event.stopPropagation();
     console.log('Node clicked:', node);
     console.log('Node data on click:', node.data);
+    
     onNodeSelect(node);
     onEdgeSelect(null);
+
+    // Selecionar apenas o nó clicado
+    setNodes((nds) =>
+      nds.map((n) => ({
+        ...n,
+        selected: n.id === node.id,
+      }))
+    );
     
-    // Desseleciona todos os edges mas volta para suas propriedades originais
+    // Desselecionar todos os edges e restaurar propriedades originais
     setEdges((eds) =>
       eds.map((edge) => ({
         ...edge,
@@ -477,13 +451,12 @@ useEffect(() => {
         labelStyle: edge.data?.originalLabelStyle || edge.labelStyle || { fill: '#374151' },
       }))
     );
-  }, [onNodeSelect, onEdgeSelect, setEdges]);
+  }, [onNodeSelect, onEdgeSelect, setNodes, setEdges]);
 
-  // CORREÇÃO: Simplificar captura de mudanças nos nós
+  // Handler para mudanças nos nós
   const handleNodesChange = useCallback((changes: NodeChange[]) => {
     onNodesChange(changes);
     
-    // Apenas processa seleções simples, sem sincronização complexa
     const selectionChange = changes.find(change => change.type === 'select');
     if (selectionChange && selectionChange.selected) {
       const selectedNode = nodes.find(n => n.id === selectionChange.id);
@@ -501,6 +474,14 @@ useEffect(() => {
     
     onEdgeSelect(edge);
     onNodeSelect(null);
+    
+    // Desselecionar todos os nós
+    setNodes((nds) =>
+      nds.map((n) => ({
+        ...n,
+        selected: false,
+      }))
+    );
     
     setEdges((eds) =>
       eds.map((e) => ({
@@ -531,13 +512,23 @@ useEffect(() => {
           (e.data?.originalLabelStyle || e.labelStyle || { fill: '#374151' }),
       }))
     );
-  }, [setEdges, onNodeSelect, onEdgeSelect]);
+  }, [onNodeSelect, onEdgeSelect, setNodes, setEdges]);
 
-  // Captura cliques no pano de fundo para desselecionar
+  // Handler para cliques no pano de fundo
   const handlePaneClick = useCallback(() => {
+    // Limpar seleção individual
     onNodeSelect(null);
     onEdgeSelect(null);
     
+    // Desselecionar todos os nós
+    setNodes((nds) =>
+      nds.map((n) => ({
+        ...n,
+        selected: false,
+      }))
+    );
+    
+    // Desselecionar todos os edges e restaurar propriedades originais
     setEdges((eds) =>
       eds.map((edge) => ({
         ...edge,
@@ -561,7 +552,7 @@ useEffect(() => {
         labelStyle: edge.data?.originalLabelStyle || edge.labelStyle || { fill: '#374151' },
       }))
     );
-  }, [onNodeSelect, onEdgeSelect, setEdges]);
+  }, [onNodeSelect, onEdgeSelect, setNodes, setEdges]);
 
   // Handler para mudanças de seleção múltipla
   const handleSelectionChange = useCallback((selectedElements: any) => {
@@ -570,6 +561,7 @@ useEffect(() => {
     
     console.log('Selection changed:', { nodes: selectedNodes, edges: selectedEdges });
     
+    // Notificar callbacks se existirem
     if (typeof onMultipleNodesSelect === 'function') {
       onMultipleNodesSelect(selectedNodes);
     }
@@ -577,6 +569,7 @@ useEffect(() => {
       onMultipleEdgesSelect(selectedEdges);
     }
     
+    // Lógica de seleção individual
     if (selectedNodes.length === 1 && selectedEdges.length === 0) {
       onNodeSelect(selectedNodes[0]);
       onEdgeSelect(null);
@@ -587,194 +580,240 @@ useEffect(() => {
       onNodeSelect(null);
       onEdgeSelect(null);
     } else {
+      // Múltiplos elementos selecionados - limpar seleção individual
       onNodeSelect(null);
       onEdgeSelect(null);
     }
   }, [onNodeSelect, onEdgeSelect, onMultipleNodesSelect, onMultipleEdgesSelect]);
 
+  // Hook de área de seleção (CORRETO - chamado apenas uma vez)
+  const {
+    selectionState,
+    startSelection,
+    updateSelection,
+    endSelection,
+    selectionRef
+  } = useAreaSelection(nodes, edges, handleSelectionChange);
+
+  // Event listeners para seleção por área
+  useEffect(() => {
+    const handleMouseMove = (event: MouseEvent) => {
+      updateSelection(event);
+    };
+
+    const handleMouseUp = () => {
+      endSelection();
+    };
+
+    if (selectionState.isSelecting) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+      
+      return () => {
+        document.removeEventListener('mousemove', handleMouseMove);
+        document.removeEventListener('mouseup', handleMouseUp);
+      };
+    }
+  }, [selectionState.isSelecting, updateSelection, endSelection]);
+
   // Função personalizada para validar conexões
   const isValidConnection = useCallback(() => {
-    // Permite conectar qualquer handle a qualquer handle
-    // Mesmo que ambos sejam do tipo "source"
     return true;
   }, []);
 
-  // ADICIONAR estas funções auxiliares antes do return:
-const convertToDrawableEdge = useCallback((edgeId: string) => {
-  console.log('Convertendo conexão para arrastável:', edgeId);
-  setEdges(edges => edges.map(edge => 
-    edge.id === edgeId 
-      ? {
-          ...edge,
-          type: 'draggableStep',
-          data: {
-            ...edge.data,
-            canBeDragged: true,
-            controlPoints: [],
-            originalType: edge.type || 'smoothstep'
+  // Funções auxiliares para edges arrastavéis
+  const convertToDrawableEdge = useCallback((edgeId: string) => {
+    console.log('Convertendo conexão para arrastável:', edgeId);
+    setEdges(edges => edges.map(edge => 
+      edge.id === edgeId 
+        ? {
+            ...edge,
+            type: 'draggableStep',
+            data: {
+              ...edge.data,
+              canBeDragged: true,
+              controlPoints: [],
+              originalType: edge.type || 'smoothstep'
+            }
           }
-        }
-      : edge
-  ));
-}, [setEdges]);
+        : edge
+    ));
+  }, [setEdges]);
 
-const convertToStaticEdge = useCallback((edgeId: string) => {
-  console.log('Convertendo conexão para estática:', edgeId);
-  setEdges(edges => edges.map(edge => 
-    edge.id === edgeId 
-      ? {
-          ...edge,
-          type: edge.data?.originalType || 'smoothstep',
-          data: {
-            ...edge.data,
-            canBeDragged: false,
-            controlPoints: []
+  const convertToStaticEdge = useCallback((edgeId: string) => {
+    console.log('Convertendo conexão para estática:', edgeId);
+    setEdges(edges => edges.map(edge => 
+      edge.id === edgeId 
+        ? {
+            ...edge,
+            type: edge.data?.originalType || 'smoothstep',
+            data: {
+              ...edge.data,
+              canBeDragged: false,
+              controlPoints: []
+            }
           }
-        }
-      : edge
-  ));
-}, [setEdges]);
+        : edge
+    ));
+  }, [setEdges]);
 
-const resetEdgeControlPoints = useCallback((edgeId: string) => {
-  console.log('CriacaoCanvas: Resetting edge control points', edgeId);
-  handleUpdateEdge(edgeId, {
-    controlPoints: []
-  });
-}, [handleUpdateEdge]);
+  const resetEdgeControlPoints = useCallback((edgeId: string) => {
+    console.log('CriacaoCanvas: Resetting edge control points', edgeId);
+    handleUpdateEdge(edgeId, {
+      controlPoints: []
+    });
+  }, [handleUpdateEdge]);
 
   return (
-    <ReactFlow
-      nodes={nodes}
-      edges={edges}
-      onNodesChange={handleNodesChange}
-      onEdgesChange={onEdgesChange}
-      onConnect={onConnect}
-      onDrop={onDrop}
-      onDragOver={onDragOver}
-      onPaneClick={handlePaneClick}
-      onNodeClick={handleNodeClick}
-      onEdgeClick={handleEdgeClick}
-      onSelectionChange={handleSelectionChange}
-      nodeTypes={nodeTypes}
-      edgeTypes={edgeTypes}
-      connectionMode={ConnectionMode.Loose}
-      connectOnClick={false}
-      elementsSelectable={true}
-      nodesDraggable={true}
-      nodesConnectable={true}
-      edgesUpdatable={true}
-      snapToGrid={true}
-      snapGrid={[15, 15]}
-      defaultEdgeOptions={{
-        animated: true,
-        type: 'draggableStep',
-        style: { cursor: 'pointer' },
-      }}
-      selectNodesOnDrag={false}
-      multiSelectionKeyCode="Shift"
-      deleteKeyCode="Delete"
-      isValidConnection={isValidConnection}
-      fitView
-      style={{ width: '100%', height: '100%' }}
+    <div 
+      ref={selectionRef}
+      style={{ width: '100%', height: '100%', position: 'relative' }}
+      onMouseDown={startSelection}
     >
-      <MiniMap 
-        nodeColor={(node) => {
-          if (node.data.backgroundColor) {
-            return node.data.backgroundColor;
-          }
-          switch (node.data.label) {
-            case 'rectangle': return '#3b82f6';
-            case 'ellipse': return '#10b981';
-            case 'circle': return '#6366f1';
-            case 'triangle': return '#f59e0b';
-            default: return '#6b7280';
-          }
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={handleNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        onDrop={handleDrop}
+        onDragOver={handleDragOver}
+        onPaneClick={handlePaneClick}
+        onNodeClick={handleNodeClick}
+        onEdgeClick={handleEdgeClick}
+        onSelectionChange={handleSelectionChange}
+        selectionOnDrag={false}
+        panOnDrag={!selectionState.isSelecting}
+        nodesDraggable={!selectionState.isSelecting}
+        multiSelectionKeyCode={['Shift']}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        connectionMode={ConnectionMode.Loose}
+        connectOnClick={false}
+        elementsSelectable={true}
+        nodesConnectable={true}
+        edgesUpdatable={true}
+        snapToGrid={true}
+        snapGrid={[15, 15]}
+        defaultEdgeOptions={{
+          animated: true,
+          type: 'draggableStep',
+          style: { cursor: 'pointer' },
         }}
-        nodeStrokeWidth={3}
-        maskColor="rgb(240, 240, 240, 0.6)"
-      />
-      <Controls 
-        showInteractive={false}
-      />
-      <Background 
-        variant={BackgroundVariant.Dots} 
-        gap={12} 
-        size={1} 
-        color="#e5e7eb"
-      />
+        selectNodesOnDrag={false}
+        deleteKeyCode="Delete"
+        isValidConnection={isValidConnection}
+        fitView
+        style={{ width: '100%', height: '100%' }}
+      >
+        <MiniMap 
+          nodeColor={(node) => {
+            if (node.data.backgroundColor) {
+              return node.data.backgroundColor;
+            }
+            switch (node.data.label) {
+              case 'rectangle': return '#3b82f6';
+              case 'ellipse': return '#10b981';
+              case 'circle': return '#6366f1';
+              case 'triangle': return '#f59e0b';
+              default: return '#6b7280';
+            }
+          }}
+          nodeStrokeWidth={3}
+          maskColor="rgb(240, 240, 240, 0.6)"
+        />
+        <Controls 
+          showInteractive={false}
+        />
+        <Background 
+          variant={BackgroundVariant.Dots} 
+          gap={12} 
+          size={1} 
+          color="#e5e7eb"
+        />
 
-      {/* ADICIONAR controles para edges arrastavéis após os elementos existentes */}
-{selectedEdge && (
-  <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-lg border max-w-xs">
-    <h4 className="font-semibold text-sm mb-2">🔗 Conexão</h4>
-    
-    <div className="text-xs text-gray-600 mb-2">
-      <div><strong>Tipo:</strong> {selectedEdge.type}</div>
-      <div><strong>ID:</strong> {selectedEdge.id}</div>
+        {/* Controles para edges arrastavéis */}
+        {selectedEdge && (
+          <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-lg border max-w-xs">
+            <h4 className="font-semibold text-sm mb-2">🔗 Conexão</h4>
+            
+            <div className="text-xs text-gray-600 mb-2">
+              <div><strong>Tipo:</strong> {selectedEdge.type}</div>
+              <div><strong>ID:</strong> {selectedEdge.id}</div>
+            </div>
+            
+            {selectedEdge.type !== 'draggableStep' ? (
+              <button
+                onClick={() => convertToDrawableEdge(selectedEdge.id)}
+                className="w-full px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 mb-2"
+              >
+                ⚡ Tornar Arrastável
+              </button>
+            ) : (
+              <div className="space-y-2">
+                <button
+                  onClick={() => resetEdgeControlPoints(selectedEdge.id)}
+                  className="w-full px-3 py-1 bg-orange-500 text-white text-sm rounded hover:bg-orange-600"
+                >
+                  🔄 Resetar Caminho
+                </button>
+                <button
+                  onClick={() => convertToStaticEdge(selectedEdge.id)}
+                  className="w-full px-3 py-1 bg-gray-500 text-white text-sm rounded hover:bg-gray-600"
+                >
+                  📌 Tornar Estática
+                </button>
+                <div className="text-xs text-green-600 font-medium">
+                  ✅ Conexão arrastável ativa
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        
+        {/* Instruções */}
+        {showInstructions && (
+          <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-md border max-w-xs">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowInstructions(false);
+              }}
+              className="absolute top-1 right-1 w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full text-sm font-bold transition-colors z-10"
+              title="Fechar instruções"
+              style={{ zIndex: 10 }}
+            >
+              ✕
+            </button>
+            <h3 className="font-semibold text-sm mb-2 text-gray-800">🎨 Como usar:</h3>
+            <ul className="text-xs text-gray-600 space-y-1">
+              <li>• <strong>Arraste</strong> formas da barra lateral</li>
+              <li>• <strong>Clique</strong> para selecionar e editar nós</li>
+              <li>• <strong>Clique</strong> nas conexões para editá-las</li>
+              <li>• <strong>Arraste</strong> entre pontos azuis para conectar</li>
+              <li>• <strong>Delete</strong> para remover selecionados</li>
+              <li>• <strong>Use as abas</strong> no painel para personalizar</li>
+              <li>• <strong>Templates</strong> rápidos na aba Estilo</li>
+              <li>• <strong>Shift+Click</strong> para seleção múltipla</li>
+              <li>• <strong>🆕 Arraste em área vazia</strong> para seleção por retângulo</li>
+              <li>• <strong>🆕 Clique em área vazia</strong> para limpar seleções</li>
+            </ul>
+            <div className="mt-2 pt-2 border-t border-gray-200">
+              <p className="text-xs text-gray-500">
+                💡 <strong>Dica:</strong> Use a seleção por área para mover múltiplos elementos!
+              </p>
+            </div>
+          </div>
+        )}
+        
+        {/* Componente de seleção visual */}
+        <SelectionBox 
+          startPosition={selectionState.startPosition}
+          currentPosition={selectionState.currentPosition}
+          isVisible={selectionState.isSelecting}
+        />
+      </ReactFlow>
     </div>
-    
-    {selectedEdge.type !== 'draggableStep' ? (
-      <button
-        onClick={() => convertToDrawableEdge(selectedEdge.id)}
-        className="w-full px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 mb-2"
-      >
-        ⚡ Tornar Arrastável
-      </button>
-    ) : (
-      <div className="space-y-2">
-        <button
-          onClick={() => resetEdgeControlPoints(selectedEdge.id)}
-          className="w-full px-3 py-1 bg-orange-500 text-white text-sm rounded hover:bg-orange-600"
-        >
-          🔄 Resetar Caminho
-        </button>
-        <button
-          onClick={() => convertToStaticEdge(selectedEdge.id)}
-          className="w-full px-3 py-1 bg-gray-500 text-white text-sm rounded hover:bg-gray-600"
-        >
-          📌 Tornar Estática
-        </button>
-        <div className="text-xs text-green-600 font-medium">
-          ✅ Conexão arrastável ativa
-        </div>
-      </div>
-    )}
-  </div>
-)}
-      
-{showInstructions && (
-  <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-md border max-w-xs">
-    {/* Botão X para fechar */}
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          setShowInstructions(false);
-        }}
-        className="absolute top-1 right-1 w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full text-sm font-bold transition-colors z-10"
-        title="Fechar instruções"
-        style={{ zIndex: 10 }}
-      >
-        ✕
-      </button>
-        <h3 className="font-semibold text-sm mb-2 text-gray-800">🎨 Como usar:</h3>
-        <ul className="text-xs text-gray-600 space-y-1">
-          <li>• <strong>Arraste</strong> formas da barra lateral</li>
-          <li>• <strong>Clique</strong> para selecionar e editar nós</li>
-          <li>• <strong>Clique</strong> nas conexões para editá-las</li>
-          <li>• <strong>Arraste</strong> entre pontos azuis para conectar</li>
-          <li>• <strong>Delete</strong> para remover selecionados</li>
-          <li>• <strong>Use as abas</strong> no painel para personalizar</li>
-          <li>• <strong>Templates</strong> rápidos na aba Estilo</li>
-          <li>• <strong>Shift+Click</strong> para seleção múltipla</li>
-        </ul>
-        <div className="mt-2 pt-2 border-t border-gray-200">
-          <p className="text-xs text-gray-500">
-            💡 <strong>Dica:</strong> Use os templates para começar rapidamente!
-          </p>
-        </div>
-      </div>
-      )}
-    </ReactFlow>
   );
 };
 
