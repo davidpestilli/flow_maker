@@ -264,78 +264,100 @@ const onConnect = useCallback(
   [setEdges]
 );
 
-  const onDrop = useCallback(
-    (event: React.DragEvent) => {
-      event.preventDefault();
-      const type = event.dataTransfer.getData("application/reactflow");
-      if (!type) return;
-
-      const bounds = event.currentTarget.getBoundingClientRect();
-      const position = project({
-        x: event.clientX - bounds.left,
-        y: event.clientY - bounds.top,
-      });
-
-      const newNodeData = { 
-        label: type,
-        text: type,
-        backgroundColor: "#ffffff",
-        borderColor: "#9ca3af",
-        textColor: "#000000",
-        fontSize: 14,
-        fontFamily: "Inter",
-        textAlign: "center",
-        isBold: false,
-        isItalic: false,
-        isStrikethrough: false,
-        nodeWidth: "auto",
-        nodeHeight: "auto",
-        padding: 24,
-        borderWidth: 2,
-        borderRadius: 8,
-        hasShadow: true,
-        shadowOpacity: 0.1,
-        nodeOpacity: 1,
-        selectedIcon: "",
-        isInteractive: false,
-        actionType: 'none',
-        linkedFlowId: '',
-        customContent: {},
-      };
-
-      const newNode: Node = {
-        id: `node-${+new Date()}`,
-        type: "custom",
-        position,
-        data: newNodeData,
-      };
-
-      console.log('Creating new node with data:', newNodeData);
-      setNodes((nds) => nds.concat(newNode));
-    },
-    [project, setNodes]
-  );
-
-  const onDragOver = useCallback((event: React.DragEvent) => {
+const onDrop = useCallback(
+  (event: React.DragEvent) => {
     event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
-  }, []);
+    const type = event.dataTransfer.getData("application/reactflow");
+    if (!type) return;
 
-  // Função que realmente atualiza os nodes no canvas
-  const handleUpdateNode = useCallback((nodeId: string, updates: any) => {
-    console.log('CriacaoCanvas: Updating node', nodeId, 'with:', updates);
-    
-    setNodes((nds) =>
-      nds.map((node) => {
-        if (node.id === nodeId) {
-          const updatedNode = { ...node, data: { ...node.data, ...updates } };
-          console.log('CriacaoCanvas: Node updated - Full data:', updatedNode.data);
-          return updatedNode;
-        }
-        return node;
-      })
-    );
-  }, [setNodes]);
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const position = project({
+      x: event.clientX - bounds.left,
+      y: event.clientY - bounds.top,
+    });
+
+    // ✅ MANTER EXATAMENTE COMO ESTÁ - configuração base padrão
+    const newNodeData = { 
+      label: type,
+      text: type,
+      backgroundColor: "#ffffff",
+      borderColor: "#9ca3af",
+      textColor: "#000000",
+      fontSize: 14,
+      fontFamily: "Inter",
+      textAlign: "center",
+      isBold: false,
+      isItalic: false,
+      isStrikethrough: false,
+      nodeWidth: "auto",
+      nodeHeight: "auto",
+      padding: 24,
+      borderWidth: 2,
+      borderRadius: 8,
+      hasShadow: true,
+      shadowOpacity: 0.1,
+      nodeOpacity: 1,
+      selectedIcon: "",
+      isInteractive: false,
+      actionType: 'none',
+      linkedFlowId: '',
+      customContent: {},
+    };
+
+    // 🆕 APENAS ADICIONAR - customizações específicas para post-it
+    if (type === 'postit') {
+      newNodeData.text = "Nova anotação";
+      newNodeData.backgroundColor = "#fbbf24";  // Amarelo post-it
+      newNodeData.borderColor = "#f59e0b";      // Borda mais escura
+      newNodeData.textColor = "#1f2937";        // Texto escuro
+      newNodeData.fontSize = 12;                // Fonte menor
+      newNodeData.textAlign = "left";           // Alinhamento à esquerda
+      newNodeData.nodeWidth = "140";            // Largura específica
+      newNodeData.nodeHeight = "120";           // Altura específica
+      newNodeData.padding = 12;                 // Padding menor
+      newNodeData.borderWidth = 1;              // Borda mais fina
+      newNodeData.borderRadius = 4;             // Cantos menos arredondados
+      newNodeData.shadowOpacity = 0.15;         // Sombra um pouco mais forte
+      newNodeData.nodeOpacity = 0.95;           // Ligeiramente translúcido
+      newNodeData.selectedIcon = "📝";          // Ícone padrão
+    }
+
+    // ✅ MANTER EXATAMENTE COMO ESTÁ
+    const newNode: Node = {
+      id: `node-${+new Date()}`,
+      type: "custom",
+      position,
+      data: newNodeData,
+    };
+
+    console.log('Creating new node with data:', newNodeData);
+    setNodes((nds) => nds.concat(newNode));
+  },
+  [project, setNodes]
+);
+
+// ✅ MANTER TODAS AS OUTRAS FUNÇÕES EXATAMENTE IGUAIS
+
+const onDragOver = useCallback((event: React.DragEvent) => {
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+}, []);
+
+// Função que realmente atualiza os nodes no canvas
+const handleUpdateNode = useCallback((nodeId: string, updates: any) => {
+  console.log('CriacaoCanvas: Updating node', nodeId, 'with:', updates);
+  
+  setNodes((nds) =>
+    nds.map((node) => {
+      if (node.id === nodeId) {
+        const updatedNode = { ...node, data: { ...node.data, ...updates } };
+        console.log('CriacaoCanvas: Node updated - Full data:', updatedNode.data);
+        return updatedNode;
+      }
+      return node;
+    })
+  );
+}, [setNodes]);
 
   // Função que realmente atualiza os edges no canvas
 // SUBSTITUIR a função handleUpdateEdge existente por esta versão expandida:

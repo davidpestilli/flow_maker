@@ -136,3 +136,18 @@ html, body, #root {
 .react-flow__edge g circle:active {
   cursor: grabbing;
 }
+
+.postit-node {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.postit-node:hover {
+  transform: translateY(-1px) rotate(0.5deg);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* Animação de "grudado" quando arrastando */
+.postit-dragging {
+  transform: rotate(-2deg) !important;
+  z-index: 1000;
+}

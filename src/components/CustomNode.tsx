@@ -1,7 +1,7 @@
 import { Handle, Position } from "reactflow";
 import type { NodeProps } from "reactflow";
 
-const CustomNode = ({ data, selected }: NodeProps) => {
+const CustomNode = ({ data, selected, id }: NodeProps) => {
   // Propriedades básicas (originais - sempre presentes)
   const label = data.label;
   const text = data.text || data.label;
@@ -253,6 +253,128 @@ const CustomNode = ({ data, selected }: NodeProps) => {
           </div>
         );
       }
+
+    case 'postit': {
+    const { width, height } = getDimensions(156, 156);
+    
+    return (
+      <div
+        className={selectedClass}
+        style={{
+          width: `${width}px`,
+          height: `${height}px`,
+          position: 'relative',
+          cursor: isInteractiveMode && isClickable ? 'pointer' : 'default',
+          ...interactiveStyle,
+          ...exportModeStyle
+        }}
+      >
+        <svg 
+          viewBox={`0 0 ${width} ${height}`} 
+          className="w-full h-full"
+          style={{
+            filter: hasShadow ? 
+              `drop-shadow(2px 2px 4px rgba(0, 0, 0, ${shadowOpacity}))` : 'none',
+          }}
+        >
+          {/* Definições para gradientes */}
+          <defs>
+            <linearGradient id={`postit-gradient-${id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={backgroundColor} stopOpacity="1"/>
+              <stop offset="70%" stopColor={backgroundColor} stopOpacity="0.95"/>
+              <stop offset="100%" stopColor={backgroundColor} stopOpacity="0.85"/>
+            </linearGradient>
+            
+            <linearGradient id={`postit-fold-${id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#000000" stopOpacity="0.05"/>
+              <stop offset="100%" stopColor="#000000" stopOpacity="0.2"/>
+            </linearGradient>
+          </defs>
+
+          {/* Sombra de fundo para profundidade */}
+          <rect
+            x={3}
+            y={3}
+            width={width - 20}
+            height={height - 6}
+            fill="rgba(0,0,0,0.1)"
+            rx={4}
+          />
+
+          {/* Corpo principal do post-it */}
+          <rect
+            x={0}
+            y={0}
+            width={width - 17}
+            height={height - 3}
+            fill={`url(#postit-gradient-${id})`}
+            stroke={selected ? "#3b82f6" : borderColor}
+            strokeWidth={selected ? Math.max(borderWidth, 2) : borderWidth}
+            rx={4}
+            className="transition-all duration-200"
+          />
+
+          {/* Dobra característica no canto superior direito */}
+          <path
+            d={`M${width-22},0 L${width-5},0 L${width-5},17 L${width-22},0`}
+            fill={`url(#postit-fold-${id})`}
+          />
+          
+          {/* Linha de "cola" no topo (sutil) */}
+          <rect
+            x={0}
+            y={0}
+            width={width - 17}
+            height={3}
+            fill={backgroundColor}
+            opacity={0.7}
+            rx={4}
+          />
+        </svg>
+
+        {/* Container do texto */}
+        <div 
+          className="absolute inset-0 flex items-start justify-center pointer-events-none"
+          style={{
+            padding: `${padding + 12}px ${padding + 6}px ${padding + 4}px ${padding + 6}px`,
+          }}
+        >
+          <div
+            style={{
+              ...getTextStyle(),
+              textAlign: textAlign as any,
+              width: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: textAlign === 'left' ? 'flex-start' : 
+                        textAlign === 'right' ? 'flex-end' : 'center',
+              justifyContent: 'flex-start',
+              wordBreak: 'break-word' as any,
+              lineHeight: '1.4',
+              color: textColor || '#2d3748',
+            }}
+          >
+            {selectedIcon && (
+              <span style={{ 
+                marginBottom: '6px',
+                flexShrink: 0,
+                fontSize: `${fontSize * 1.1}px`
+              }}>
+                {selectedIcon}
+              </span>
+            )}
+            <span style={{
+              whiteSpace: 'pre-line',
+              fontSize: `${fontSize}px`,
+              fontFamily: fontFamily || 'Inter, sans-serif',
+            }}>
+              {text}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
       default: {
         const { width, height } = getDimensions(156, 156);
