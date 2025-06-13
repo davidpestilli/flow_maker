@@ -612,17 +612,7 @@ const handleEditFlow = (flowId: string) => {
     ));
   };
 
-  // =============== RENDERIZAÇÃO ===============
-  if (currentRoute === 'public-view' && publicFlowId) {
-    return (
-      <PublicViewerPage 
-        flowId={publicFlowId} 
-        onClose={handleBackFromPublicView}
-      />
-    );
-  }
-
-    // Verificar conexão com Supabase ao carregar
+      // Verificar conexão com Supabase ao carregar
   useEffect(() => {
     checkSupabaseConnection();
   }, []);
@@ -639,6 +629,16 @@ const handleEditFlow = (flowId: string) => {
       setSupabaseConnected(false);
     }
   };
+
+  // =============== RENDERIZAÇÃO ===============
+  if (currentRoute === 'public-view' && publicFlowId) {
+    return (
+      <PublicViewerPage 
+        flowId={publicFlowId} 
+        onClose={handleBackFromPublicView}
+      />
+    );
+  }
 
   return (
     <div className="h-screen flex flex-col">
