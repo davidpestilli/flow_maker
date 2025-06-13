@@ -14,6 +14,7 @@ import { useAppState } from "./hooks/useAppState";
 import { useTemplateLogic } from "./hooks/useTemplateLogic";
 import { useRouteHandlers } from "./hooks/useRouteHandlers";
 import { useState, useEffect } from "react";
+import { FlowService } from './services/flowService';
 
 const App = () => {
   // =============== ESTADO PRINCIPAL ===============
@@ -167,12 +168,21 @@ const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => 
   }
 };
 
+  // Estados específicos para feedback de salvamento
+  const [showPublishSuccess, setShowPublishSuccess] = useState(false);
+  const [publishMessage, setPublishMessage] = useState("");
+  const [supabaseConnected, setSupabaseConnected] = useState<boolean | null>(null);
+
   // Handlers para arquivos
   const handleFlowTitleChange = (title: string) => {
     setFlowTitle(title);
   };
 
-  const handlePublishFlow = () => {
+  // =============== FUNÇÃO MODIFICADA: handlePublishFlow ===============
+  const handlePublishFlow = async () => {
+    let newFlow: typeof publishedFlows[0] | null = null;
+    
+    // 1. PRIMEIRO: Publicação local (sempre funciona)
     if (editingFlowId) {
       // Se estamos editando, atualizar o fluxo existente
       setPublishedFlows(prev => prev.map(flow => 
@@ -181,9 +191,13 @@ const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => 
           : flow
       ));
       setEditingFlowId(null);
+      newFlow = publishedFlows.find(f => f.id === editingFlowId) || null;
+      if (newFlow) {
+        newFlow = { ...newFlow, title: flowTitle, nodes: currentNodes, edges: currentEdges };
+      }
     } else {
       // Criar novo fluxo
-      const newFlow = {
+      newFlow = {
         id: `flow-${Date.now()}`,
         title: flowTitle,
         nodes: currentNodes,
@@ -194,8 +208,58 @@ const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => 
         category: 'general',
         isPublic: false
       };
-      setPublishedFlows(prev => [...prev, newFlow]);
+      setPublishedFlows(prev => [...prev, newFlow!]);
     }
+
+    // 2. SEGUNDO: Tentar salvamento automático no Supabase
+    if (supabaseConnected && newFlow) {
+      try {
+        console.log('🔄 Tentando salvar automaticamente no Supabase...');
+        const result = await FlowService.saveFlow(newFlow);
+        
+        if (result.success) {
+          // ✅ SUCESSO COMPLETO
+          setPublishMessage("Fluxograma salvo e publicado com sucesso!");
+          setShowPublishSuccess(true);
+          console.log('✅ Fluxo salvo automaticamente no Supabase');
+        } else {
+          // ❌ FALHA NO SALVAMENTO
+          setPublishMessage(
+            "Fluxograma publicado localmente, mas não foi possível salvar no Supabase. " +
+            "Tente salvar novamente pelo botão 'Salvar' no card do fluxo na aba Publisher."
+          );
+          setShowPublishSuccess(true);
+          console.warn('❌ Falha no salvamento Supabase:', result.error);
+        }
+      } catch (error) {
+        // ❌ ERRO INESPERADO NO SALVAMENTO
+        console.error('❌ Erro inesperado ao salvar no Supabase:', error);
+        setPublishMessage(
+          "Fluxograma publicado localmente, mas ocorreu um erro ao salvar no Supabase. " +
+          "Tente salvar novamente pelo botão 'Salvar' no card do fluxo na aba Publisher."
+        );
+        setShowPublishSuccess(true);
+      }
+    } else {
+      // 📋 SUPABASE NÃO CONECTADO
+      if (!supabaseConnected) {
+        setPublishMessage(
+          "Fluxograma publicado localmente. Supabase não está conectado. " +
+          "Configure a conexão e use o botão 'Salvar' no card do fluxo na aba Publisher para salvar na nuvem."
+        );
+      } else {
+        setPublishMessage("Fluxograma publicado com sucesso!");
+      }
+      setShowPublishSuccess(true);
+    }
+
+    // 3. LIMPAR FEEDBACK APÓS 5 SEGUNDOS
+    setTimeout(() => {
+      setShowPublishSuccess(false);
+      setPublishMessage("");
+    }, 5000);
+
+    // 4. RESETAR TÍTULO
     setFlowTitle("Novo Fluxograma");
   };
 
@@ -207,6 +271,21 @@ const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => 
       }
     });
   };
+
+
+    // =============== MODIFICAR fileData PARA O SIDEBAR ===============
+  const fileData = {
+    localFlowTitle: flowTitle,
+    showPublishSuccess,
+    publishMessage, // NOVO: mensagem customizada
+    handleFlowTitleChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      setFlowTitle(e.target.value);
+    },
+    handlePublishFlow,
+    nodes: currentNodes,
+    edges: currentEdges
+  };
+
 
   const handleUpdateMultipleEdges = (edgeIds: string[], updates: any) => {
     edgeIds.forEach(edgeId => {
@@ -543,6 +622,24 @@ const handleEditFlow = (flowId: string) => {
     );
   }
 
+    // Verificar conexão com Supabase ao carregar
+  useEffect(() => {
+    checkSupabaseConnection();
+  }, []);
+
+  const checkSupabaseConnection = async () => {
+    try {
+      const result = await FlowService.testConnection();
+      setSupabaseConnected(result.success);
+      if (!result.success) {
+        console.warn('Supabase não conectado:', result.error);
+      }
+    } catch (error) {
+      console.error('Erro ao verificar conexão Supabase:', error);
+      setSupabaseConnected(false);
+    }
+  };
+
   return (
     <div className="h-screen flex flex-col">
       <Navbar activeTab={activeTab} onTabChange={handleTabChange} />
@@ -577,6 +674,7 @@ const handleEditFlow = (flowId: string) => {
                 editingFlowId={editingFlowId}
                 onCancelEdit={handleCancelEdit}
                 onUpdateCurrentData={updateCurrentSidebarData}
+                fileData={fileData}
               />
             </div>
             

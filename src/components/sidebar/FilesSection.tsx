@@ -9,6 +9,7 @@ interface FilesSectionProps {
   fileData: {
     localFlowTitle: string;
     showPublishSuccess: boolean;
+    publishMessage?: string; // ATUALIZADO: campo obrigatório
     handleFlowTitleChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     handlePublishFlow: () => void;
     nodes: Node[];
@@ -49,19 +50,26 @@ export const FilesSection: React.FC<FilesSectionProps> = ({
         {/* Subseção: Publicação */}
         <div>
           <h4 className="text-xs font-semibold text-gray-600 mb-2 uppercase tracking-wide">
-            📤 Publicação
+            💾 Salvar e Publicar
           </h4>
           <button
             onClick={fileData.handlePublishFlow}
             className="w-full px-4 py-3 bg-green-600 text-white rounded-md text-sm font-medium hover:bg-green-700 transition-colors duration-200 flex items-center justify-center space-x-2"
           >
-            <span>📤</span>
-            <span>Publicar Fluxograma</span>
+            <span>💾</span>
+            <span>Salvar e Publicar</span>
           </button>
           
           {fileData.showPublishSuccess && (
-            <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded text-xs text-green-700 text-center">
-              ✅ Fluxograma publicado com sucesso!
+            <div className={`mt-2 p-2 border rounded text-xs text-center ${
+              fileData.publishMessage?.includes('não foi possível salvar') || 
+              fileData.publishMessage?.includes('erro ao salvar')
+                ? 'bg-yellow-50 border-yellow-200 text-yellow-700'
+                : 'bg-green-50 border-green-200 text-green-700'
+            }`}>
+              {fileData.publishMessage?.includes('não foi possível salvar') || 
+               fileData.publishMessage?.includes('erro ao salvar') ? '⚠️' : '✅'} 
+              {fileData.publishMessage || 'Fluxograma salvo e publicado com sucesso!'}
             </div>
           )}
         </div>

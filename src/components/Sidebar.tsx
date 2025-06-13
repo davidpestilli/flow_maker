@@ -39,6 +39,16 @@ interface SidebarProps {
   // NOVAS PROPS PARA EDIÇÃO:
   editingFlowId?: string | null;
   onCancelEdit?: () => void;
+  // ✅ ADICIONAR APENAS ESTA PROPRIEDADE:
+  fileData: {
+    localFlowTitle: string;
+    showPublishSuccess: boolean;
+    publishMessage?: string;
+    handleFlowTitleChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    handlePublishFlow: () => void;
+    nodes: Node[];
+    edges: Edge[];
+  };
 }
 
 const Sidebar = ({ 
