@@ -79,16 +79,23 @@ const FlowCard = ({
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ fontSize: '1.875rem' }}>{getFlowIcon(flow.nodes)}</div>
-            <div style={{ flex: 1 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                 <h3 style={{ 
                   fontWeight: '600', 
                   color: '#1f2937', 
                   fontSize: '1.125rem', 
-                  margin: 0, 
-                  overflow: 'hidden', 
-                  textOverflow: 'ellipsis', 
-                  whiteSpace: 'nowrap' 
+                  margin: 0,
+                  // Removido: overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+                  // Adicionado para quebra de texto adequada:
+                  wordBreak: 'break-word',
+                  hyphens: 'auto',
+                  lineHeight: '1.4',
+                  maxHeight: '3.36em', // Limitando a 3 linhas (1.4 * 3 = 4.2em aproximadamente)
+                  overflow: 'hidden',
+                  display: '-webkit-box',
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: 'vertical' as any
                 }}>
                   {flow.title}
                 </h3>
