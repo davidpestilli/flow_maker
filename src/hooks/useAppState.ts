@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import type { Node, Edge } from "reactflow";
 import { FlowService } from '../services/flowService';
 
-interface PublishedFlow {
+export interface PublishedFlow {
   id: string;
   title: string;
   nodes: Node[];

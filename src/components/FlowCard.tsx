@@ -22,6 +22,7 @@ interface FlowCardProps {
   onView: (flow: PublishedFlow) => void;
   onEdit: (flowId: string) => void;
   onExport: (flow: PublishedFlow) => void;
+  onClone: (flow: PublishedFlow) => void;
   onShare: (flow: PublishedFlow) => void;
   onSaveToSupabase: (flow: PublishedFlow) => void;
   onDeleteLocal: (flowId: string) => void;
@@ -36,6 +37,7 @@ const FlowCard = ({
   onView,
   onEdit,
   onExport,
+  onClone,
   onShare,
   onSaveToSupabase,
   onDeleteLocal,
@@ -43,6 +45,7 @@ const FlowCard = ({
 
 }: FlowCardProps) => {
   const [deleteMenuOpen, setDeleteMenuOpen] = useState(false);
+  const [isCloning, setIsCloning] = useState(false);
 
   const formatDate = (date: Date) => {
     return new Intl.DateTimeFormat('pt-BR', {
@@ -62,6 +65,19 @@ const FlowCard = ({
     if (nodeTypes.includes("triangle")) return "🔺";
     if (nodeTypes.includes("rectangle")) return "📋";
     return "🔷";
+  };
+
+    // 🆕 Handler para clonagem com feedback visual
+  const handleClone = async () => {
+    setIsCloning(true);
+    try {
+      await onClone(flow);
+      // Pequeno delay para feedback visual
+      setTimeout(() => setIsCloning(false), 1000);
+    } catch (error) {
+      console.error('Erro ao clonar flow:', error);
+      setIsCloning(false);
+    }
   };
 
   return (
@@ -231,6 +247,34 @@ const FlowCard = ({
           
           {/* Ações Secundárias - Reorganizadas lado a lado */}
           <div style={{ display: 'flex', gap: '8px' }}>
+
+            {/* Botão Clone - Nova funcionalidade */}
+            <button 
+              onClick={handleClone}
+              disabled={isCloning}
+              style={{
+                flex: 1,
+                padding: '8px 12px',
+                borderRadius: '4px',
+                fontSize: '0.75rem',
+                border: 'none',
+                cursor: isCloning ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '4px',
+                transition: 'all 0.2s',
+                backgroundColor: isCloning ? '#d1d5db' : '#8b5cf6',
+                color: 'white',
+                opacity: isCloning ? 0.7 : 1
+              }}
+              title="Criar uma cópia deste fluxograma"
+            >
+              <span>{isCloning ? '⏳' : '📄'}</span>
+              <span>{isCloning ? 'Clonando...' : 'Clonar'}</span>
+            </button>
+
+
             <button 
               onClick={() => onShare(flow)}
               style={{
@@ -278,8 +322,8 @@ const FlowCard = ({
               <span>{isSaving ? 'Salvando...' : 'Salvar'}</span>
             </button>
             
-            {/* Menu de Exclusão */}
-            <div style={{ position: 'relative', flex: 1 }}>
+            {/* Menu de Exclusão - BOTÃO RESPONSIVO */}
+            <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
               <button 
                 onClick={() => setDeleteMenuOpen(!deleteMenuOpen)}
                 style={{
@@ -295,12 +339,23 @@ const FlowCard = ({
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '4px',
-                  transition: 'background-color 0.2s'
+                  transition: 'background-color 0.2s',
+                  minWidth: 0,
+                  maxWidth: '100%',
+                  overflow: 'hidden'
                 }}
+                title="Excluir fluxograma"
               >
                 <span>🗑️</span>
-                <span>Excluir</span>
-                <span style={{ fontSize: '0.6rem' }}>▼</span>
+                <span style={{ 
+                  overflow: 'hidden', 
+                  textOverflow: 'ellipsis', 
+                  whiteSpace: 'nowrap',
+                  minWidth: 0
+                }}>
+                  Excl.
+                </span>
+                <span style={{ fontSize: '0.6rem', flexShrink: 0 }}>▼</span>
               </button>
               
               {deleteMenuOpen && (
@@ -314,7 +369,8 @@ const FlowCard = ({
                   borderRadius: '8px',
                   boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
                   zIndex: 10,
-                  minWidth: '200px'
+                  minWidth: '200px',
+                  maxWidth: '250px'
                 }}>
                   <button
                     onClick={() => {
@@ -328,7 +384,15 @@ const FlowCard = ({
                       border: 'none',
                       textAlign: 'left',
                       cursor: 'pointer',
-                      fontSize: '0.875rem'
+                      fontSize: '0.875rem',
+                      color: '#374151',
+                      borderBottom: '1px solid #f3f4f6'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#f9fafb';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'transparent';
                     }}
                   >
                     🗂️ Excluir apenas localmente
@@ -348,6 +412,14 @@ const FlowCard = ({
                       cursor: supabaseConnected ? 'pointer' : 'not-allowed',
                       fontSize: '0.875rem',
                       color: supabaseConnected ? '#dc2626' : '#9ca3af'
+                    }}
+                    onMouseEnter={(e) => {
+                      if (supabaseConnected) {
+                        e.currentTarget.style.backgroundColor = '#fef2f2';
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'transparent';
                     }}
                   >
                     💾🗑️ Excluir do Supabase

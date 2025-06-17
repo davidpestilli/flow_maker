@@ -13,8 +13,9 @@ import { AIFlowchartService, type GenerationOptions } from './services/aiService
 import { useAppState } from "./hooks/useAppState";
 import { useTemplateLogic } from "./hooks/useTemplateLogic";
 import { useRouteHandlers } from "./hooks/useRouteHandlers";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { FlowService } from './services/flowService';
+import type { PublishedFlow } from "./hooks/useAppState";
 
 const App = () => {
   // =============== ESTADO PRINCIPAL ===============
@@ -612,6 +613,34 @@ const handleEditFlow = (flowId: string) => {
     ));
   };
 
+  // =============== NOVO HANDLER PARA CLONAGEM ===============
+const handleCloneFlow = useCallback((clonedFlow: PublishedFlow) => {
+  console.log('🔥 App: Recebendo flow clonado:', clonedFlow.id, clonedFlow.title);
+  
+  try {
+    // Adicionar o flow clonado à lista de flows publicados
+    setPublishedFlows(prev => {
+      // Verificar se já existe um flow com este ID (para evitar duplicatas)
+      const exists = prev.some(flow => flow.id === clonedFlow.id);
+      if (exists) {
+        console.warn('⚠️ Flow clonado já existe, atualizando...');
+        return prev.map(flow => flow.id === clonedFlow.id ? clonedFlow : flow);
+      }
+      
+      // Adicionar novo flow clonado no início da lista
+      console.log('✅ Adicionando flow clonado à lista');
+      return [clonedFlow, ...prev];
+    });
+
+    // Feedback adicional opcional - pode ser removido se preferir
+    console.log('✅ Flow clonado adicionado com sucesso');
+    
+  } catch (error) {
+    console.error('❌ Erro ao processar flow clonado:', error);
+    alert('❌ Erro ao processar o flow clonado. Tente novamente.');
+  }
+}, []);
+
       // Verificar conexão com Supabase ao carregar
   useEffect(() => {
     checkSupabaseConnection();
@@ -709,6 +738,7 @@ const handleEditFlow = (flowId: string) => {
               onDeleteFlow={handleDeleteFlow}
               onSyncWithSupabase={handleSyncWithSupabase}
               onUpdateFlowPublicStatus={handleUpdateFlowPublicStatus}
+              onCloneFlow={handleCloneFlow}
             />
           </div>
         ) : null}
