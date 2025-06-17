@@ -11,7 +11,6 @@ import EmptyState from '../components/EmptyState';
 import FeaturesInfo from '../components/FeaturesInfo';
 import FlowViewerModal from '../components/FlowViewerModal';
 import ShareFlowModal from '../components/ShareFlowModal';
-import ExportModal from '../components/ExportModal';
 
 interface PublishedFlow {
   id: string;
@@ -52,7 +51,6 @@ const Publisher = ({
   // Estados para Modais
   const [viewingFlow, setViewingFlow] = useState<PublishedFlow | null>(null);
   const [shareModalFlow, setShareModalFlow] = useState<PublishedFlow | null>(null);
-  const [exportModalFlow, setExportModalFlow] = useState<PublishedFlow | null>(null);
 
   // Verificar conexão com Supabase ao carregar
   useEffect(() => {
@@ -286,12 +284,6 @@ const handleCloneFlow = useCallback(async (originalFlow: PublishedFlow) => {
     }
   }, [onCloneFlow]);
 
-
-  const handleExportFlow = useCallback((flow: PublishedFlow) => {
-    console.log('handleExportFlow called with flow:', flow.id, flow.title);
-    setExportModalFlow(flow);
-  }, []);
-
   const handleDeleteLocalFlow = useCallback((flowId: string) => {
     if (onDeleteFlow) {
       onDeleteFlow(flowId);
@@ -331,10 +323,6 @@ const handleCloneFlow = useCallback(async (originalFlow: PublishedFlow) => {
 
   const handleCloseViewerModal = useCallback(() => {
     setViewingFlow(null);
-  }, []);
-
-  const handleCloseExportModal = useCallback(() => {
-    setExportModalFlow(null);
   }, []);
 
   const handleToggleFlowPublic = useCallback((flowId: string, isPublic: boolean) => {
@@ -413,7 +401,6 @@ const handleCloneFlow = useCallback(async (originalFlow: PublishedFlow) => {
                     supabaseConnected={supabaseConnected}
                     onView={handleViewFlow}
                     onEdit={handleEditFlow}
-                    onExport={handleExportFlow}
                     onShare={handleShareFlow}
                     onClone={handleCloneFlow}
                     onSaveToSupabase={handleSaveToSupabase}
@@ -448,16 +435,6 @@ const handleCloneFlow = useCallback(async (originalFlow: PublishedFlow) => {
             isPublic={shareModalFlow.isPublic || false}
             onClose={handleCloseShareModal}
             onTogglePublic={(isPublic: boolean) => handleToggleFlowPublic(shareModalFlow.id, isPublic)}
-          />
-        )}
-
-        {/* Modal de Exportação */}
-        {exportModalFlow && (
-          <ExportModal
-            isOpen={true}
-            flow={exportModalFlow}
-            publishedFlows={publishedFlows}
-            onClose={handleCloseExportModal}
           />
         )}
 

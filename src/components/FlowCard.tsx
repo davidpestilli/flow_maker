@@ -22,7 +22,6 @@ interface FlowCardProps {
   onView: (flow: PublishedFlow) => void;
   onEdit: (flowId: string) => void;
   onExport: (flow: PublishedFlow) => void;
-  onClone: (flow: PublishedFlow) => void;
   onShare: (flow: PublishedFlow) => void;
   onSaveToSupabase: (flow: PublishedFlow) => void;
   onDeleteLocal: (flowId: string) => void;
@@ -37,7 +36,6 @@ const FlowCard = ({
   onView,
   onEdit,
   onExport,
-  onClone,
   onShare,
   onSaveToSupabase,
   onDeleteLocal,
@@ -220,28 +218,6 @@ const FlowCard = ({
             >
               <span>✏️</span>
               <span>Editar</span>
-            </button>
-            <button 
-              onClick={() => onExport(flow)}
-              style={{
-                flex: 1,
-                padding: '8px 12px',
-                backgroundColor: '#8b5cf6',
-                color: 'white',
-                borderRadius: '4px',
-                fontSize: '0.875rem',
-                border: 'none',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '4px',
-                transition: 'background-color 0.2s'
-              }}
-              title="Exportar como imagem"
-            >
-              <span>📸</span>
-              <span>Exportar</span>
             </button>
           </div>
           
