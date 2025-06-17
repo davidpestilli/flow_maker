@@ -1,43 +1,31 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// https://vite.dev/config/
+// https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
-  
-  // Configuração para GitHub Pages - CORRIGIDA
-  base: process.env.NODE_ENV === 'production' ? '/flow_maker/' : '/',
-  
-  // Configurações de build otimizadas
+  base: '/flow_maker/', // Substitua pelo nome do seu repositório
   build: {
     outDir: 'dist',
-    sourcemap: false,
-    // Assegurar que os assets tenham nomes consistentes
     assetsDir: 'assets',
+    sourcemap: false,
     rollupOptions: {
       output: {
         manualChunks: {
-          'react-vendor': ['react', 'react-dom'],
-          'reactflow-vendor': ['reactflow'],
-          'supabase-vendor': ['@supabase/supabase-js']
-        },
-        // Garantir nomes de arquivo consistentes
-        entryFileNames: 'assets/[name]-[hash].js',
-        chunkFileNames: 'assets/[name]-[hash].js',
-        assetFileNames: 'assets/[name]-[hash].[ext]'
+          vendor: ['react', 'react-dom'],
+          reactflow: ['reactflow']
+        }
       }
     }
   },
-  
-  // Configurações do servidor de desenvolvimento
+  // Configuração para desenvolvimento local
   server: {
     port: 3000,
-    open: true
+    host: true
   },
-  
-  // Configurações de preview (para testar o build)
+  // Configuração para preview
   preview: {
     port: 4173,
-    open: true
+    host: true
   }
 })

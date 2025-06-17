@@ -21,7 +21,7 @@ interface FlowCardProps {
   supabaseConnected: boolean | null;
   onView: (flow: PublishedFlow) => void;
   onEdit: (flowId: string) => void;
-  onExport: (flow: PublishedFlow) => void;
+  onClone: (flow: PublishedFlow) => void;
   onShare: (flow: PublishedFlow) => void;
   onSaveToSupabase: (flow: PublishedFlow) => void;
   onDeleteLocal: (flowId: string) => void;
@@ -35,7 +35,7 @@ const FlowCard = ({
   supabaseConnected,
   onView,
   onEdit,
-  onExport,
+  onClone,
   onShare,
   onSaveToSupabase,
   onDeleteLocal,
