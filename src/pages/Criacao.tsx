@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import ReactFlow, {
   ReactFlowProvider,
   addEdge,
@@ -21,11 +21,6 @@ import { useAreaSelection } from '../hooks/useAreaSelection';
 
 const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
-
-// Definir nodeTypes e edgeTypes fora do componente para evitar recriação
-const nodeTypes = {
-  custom: CustomNode,
-};
 
 const edgeTypes = {
   draggableStep: DraggableStepEdge,
@@ -60,6 +55,33 @@ const CriacaoCanvas = ({
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const { project } = useReactFlow();
   const [showInstructions, setShowInstructions] = useState(true);
+
+// Callback para atualização de texto inline
+const handleNodeTextUpdate = useCallback((nodeId: string, newText: string) => {
+  setNodes((nodes) =>
+    nodes.map((node) =>
+      node.id === nodeId
+        ? {
+            ...node,
+            data: {
+              ...node.data,
+              text: newText,
+            },
+          }
+        : node
+    )
+  );
+}, [setNodes]);
+
+// Criar uma versão do CustomNode com o callback
+const CustomNodeWithCallback = useCallback((props: any) => {
+  return <CustomNode {...props} onTextUpdate={handleNodeTextUpdate} />;
+}, [handleNodeTextUpdate]);
+
+// Definir nodeTypes com o componente estável
+const nodeTypes = useMemo(() => ({
+  custom: CustomNodeWithCallback,
+}), [CustomNodeWithCallback]);
 
   // NOVA: Função para carregar dados no canvas
   const loadCanvasData = useCallback((newNodes: Node[], newEdges: Edge[]) => {

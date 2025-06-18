@@ -311,10 +311,6 @@ const normalizeEdgesForViewing = (edges: Edge[]) => {
   });
 };
 
-// Definir nodeTypes FORA do componente para evitar recriação
-const nodeTypes = {
-  custom: CustomNode,
-};
 
 const edgeTypes = {
   draggableStep: DraggableStepEdge,
@@ -353,13 +349,36 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
   // Normalizar edges para garantir visibilidade e handles corretos
   const normalizedEdges = normalizeEdgesForViewing(flow.edges);
 
-  const [nodes] = useNodesState(interactiveNodes);
+  const [nodes, setNodes] = useNodesState(interactiveNodes);
   const [edges] = useEdgesState(normalizedEdges);
 
   // Debug: Log para verificar se as edges estão sendo processadas corretamente
   console.log('InteractiveFlowViewer: Original flow:', flow);
   console.log('InteractiveFlowViewer: Processed nodes:', interactiveNodes);
   console.log('InteractiveFlowViewer: Processed edges:', normalizedEdges);
+
+  // Callback para atualização de texto inline no modo visualização
+const handleNodeTextUpdate = useCallback((nodeId: string, newText: string) => {
+  // Atualizar o nó localmente no visualizador
+  setNodes((currentNodes) =>
+    currentNodes.map((node) =>
+      node.id === nodeId
+        ? {
+            ...node,
+            data: {
+              ...node.data,
+              text: newText,
+            },
+          }
+        : node
+    )
+  );
+}, [setNodes]);
+
+// Mover nodeTypes para dentro do componente, após o callback
+const nodeTypes = {
+  custom: (props: any) => <CustomNode {...props} onTextUpdate={handleNodeTextUpdate} />,
+};
 
   // Handler para cliques em nós
   const handleNodeClick = useCallback((event: React.MouseEvent, node: Node) => {

@@ -1,7 +1,13 @@
 import { Handle, Position } from "reactflow";
 import type { NodeProps } from "reactflow";
+import React, { useState, useRef, useEffect } from "react";
 
-const CustomNode = ({ data, selected, id }: NodeProps) => {
+
+interface CustomNodeProps extends NodeProps {
+  onTextUpdate?: (nodeId: string, newText: string) => void;
+}
+
+const CustomNode = ({ data, selected, id, onTextUpdate }: CustomNodeProps) => {
   // Propriedades básicas (originais - sempre presentes)
   const label = data.label;
   const text = data.text || data.label;
@@ -34,6 +40,61 @@ const CustomNode = ({ data, selected, id }: NodeProps) => {
   // Ícone com fallback seguro
   const selectedIcon = data.selectedIcon || "";
 
+  // Estados para edição inline
+const [isEditing, setIsEditing] = useState(false);
+const [editingText, setEditingText] = useState(text || '');
+const inputRef = useRef<HTMLInputElement>(null);
+
+// Handlers para edição inline
+const handleDoubleClick = (e: React.MouseEvent) => {
+  if (!isInteractiveMode && !isExportMode) {
+    e.preventDefault(); // ← Mudança: usar preventDefault em vez de stopPropagation
+    setIsEditing(true);
+    setEditingText(text || '');
+  }
+};
+
+const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  setEditingText(e.target.value);
+};
+
+const handleKeyDown = (e: React.KeyboardEvent) => {
+  if (e.key === 'Enter') {
+    handleSave();
+  } else if (e.key === 'Escape') {
+    setIsEditing(false);
+    setEditingText(text || ''); // Restaurar texto original
+  }
+};
+
+const handleSave = () => {
+  if (onTextUpdate) {
+    // Permitir texto vazio e usar editingText ou manter texto original se vazio
+    const finalText = editingText.trim() || text || '';
+    onTextUpdate(id, finalText);
+  }
+  setIsEditing(false);
+};
+
+const handleBlur = () => {
+  handleSave();
+};
+
+// Focar no input quando entra em modo de edição
+useEffect(() => {
+  if (isEditing && inputRef.current) {
+    inputRef.current.focus();
+    inputRef.current.select();
+  }
+}, [isEditing]);
+
+// Sincronizar editingText quando o text das props mudar
+useEffect(() => {
+  if (!isEditing) {
+    setEditingText(text || '');
+  }
+}, [text, isEditing]);
+
   // CORREÇÃO: Verificar modos de operação
   const isInteractiveMode = data._isInteractiveMode || false;
   const isClickable = data._isClickable || false;
@@ -61,31 +122,51 @@ const CustomNode = ({ data, selected, id }: NodeProps) => {
   };
 
   // Função para gerar container de texto com alinhamento
-  const renderTextContent = () => {
-    const contentStyle = {
-      ...getTextStyle(),
-      display: 'flex',
-      alignItems: 'center',
-      width: '100%',
-      height: '100%',
-      justifyContent: textAlign === 'left' ? 'flex-start' : 
-                     textAlign === 'right' ? 'flex-end' : 'center',
-      textAlign: textAlign as any,
-      wordBreak: 'break-word' as any,
-      overflow: 'hidden',
-    };
-
+// Função para gerar container de texto com alinhamento e edição
+const renderTextContent = () => {
+  if (isEditing) {
     return (
-      <div style={contentStyle}>
-        {selectedIcon && (
-          <span style={{ marginRight: selectedIcon ? '4px' : '0', flexShrink: 0 }}>
-            {selectedIcon}
-          </span>
-        )}
-        <span style={{ wordBreak: 'break-word' }}>{text}</span>
-      </div>
+      <input
+        ref={inputRef}
+        type="text"
+        value={editingText}
+        onChange={handleInputChange}
+        onKeyDown={handleKeyDown}
+        onBlur={handleBlur}
+        style={{
+          ...getTextStyle(),
+          background: 'transparent',
+          border: '2px solid #3b82f6',
+          borderRadius: '4px',
+          padding: '2px 4px',
+          width: '100%',
+          textAlign: textAlign as any,
+          outline: 'none',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      />
     );
+  }
+
+  const contentStyle = {
+    ...getTextStyle(),
+    display: 'flex',
+    alignItems: 'center',
+    width: '100%',
+    height: '100%',
+    justifyContent: textAlign === 'left' ? 'flex-start' : 
+                   textAlign === 'right' ? 'flex-end' : 'center',
+    textAlign: textAlign as any,
+    cursor: (!isInteractiveMode && !isExportMode) ? 'text' : 'default',
   };
+
+  return (
+    <div style={contentStyle}>
+      {selectedIcon && <span style={{ marginRight: selectedIcon ? '8px' : '0' }}>{selectedIcon}</span>}
+      <span>{text}</span>
+    </div>
+  );
+};
 
   const renderShape = () => {
     const selectedClass = selected ? 'ring-2 ring-blue-400 ring-offset-1' : '';
@@ -482,30 +563,33 @@ const CustomNode = ({ data, selected, id }: NodeProps) => {
     );
   };
 
-  return (
-    <div className="relative flex items-center justify-center">
-      {renderShape()}
-      {renderHandles()}
-      
-      {/* Indicador visual abaixo do nó para conteúdo interativo */}
-      {isInteractiveMode && isClickable && (
-        <div style={{
-          position: 'absolute',
-          bottom: '-20px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          fontSize: '12px',
-          color: '#3b82f6',
-          fontWeight: 'bold',
-          textShadow: '1px 1px 2px rgba(255, 255, 255, 0.8)',
-          zIndex: 5,
-          pointerEvents: 'none'
-        }}>
-          ...
-        </div>
-      )}
-    </div>
-  );
+return (
+  <div 
+    className="relative flex items-center justify-center"
+    onDoubleClick={handleDoubleClick}
+  >
+    {renderShape()}
+    {renderHandles()}
+    
+    {/* Indicador visual abaixo do nó para conteúdo interativo */}
+    {isInteractiveMode && isClickable && (
+      <div style={{
+        position: 'absolute',
+        bottom: '-20px',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        fontSize: '12px',
+        color: '#3b82f6',
+        fontWeight: 'bold',
+        textShadow: '1px 1px 2px rgba(255, 255, 255, 0.8)',
+        zIndex: 5,
+        pointerEvents: 'none'
+      }}>
+        ...
+      </div>
+    )}
+  </div>
+);
 };
 
 export default CustomNode;
