@@ -12,6 +12,7 @@ import ReactFlow, {
 import type { Node, Edge } from 'reactflow';
 import CustomNode from '../components/CustomNode';
 import 'reactflow/dist/style.css';
+import { DraggableStepEdge } from "../components/edges/DraggableStepEdge";
 
 interface InteractiveFlowViewerProps {
   flow: {
@@ -203,14 +204,27 @@ const SubFlowModal = ({
 };
 
 // Função para normalizar edges para garantir que sejam visíveis
-const normalizeEdgesForViewing = (edges: Edge[]): Edge[] => {
-  return edges.map(edge => {
-    // Determinar estilo baseado nos dados salvos ou usar padrões
+// Correção para InteractiveFlowViewer.tsx
+// Substitua a função normalizeEdgesForViewing existente por esta versão corrigida
+
+const normalizeEdgesForViewing = (edges: Edge[]) => {
+  return edges.map((edge) => {
+    // Preservar valores originais
     const originalStroke = edge.data?.originalStroke || edge.style?.stroke || '#374151';
     const originalStrokeWidth = edge.data?.originalStrokeWidth || edge.style?.strokeWidth || 2;
     const originalOpacity = edge.data?.originalOpacity || edge.style?.opacity || 1;
+    
+    // CORREÇÃO PRINCIPAL: Preservar o tipo original da edge, especialmente draggableStep
     const originalType = edge.data?.originalType || edge.type || 'smoothstep';
-    const originalAnimated = edge.data?.originalAnimated !== undefined ? edge.data.originalAnimated : (edge.animated !== false);
+    
+    // ✅ CRÍTICO: Se a edge é do tipo 'draggableStep', mantê-la assim
+    let normalizedType = originalType;
+    if (edge.type === 'draggableStep' || originalType === 'draggableStep') {
+      normalizedType = 'draggableStep';
+    }
+
+    const originalAnimated = edge.data?.originalAnimated !== undefined ? 
+      edge.data.originalAnimated : (edge.animated !== false);
 
     // Construir estilo normalizado
     const normalizedStyle = {
@@ -270,11 +284,11 @@ const normalizeEdgesForViewing = (edges: Edge[]): Edge[] => {
     const normalizedSourceHandle = edge.sourceHandle || null;
     const normalizedTargetHandle = edge.targetHandle || null;
 
-    console.log(`Edge ${edge.id}: source=${edge.source}, target=${edge.target}, sourceHandle=${normalizedSourceHandle}, targetHandle=${normalizedTargetHandle}`);
+    console.log(`📍 Edge ${edge.id}: tipo=${normalizedType}, original=${originalType}, draggable=${edge.type === 'draggableStep'}`);
 
     return {
       ...edge,
-      type: originalType,
+      type: normalizedType, // ✅ USAR O TIPO CORRETO (preserva draggableStep)
       animated: originalAnimated,
       style: normalizedStyle,
       markerEnd: normalizedMarkerEnd,
@@ -287,7 +301,11 @@ const normalizeEdgesForViewing = (edges: Edge[]): Edge[] => {
       // Preservar dados originais para referência
       data: {
         ...edge.data,
-        _viewerNormalized: true
+        _viewerNormalized: true,
+        // ✅ Preservar dados específicos do draggableStep
+        controlPoints: edge.data?.controlPoints || [],
+        canBeDragged: normalizedType === 'draggableStep',
+        isDragging: false
       }
     };
   });
@@ -296,6 +314,10 @@ const normalizeEdgesForViewing = (edges: Edge[]): Edge[] => {
 // Definir nodeTypes FORA do componente para evitar recriação
 const nodeTypes = {
   custom: CustomNode,
+};
+
+const edgeTypes = {
+  draggableStep: DraggableStepEdge,
 };
 
 // Componente principal do visualizador
@@ -380,6 +402,7 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
         edges={edges}
         onNodeClick={handleNodeClick}
         nodeTypes={nodeTypes} // Usando nodeTypes definido fora do componente
+        edgeTypes={edgeTypes}
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}

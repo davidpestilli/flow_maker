@@ -46,8 +46,7 @@ interface CriacaoCanvasProps {
 
 // Componente CriacaoCanvas
 const CriacaoCanvas = ({ 
-  selectedNode: _selectedNode,     // Prefixo _ indica "não usado diretamente"
-  selectedEdge, 
+  selectedNode: _selectedNode,
   onNodeSelect, 
   onEdgeSelect, 
   setUpdateNodeFunc, 
@@ -621,49 +620,6 @@ const CriacaoCanvas = ({
     return true;
   }, []);
 
-  // Funções auxiliares para edges arrastavéis
-  const convertToDrawableEdge = useCallback((edgeId: string) => {
-    console.log('Convertendo conexão para arrastável:', edgeId);
-    setEdges(edges => edges.map(edge => 
-      edge.id === edgeId 
-        ? {
-            ...edge,
-            type: 'draggableStep',
-            data: {
-              ...edge.data,
-              canBeDragged: true,
-              controlPoints: [],
-              originalType: edge.type || 'smoothstep'
-            }
-          }
-        : edge
-    ));
-  }, [setEdges]);
-
-  const convertToStaticEdge = useCallback((edgeId: string) => {
-    console.log('Convertendo conexão para estática:', edgeId);
-    setEdges(edges => edges.map(edge => 
-      edge.id === edgeId 
-        ? {
-            ...edge,
-            type: edge.data?.originalType || 'smoothstep',
-            data: {
-              ...edge.data,
-              canBeDragged: false,
-              controlPoints: []
-            }
-          }
-        : edge
-    ));
-  }, [setEdges]);
-
-  const resetEdgeControlPoints = useCallback((edgeId: string) => {
-    console.log('CriacaoCanvas: Resetting edge control points', edgeId);
-    handleUpdateEdge(edgeId, {
-      controlPoints: []
-    });
-  }, [handleUpdateEdge]);
-
   return (
     <div 
       ref={selectionRef}
@@ -732,44 +688,7 @@ const CriacaoCanvas = ({
           color="#e5e7eb"
         />
 
-        {/* Controles para edges arrastavéis */}
-        {selectedEdge && (
-          <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-lg border max-w-xs">
-            <h4 className="font-semibold text-sm mb-2">🔗 Conexão</h4>
-            
-            <div className="text-xs text-gray-600 mb-2">
-              <div><strong>Tipo:</strong> {selectedEdge.type}</div>
-              <div><strong>ID:</strong> {selectedEdge.id}</div>
-            </div>
-            
-            {selectedEdge.type !== 'draggableStep' ? (
-              <button
-                onClick={() => convertToDrawableEdge(selectedEdge.id)}
-                className="w-full px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 mb-2"
-              >
-                ⚡ Tornar Arrastável
-              </button>
-            ) : (
-              <div className="space-y-2">
-                <button
-                  onClick={() => resetEdgeControlPoints(selectedEdge.id)}
-                  className="w-full px-3 py-1 bg-orange-500 text-white text-sm rounded hover:bg-orange-600"
-                >
-                  🔄 Resetar Caminho
-                </button>
-                <button
-                  onClick={() => convertToStaticEdge(selectedEdge.id)}
-                  className="w-full px-3 py-1 bg-gray-500 text-white text-sm rounded hover:bg-gray-600"
-                >
-                  📌 Tornar Estática
-                </button>
-                <div className="text-xs text-green-600 font-medium">
-                  ✅ Conexão arrastável ativa
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+
         
         {/* Instruções */}
         {showInstructions && (
