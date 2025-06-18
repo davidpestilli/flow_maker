@@ -406,6 +406,7 @@ const handleCloneFlow = useCallback(async (originalFlow: PublishedFlow) => {
                     onSaveToSupabase={handleSaveToSupabase}
                     onDeleteLocal={handleDeleteLocalFlow}
                     onDeleteSupabase={handleDeleteFromSupabase}
+                    allFlows={publishedFlows}
                   />
                 ))}
               </div>

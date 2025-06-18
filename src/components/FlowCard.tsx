@@ -1,6 +1,8 @@
 // FlowCard.tsx - Card individual de fluxograma (LAYOUT REORGANIZADO)
 import type { Node, Edge } from "reactflow";
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import FlowBadge from "./FlowBadge";
+import { isSubflow } from "../utils/flowUtils";
 
 interface PublishedFlow {
   id: string;
@@ -26,6 +28,7 @@ interface FlowCardProps {
   onSaveToSupabase: (flow: PublishedFlow) => void;
   onDeleteLocal: (flowId: string) => void;
   onDeleteSupabase: (flowId: string) => void;
+  allFlows: PublishedFlow[];
 }
 
 const FlowCard = ({
@@ -40,10 +43,16 @@ const FlowCard = ({
   onSaveToSupabase,
   onDeleteLocal,
   onDeleteSupabase,
+  allFlows,
 
 }: FlowCardProps) => {
   const [deleteMenuOpen, setDeleteMenuOpen] = useState(false);
   const [isCloning, setIsCloning] = useState(false);
+
+  // Memoizar se é subfluxo para evitar recálculos desnecessários
+  const isFlowSubflow = useMemo(() => {
+    return isSubflow(flow.id, allFlows);
+  }, [flow.id, allFlows]);
 
   const formatDate = (date: Date) => {
     return new Intl.DateTimeFormat('pt-BR', {
@@ -94,26 +103,29 @@ const FlowCard = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ fontSize: '1.875rem' }}>{getFlowIcon(flow.nodes)}</div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
                 <h3 style={{ 
                   fontWeight: '600', 
                   color: '#1f2937', 
                   fontSize: '1.125rem', 
                   margin: 0,
-                  // Removido: overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
-                  // Adicionado para quebra de texto adequada:
                   wordBreak: 'break-word',
                   hyphens: 'auto',
                   lineHeight: '1.4',
-                  maxHeight: '3.36em', // Limitando a 3 linhas (1.4 * 3 = 4.2em aproximadamente)
+                  maxHeight: '3.36em',
                   overflow: 'hidden',
                   display: '-webkit-box',
                   WebkitLineClamp: 3,
-                  WebkitBoxOrient: 'vertical' as any
+                  WebkitBoxOrient: 'vertical' as any,
+                  flex: '1 1 auto'
                 }}>
                   {flow.title}
                 </h3>
+                
+                {/* NOVA TARJA DE TIPO */}
+                <FlowBadge isSubflow={isFlowSubflow} size="sm" variant="solid" />
               </div>
+              
               <p style={{ fontSize: '0.75rem', color: '#6b7280', margin: 0 }}>
                 Publicado em {formatDate(flow.publishedAt)}
               </p>
