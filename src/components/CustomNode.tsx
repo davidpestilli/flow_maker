@@ -1,6 +1,7 @@
 import { Handle, Position } from "reactflow";
 import type { NodeProps } from "reactflow";
 import React, { useState, useRef, useEffect } from "react";
+import * as LucideIcons from 'lucide-react';
 
 
 interface CustomNodeProps extends NodeProps {
@@ -34,7 +35,7 @@ const CustomNode = ({ data, selected, id, onTextUpdate }: CustomNodeProps) => {
   
   // Propriedades de efeitos com fallbacks seguros
   const hasShadow = data.hasShadow !== false; // padrão true, mas pode ser false
-  const shadowOpacity = data.shadowOpacity || 0.1;
+  const shadowOpacity = data.shadowOpacity ?? 0.1;
   const nodeOpacity = data.nodeOpacity || 1;
   
   // Ícone com fallback seguro
@@ -121,6 +122,113 @@ useEffect(() => {
     return { width, height };
   };
 
+
+  // 🆕 NOVA FUNÇÃO: Renderizar ícones Lucide
+  const renderLucideIcon = (iconName: string) => {
+    const IconComponent = LucideIcons[iconName as keyof typeof LucideIcons] as React.ComponentType<any>;
+    
+    if (!IconComponent) {
+      console.warn(`Ícone Lucide não encontrado: ${iconName}`);
+      // Fallback para ícone padrão
+      const FallbackIcon = LucideIcons.HelpCircle;
+      return renderLucideIconComponent(FallbackIcon, iconName, '❓');
+    }
+
+    return renderLucideIconComponent(IconComponent, iconName);
+  };
+
+  // 🆕 NOVA FUNÇÃO: Renderizar componente de ícone Lucide
+  const renderLucideIconComponent = (IconComponent: React.ComponentType<any>, iconName: string, fallbackText?: string) => {
+    const { width, height } = getDimensions(120, 120);
+    const iconSize = Math.min(width, height) * 0.5; // Ícone ocupa 50% do container
+    const selectedClass = selected ? 'ring-2 ring-blue-400 ring-offset-1' : '';
+    
+    const interactiveStyle = isInteractiveMode && isClickable ? {
+      cursor: 'pointer',
+      boxShadow: hasShadow ? 
+        `0 4px 6px rgba(0, 0, 0, ${shadowOpacity}), 0 0 0 2px rgba(59, 130, 246, 0.3)` : 
+        '0 0 0 2px rgba(59, 130, 246, 0.3)'
+    } : {};
+
+    const exportModeStyle = isExportMode ? {
+      pointerEvents: 'none' as const,
+      userSelect: 'none' as const,
+    } : {};
+
+    const baseStyle = {
+      backgroundColor,
+      borderColor: selected ? '#3b82f6' : borderColor,
+      borderWidth: `${selected ? Math.max(borderWidth, 2) : borderWidth}px`,
+      borderStyle: 'solid' as const,
+      padding: `${padding}px`,
+      boxShadow: hasShadow ? `0 4px 6px rgba(0, 0, 0, ${shadowOpacity})` : 'none',
+      opacity: nodeOpacity,
+      cursor: isInteractiveMode && isClickable ? 'pointer' : 'default',
+      transition: 'all 0.2s ease',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      ...interactiveStyle,
+      ...exportModeStyle
+    };
+
+    return (
+      <div 
+        className={`border shadow-md transition-all duration-200 ${selectedClass} flex items-center justify-center`}
+        style={{
+          ...baseStyle,
+          borderRadius: `${borderRadius}px`,
+          width: `${width}px`,
+          height: `${height}px`,
+          minWidth: `${width}px`,
+          minHeight: `${height}px`,
+          flexDirection: 'column',
+          gap: text && text !== iconName ? '8px' : '0'
+        }}
+        onDoubleClick={handleDoubleClick}
+      >
+        {/* Ícone Lucide */}
+        <div style={{ 
+          color: textColor || '#374151',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center'
+        }}>
+          {fallbackText ? (
+            <span style={{ fontSize: `${iconSize}px` }}>{fallbackText}</span>
+          ) : (
+            <IconComponent 
+              size={iconSize} 
+              strokeWidth={1.5}
+            />
+          )}
+        </div>
+        
+        {/* Texto opcional abaixo do ícone */}
+        {text && text !== iconName && (
+          <div
+            style={{
+              fontSize: `${fontSize * 0.75}px`, // Texto menor para ícones
+              fontFamily: fontFamily || 'Inter, sans-serif',
+              color: textColor || '#374151',
+              textAlign: 'center',
+              fontWeight: isBold ? 'bold' : 'normal',
+              fontStyle: isItalic ? 'italic' : 'normal',
+              textDecoration: isStrikethrough ? 'line-through' : 'none',
+              lineHeight: '1.2',
+              maxWidth: '100%',
+              overflow: 'hidden',
+              wordBreak: 'break-word'
+            }}
+          >
+            {text}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+
   // Função para gerar container de texto com alinhamento
 // Função para gerar container de texto com alinhamento e edição
 const renderTextContent = () => {
@@ -204,6 +312,12 @@ const renderTextContent = () => {
       ...interactiveStyle,
       ...exportModeStyle
     };
+
+// Case para ícones Lucide
+if (label.startsWith('lucide-')) {
+  const iconName = label.replace('lucide-', '');
+  return renderLucideIcon(iconName);
+}
 
     switch (label) {
       case "circle": {

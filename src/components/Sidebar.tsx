@@ -154,7 +154,7 @@ const Sidebar = ({
       setNodeHeight(selectedNode.data.nodeHeight || "auto");
       setPadding(selectedNode.data.padding || 16);
       setHasShadow(selectedNode.data.hasShadow !== false);
-      setShadowOpacity(selectedNode.data.shadowOpacity || 0.1);
+      setShadowOpacity(selectedNode.data.shadowOpacity ?? 0.1);
       setNodeOpacity(selectedNode.data.nodeOpacity || 1);
       setSelectedIcon(selectedNode.data.selectedIcon || "");
       setIsInteractive(selectedNode.data.isInteractive || false);
