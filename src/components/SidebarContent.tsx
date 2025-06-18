@@ -65,28 +65,28 @@ const SidebarContent = ({
 }: SidebarContentProps) => {
   // Estados para controlar seções expandidas
   const [expandedSections, setExpandedSections] = useState({
-    files: true,     // Arquivos sempre visível inicialmente
+    files: false,     // Arquivos fechado por padrão
     shapes: false,   // Formas fechado por padrão
     editing: false   // Edição fechado por padrão
   });
 
   // Estados para grupos de edição de nós
   const [expandedNodeGroups, setExpandedNodeGroups] = useState({
-    templates: true,
-    textTypography: true,
-    appearance: true,
-    dimensions: true,
-    effects: false,
-    actions: false
+  templates: false,
+  textTypography: false,
+  appearance: false,
+  dimensions: false,
+  effects: false,
+  actions: false
   });
 
   // Estados para grupos de edição de conexões
   const [expandedEdgeGroups, setExpandedEdgeGroups] = useState({
-    templates: true,
-    text: true,
-    appearance: true,
-    behavior: true,
-    actions: false
+  templates: false,
+  text: false,
+  appearance: false,
+  behavior: false,
+  actions: false
   });
 
   // Função para toggle de seções principais
@@ -122,6 +122,32 @@ const SidebarContent = ({
       }));
     }
   }, [selectedNode, selectedEdge]);
+
+    // Fechar todas as seções de edição quando um novo elemento for selecionado
+  React.useEffect(() => {
+    if (selectedNode) {
+      // Reset todos os grupos de nó para fechado
+      setExpandedNodeGroups({
+        templates: false,
+        textTypography: false,
+        appearance: false,
+        dimensions: false,
+        effects: false,
+        actions: false
+      });
+    }
+    
+    if (selectedEdge) {
+      // Reset todos os grupos de edge para fechado
+      setExpandedEdgeGroups({
+        templates: false,
+        text: false,
+        appearance: false,
+        behavior: false,
+        actions: false
+      });
+    }
+  }, [selectedNode?.id, selectedEdge?.id]); // Usar IDs para detectar mudanças de seleção
 
   // Função para drag and drop de formas
   const onDragStart = (event: React.DragEvent, nodeType: string) => {
@@ -500,7 +526,7 @@ const SidebarContent = ({
                           Tipo de Conexão
                         </label>
                         <select
-                          value={selectedEdge.type || "smoothstep"}
+                          value={edgeData.type || "smoothstep"}
                           onChange={(e) => updateEdgeData({ type: e.target.value })}
                           className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
                         >
@@ -553,7 +579,7 @@ const SidebarContent = ({
                   {expandedEdgeGroups.behavior && (
                     <div className="mt-2 pl-2 space-y-4">
                       {/* Controles de Comportamento */}
-                      {selectedEdge.type !== "draggableStep" ? (
+                      {edgeData.type !== "draggableStep" ? (
                         <button
                           onClick={() => updateEdgeData({ type: "draggableStep" })}
                           className="w-full px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 mb-2"
@@ -562,12 +588,6 @@ const SidebarContent = ({
                         </button>
                       ) : (
                         <div className="space-y-2">
-                          <button
-                            onClick={() => updateEdgeData({ type: "smoothstep" })}
-                            className="w-full px-3 py-1 bg-orange-500 text-white text-sm rounded hover:bg-orange-600"
-                          >
-                            🔄 Resetar Caminho
-                          </button>
                           <button
                             onClick={() => updateEdgeData({ type: "smoothstep" })}
                             className="w-full px-3 py-1 bg-gray-500 text-white text-sm rounded hover:bg-gray-600"
@@ -588,7 +608,7 @@ const SidebarContent = ({
                         <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded space-y-1">
                           <p><strong>ID:</strong> {selectedEdge.id}</p>
                           <p><strong>De:</strong> {selectedEdge.source} → <strong>Para:</strong> {selectedEdge.target}</p>
-                          <p><strong>Tipo:</strong> {selectedEdge.type || "smoothstep"}</p>
+                          <p><strong>Tipo:</strong> {edgeData.type || "smoothstep"}</p>
                         </div>
                       </div>
                     </div>
