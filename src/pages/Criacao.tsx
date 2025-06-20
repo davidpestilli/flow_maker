@@ -18,6 +18,8 @@ import "reactflow/dist/style.css";
 import { DraggableStepEdge } from "../components/edges/DraggableStepEdge";
 import { SelectionBox } from '../components/SelectionBox';
 import { useAreaSelection } from '../hooks/useAreaSelection';
+import ContainerNode from '../components/ContainerNode';
+import type { ContainerData } from '../types/containers';
 
 const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
@@ -73,15 +75,80 @@ const handleNodeTextUpdate = useCallback((nodeId: string, newText: string) => {
   );
 }, [setNodes]);
 
-// Criar uma versão do CustomNode com o callback
-const CustomNodeWithCallback = useCallback((props: any) => {
-  return <CustomNode {...props} onTextUpdate={handleNodeTextUpdate} />;
-}, [handleNodeTextUpdate]);
+const handleContainerDataUpdate = useCallback((nodeId: string, newContainerData: ContainerData) => {
+  console.log('✅ CRIACAO: handleContainerDataUpdate foi chamado!', { nodeId, newContainerData });
+  
+  setNodes((nodes) =>
+    nodes.map((node) =>
+      node.id === nodeId
+        ? {
+            ...node,
+            data: {
+              ...node.data,
+              containerData: newContainerData,
+              // ✅ PRESERVAR o label original (tipo do container)
+              // NÃO sobrescrever: label: newContainerData.title,
+              // ✅ ATUALIZAR apenas o texto exibido
+              text: newContainerData.title,
+            },
+          }
+        : node
+    )
+  );
+}, [setNodes]);
 
-// Definir nodeTypes com o componente estável
-const nodeTypes = useMemo(() => ({
-  custom: CustomNodeWithCallback,
-}), [CustomNodeWithCallback]);
+
+const nodeTypes = useMemo(() => {
+  // ✨ LOG DE DEBUG - Verificar se as funções existem
+  console.log('🔧 CRIACAO: nodeTypes sendo criado com:', {
+    hasHandleNodeTextUpdate: !!handleNodeTextUpdate,
+    hasHandleContainerDataUpdate: !!handleContainerDataUpdate
+  });
+  
+  // ✨ RETORNAR o objeto (mudança: usar return {} em vez de ({}))
+  return {
+    custom: (props: any) => {
+      // ✨ LOG DE DEBUG - Verificar quando CustomNode é criado
+      console.log('🎨 CRIACAO: Criando CustomNode, passando callbacks:', {
+        hasOnTextUpdate: !!handleNodeTextUpdate,
+        hasOnContainerDataUpdate: !!handleContainerDataUpdate
+      });
+      
+      return <CustomNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />;
+    },
+    
+    containerSimple: (props: any) => {
+      // ✨ LOG DE DEBUG - Verificar quando ContainerNode é criado
+      console.log('📦 CRIACAO: Criando containerSimple');
+      return (
+        <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+      );
+    },
+    
+    poolHorizontal3: (props: any) => {
+      console.log('📦 CRIACAO: Criando poolHorizontal3');
+      return (
+        <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+      );
+    },
+    
+    poolHorizontalAlt: (props: any) => (
+      <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+    ),
+    
+    poolVertical3: (props: any) => (
+      <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+    ),
+    
+    poolVerticalAlt: (props: any) => (
+      <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+    ),
+    
+    listContainer: (props: any) => (
+      <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+    )
+  }; // ✨ Note o ; aqui em vez de })
+}, [handleNodeTextUpdate, handleContainerDataUpdate]);
 
   // NOVA: Função para carregar dados no canvas
   const loadCanvasData = useCallback((newNodes: Node[], newEdges: Edge[]) => {

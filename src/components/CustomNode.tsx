@@ -4,13 +4,14 @@ import React, { useState, useRef, useEffect } from "react";
 import * as LucideIcons from 'lucide-react';
 // NOVO: Import para suporte a containers
 import ContainerNode from './ContainerNode';
-import { ContainerUtils } from '../types/containers';
+import { ContainerUtils, type ContainerData } from '../types/containers';
 
 interface CustomNodeProps extends NodeProps {
   onTextUpdate?: (nodeId: string, newText: string) => void;
+  onContainerDataUpdate?: (nodeId: string, newContainerData: ContainerData) => void; // ✨ NOVA PROP
 }
 
-const CustomNode = ({ data, selected, id, onTextUpdate, ...props }: CustomNodeProps) => {
+const CustomNode = ({ data, selected, id, onTextUpdate, onContainerDataUpdate, ...props }: CustomNodeProps) => {
   // NOVO: Verificação se é um container - delegar para ContainerNode
   if (ContainerUtils.isContainerType(data.label)) {
     return (
@@ -24,6 +25,7 @@ const CustomNode = ({ data, selected, id, onTextUpdate, ...props }: CustomNodePr
         }}
         selected={selected}
         onTextUpdate={onTextUpdate}
+        onContainerDataUpdate={onContainerDataUpdate} // ✨ NOVA PROP PASSADA
       />
     );
   }
@@ -422,160 +424,215 @@ if (label.startsWith('lucide-')) {
         );
       }
 
-      case "triangle": {
-        const { width: triangleSize, height: triangleHeight } = getDimensions(156, 156);
-        
-        return (
-          <div 
-            className="relative"
-            style={{ 
-              width: `${triangleSize}px`, 
-              height: `${triangleHeight}px`,
-              opacity: nodeOpacity,
-              filter: hasShadow ? `drop-shadow(0 4px 6px rgba(0, 0, 0, ${shadowOpacity}))` : 'none',
-              cursor: isInteractiveMode && isClickable ? 'pointer' : 'default',
-              ...interactiveStyle,
-              ...exportModeStyle  // ← NOVO: aplicado aqui também
-            }}
-          >
-            <svg 
-              viewBox={`0 0 ${triangleSize} ${triangleHeight}`} 
-              className="w-full h-full"
-            >
-              <polygon
-                points={`${triangleSize/2},0 ${triangleSize},${triangleHeight} 0,${triangleHeight}`}
-                fill={backgroundColor}
-                stroke={selected ? "#3b82f6" : borderColor}
-                strokeWidth={selected ? Math.max(borderWidth, 3) : borderWidth}
-                className="transition-all duration-200"
-              />
-            </svg>
-            <div 
-              className="absolute inset-0 flex items-center justify-center pointer-events-none"
-              style={{
-                padding: `${padding}px`,
-                paddingTop: `${padding + 20}px`, // Ajuste para posicionamento no triângulo
-              }}
-            >
-              <div
-                style={{
-                  ...getTextStyle(),
-                  textAlign: textAlign as any,
-                  width: '100%',
-                  display: 'flex',
-                  flexDirection: 'column', // Mudança: coluna em vez de linha
-                  alignItems: 'center', // Centralizar horizontalmente
-                  justifyContent: 'center',
-                  wordBreak: 'break-word' as any,
-                  lineHeight: '1.2',
-                }}
-              >
-                {selectedIcon && (
-                  <span style={{ 
-                    marginBottom: '4px', // Margem inferior em vez de direita
-                    flexShrink: 0,
-                    fontSize: `${fontSize * 0.9}px` // Ícone ligeiramente menor que o texto
-                  }}>
-                    {selectedIcon}
-                  </span>
-                )}
-                <span style={{
-                  whiteSpace: 'pre-line',
-                  textAlign: 'center' // Garantir que o texto fique centralizado
-                }}>
-                  {text.includes(' ') ? text.replace(' ', '\n') : text}
-                </span>
-              </div>
-            </div>
-          </div>
-        );
-      }
-
-    case 'postit': {
-    const { width, height } = getDimensions(156, 156);
-    
-    return (
-      <div
-        className={selectedClass}
+case "triangle": {
+  const { width: triangleSize, height: triangleHeight } = getDimensions(156, 156);
+  
+  return (
+    <div 
+      className="relative"
+      style={{ 
+        width: `${triangleSize}px`, 
+        height: `${triangleHeight}px`,
+        opacity: nodeOpacity,
+        filter: hasShadow ? `drop-shadow(0 4px 6px rgba(0, 0, 0, ${shadowOpacity}))` : 'none',
+        cursor: isInteractiveMode && isClickable ? 'pointer' : 'default',
+        ...interactiveStyle,
+        ...exportModeStyle
+      }}
+      onDoubleClick={handleDoubleClick} // ← ADICIONADO: Evento de double-click
+    >
+      <svg 
+        viewBox={`0 0 ${triangleSize} ${triangleHeight}`} 
+        className="w-full h-full"
+      >
+        <polygon
+          points={`${triangleSize/2},0 ${triangleSize},${triangleHeight} 0,${triangleHeight}`}
+          fill={backgroundColor}
+          stroke={selected ? "#3b82f6" : borderColor}
+          strokeWidth={selected ? Math.max(borderWidth, 3) : borderWidth}
+          className="transition-all duration-200"
+        />
+      </svg>
+      <div 
+        className="absolute inset-0 flex items-center justify-center pointer-events-none"
         style={{
-          width: `${width}px`,
-          height: `${height}px`,
-          position: 'relative',
-          cursor: isInteractiveMode && isClickable ? 'pointer' : 'default',
-          ...interactiveStyle,
-          ...exportModeStyle
+          padding: `${padding}px`,
+          paddingTop: `${padding + 20}px`, // Ajuste para posicionamento no triângulo
         }}
       >
-        <svg 
-          viewBox={`0 0 ${width} ${height}`} 
-          className="w-full h-full"
-          style={{
-            filter: hasShadow ? 
-              `drop-shadow(2px 2px 4px rgba(0, 0, 0, ${shadowOpacity}))` : 'none',
-          }}
-        >
-          {/* Definições para gradientes */}
-          <defs>
-            <linearGradient id={`postit-gradient-${id}`} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor={backgroundColor} stopOpacity="1"/>
-              <stop offset="70%" stopColor={backgroundColor} stopOpacity="0.95"/>
-              <stop offset="100%" stopColor={backgroundColor} stopOpacity="0.85"/>
-            </linearGradient>
-            
-            <linearGradient id={`postit-fold-${id}`} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#000000" stopOpacity="0.05"/>
-              <stop offset="100%" stopColor="#000000" stopOpacity="0.2"/>
-            </linearGradient>
-          </defs>
-
-          {/* Sombra de fundo para profundidade */}
-          <rect
-            x={3}
-            y={3}
-            width={width - 20}
-            height={height - 6}
-            fill="rgba(0,0,0,0.1)"
-            rx={4}
+        {/* ADICIONADO: Renderização condicional do input de edição */}
+        {isEditing ? (
+          <input
+            ref={inputRef}
+            value={editingText}
+            onChange={handleInputChange}
+            onBlur={handleBlur}
+            onKeyDown={handleKeyDown}
+            style={{
+              background: 'rgba(255, 255, 255, 0.95)',
+              border: '2px solid #3b82f6',
+              borderRadius: '4px',
+              outline: 'none',
+              padding: '4px 8px',
+              fontSize: `${fontSize}px`,
+              fontFamily,
+              fontWeight: isBold ? 'bold' : 'normal',
+              fontStyle: isItalic ? 'italic' : 'normal',
+              color: textColor,
+              textAlign: 'center',
+              width: '90%',
+              maxWidth: `${triangleSize - 20}px`,
+              pointerEvents: 'auto', // Permite interação com o input
+            }}
           />
+        ) : (
+          <div
+            style={{
+              ...getTextStyle(),
+              textAlign: textAlign as any,
+              width: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              wordBreak: 'break-word' as any,
+              lineHeight: '1.2',
+            }}
+          >
+            {selectedIcon && (
+              <span style={{ 
+                marginBottom: '4px',
+                flexShrink: 0,
+                fontSize: `${fontSize * 0.9}px`
+              }}>
+                {selectedIcon}
+              </span>
+            )}
+            <span style={{
+              whiteSpace: 'pre-line',
+              textAlign: 'center'
+            }}>
+              {text.includes(' ') ? text.replace(' ', '\n') : text}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
-          {/* Corpo principal do post-it */}
-          <rect
-            x={0}
-            y={0}
-            width={width - 17}
-            height={height - 3}
-            fill={`url(#postit-gradient-${id})`}
-            stroke={selected ? "#3b82f6" : borderColor}
-            strokeWidth={selected ? Math.max(borderWidth, 2) : borderWidth}
-            rx={4}
-            className="transition-all duration-200"
-          />
-
-          {/* Dobra característica no canto superior direito */}
-          <path
-            d={`M${width-22},0 L${width-5},0 L${width-5},17 L${width-22},0`}
-            fill={`url(#postit-fold-${id})`}
-          />
+case 'postit': {
+  const { width, height } = getDimensions(156, 156);
+  
+  return (
+    <div
+      className={selectedClass}
+      style={{
+        width: `${width}px`,
+        height: `${height}px`,
+        position: 'relative',
+        cursor: isInteractiveMode && isClickable ? 'pointer' : 'default',
+        ...interactiveStyle,
+        ...exportModeStyle
+      }}
+      onDoubleClick={handleDoubleClick} // ← ADICIONADO: Evento de double-click
+    >
+      <svg 
+        viewBox={`0 0 ${width} ${height}`} 
+        className="w-full h-full"
+        style={{
+          filter: hasShadow ? 
+            `drop-shadow(2px 2px 4px rgba(0, 0, 0, ${shadowOpacity}))` : 'none',
+        }}
+      >
+        {/* Definições para gradientes */}
+        <defs>
+          <linearGradient id={`postit-gradient-${id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={backgroundColor} stopOpacity="1"/>
+            <stop offset="70%" stopColor={backgroundColor} stopOpacity="0.95"/>
+            <stop offset="100%" stopColor={backgroundColor} stopOpacity="0.85"/>
+          </linearGradient>
           
-          {/* Linha de "cola" no topo (sutil) */}
-          <rect
-            x={0}
-            y={0}
-            width={width - 17}
-            height={3}
-            fill={backgroundColor}
-            opacity={0.7}
-            rx={4}
-          />
-        </svg>
+          <linearGradient id={`postit-fold-${id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#000000" stopOpacity="0.05"/>
+            <stop offset="100%" stopColor="#000000" stopOpacity="0.2"/>
+          </linearGradient>
+        </defs>
 
-        {/* Container do texto */}
-        <div 
-          className="absolute inset-0 flex items-start justify-center pointer-events-none"
-          style={{
-            padding: `${padding + 12}px ${padding + 6}px ${padding + 4}px ${padding + 6}px`,
-          }}
-        >
+        {/* Sombra de fundo para profundidade */}
+        <rect
+          x={3}
+          y={3}
+          width={width - 20}
+          height={height - 6}
+          fill="rgba(0,0,0,0.1)"
+          rx={4}
+        />
+
+        {/* Corpo principal do post-it */}
+        <rect
+          x={0}
+          y={0}
+          width={width - 17}
+          height={height - 3}
+          fill={`url(#postit-gradient-${id})`}
+          stroke={selected ? "#3b82f6" : borderColor}
+          strokeWidth={selected ? Math.max(borderWidth, 2) : borderWidth}
+          rx={4}
+          className="transition-all duration-200"
+        />
+
+        {/* Dobra característica no canto superior direito */}
+        <path
+          d={`M${width-22},0 L${width-5},0 L${width-5},17 L${width-22},0`}
+          fill={`url(#postit-fold-${id})`}
+        />
+        
+        {/* Linha de "cola" no topo (sutil) */}
+        <rect
+          x={0}
+          y={0}
+          width={width - 17}
+          height={3}
+          fill={backgroundColor}
+          opacity={0.7}
+          rx={4}
+        />
+      </svg>
+
+      {/* Container do texto */}
+      <div 
+        className="absolute inset-0 flex items-start justify-center pointer-events-none"
+        style={{
+          padding: `${padding + 12}px ${padding + 6}px ${padding + 4}px ${padding + 6}px`,
+        }}
+      >
+        {/* ADICIONADO: Renderização condicional do input de edição */}
+        {isEditing ? (
+          <input
+            ref={inputRef}
+            value={editingText}
+            onChange={handleInputChange}
+            onBlur={handleBlur}
+            onKeyDown={handleKeyDown}
+            style={{
+              background: 'rgba(255, 255, 255, 0.95)',
+              border: '2px solid #3b82f6',
+              borderRadius: '4px',
+              outline: 'none',
+              padding: '6px 8px',
+              fontSize: `${fontSize}px`,
+              fontFamily,
+              fontWeight: isBold ? 'bold' : 'normal',
+              fontStyle: isItalic ? 'italic' : 'normal',
+              color: textColor,
+              textAlign: textAlign as any,
+              width: '100%',
+              maxWidth: `${width - 40}px`,
+              pointerEvents: 'auto', // Permite interação com o input
+            }}
+          />
+        ) : (
           <div
             style={{
               ...getTextStyle(),
@@ -587,13 +644,15 @@ if (label.startsWith('lucide-')) {
                         textAlign === 'right' ? 'flex-end' : 'center',
               justifyContent: 'flex-start',
               wordBreak: 'break-word' as any,
-              lineHeight: '1.4',
-              color: textColor || '#2d3748',
+              lineHeight: '1.3',
+              minHeight: '20px',
             }}
           >
             {selectedIcon && (
               <span style={{ 
                 marginBottom: '6px',
+                alignSelf: textAlign === 'left' ? 'flex-start' : 
+                          textAlign === 'right' ? 'flex-end' : 'center',
                 flexShrink: 0,
                 fontSize: `${fontSize * 1.1}px`
               }}>
@@ -602,17 +661,16 @@ if (label.startsWith('lucide-')) {
             )}
             <span style={{
               whiteSpace: 'pre-line',
-              fontSize: `${fontSize}px`,
-              fontFamily: fontFamily || 'Inter, sans-serif',
+              width: '100%',
             }}>
-              {text}
+              {text || 'Post-it'}
             </span>
           </div>
-        </div>
+        )}
       </div>
-    );
-  }
-
+    </div>
+  );
+}
       default: {
         const { width, height } = getDimensions(156, 156);
         

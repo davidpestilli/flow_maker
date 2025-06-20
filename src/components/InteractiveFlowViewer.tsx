@@ -17,6 +17,7 @@ import 'reactflow/dist/style.css';
 import { DraggableStepEdge } from "../components/edges/DraggableStepEdge";
 import { useContainerLogic } from '../hooks/useContainerLogic';
 import { ContainerUtils, Z_INDEX_CONFIG } from '../types/containers';
+import type { ContainerData } from '../types/containers';
 
 interface InteractiveFlowViewerProps {
   flow: {
@@ -409,16 +410,50 @@ const InteractiveFlowViewerContent = ({
     );
   }, [setNodes]);
 
+  // ✨ NOVA FUNÇÃO: Callback para atualização de dados de containers
+const handleContainerDataUpdate = useCallback((nodeId: string, newContainerData: ContainerData) => {
+  console.log('📦 InteractiveFlowViewer: Atualizando containerData do nó:', nodeId, newContainerData);
+  
+  setNodes((currentNodes) =>
+    currentNodes.map((node) =>
+      node.id === nodeId
+        ? {
+            ...node,
+            data: {
+              ...node.data,
+              containerData: newContainerData,
+              // Atualizar também o label/text para consistência
+              label: newContainerData.title,
+              text: newContainerData.title,
+            },
+          }
+        : node
+    )
+  );
+}, [setNodes]);
+
   // NOVO: Tipos de nó incluindo containers
   const nodeTypes = {
     custom: (props: any) => <CustomNode {...props} onTextUpdate={handleNodeTextUpdate} />,
     // NOVOS: Containers
-    containerSimple: (props: any) => <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} />,
-    poolHorizontal3: (props: any) => <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} />,
-    poolHorizontalAlt: (props: any) => <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} />,
-    poolVertical3: (props: any) => <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} />,
-    poolVerticalAlt: (props: any) => <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} />,
-    listContainer: (props: any) => <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} />
+containerSimple: (props: any) => (
+  <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+),
+poolHorizontal3: (props: any) => (
+  <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+),
+poolHorizontalAlt: (props: any) => (
+  <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+),
+poolVertical3: (props: any) => (
+  <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+),
+poolVerticalAlt: (props: any) => (
+  <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+),
+listContainer: (props: any) => (
+  <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+)
   };
 
   // Handler para cliques em nós

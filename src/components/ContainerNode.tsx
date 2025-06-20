@@ -16,13 +16,14 @@ interface ContainerNodeProps extends NodeProps {
     zIndex?: number;
   };
   onTextUpdate?: (nodeId: string, newText: string) => void;
+  onContainerDataUpdate?: (nodeId: string, newContainerData: ContainerData) => void;
 }
 
 const ContainerNode: React.FC<ContainerNodeProps> = ({ 
   id, 
   data, 
   selected, 
-  onTextUpdate,
+  onContainerDataUpdate, // ✨ AGORA USANDO A PROP
 }) => {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [isEditingLane, setIsEditingLane] = useState<string | null>(null);
@@ -85,14 +86,89 @@ const ContainerNode: React.FC<ContainerNodeProps> = ({
     }
   }, [containerData.listItems]);
 
-  const handleTitleSubmit = useCallback(() => {
-    if (onTextUpdate && editingText.trim()) {
-      // Atualizar através do sistema existente
-      onTextUpdate(id, editingText.trim());
+  // ✨ FUNÇÃO ATUALIZADA: Usar onContainerDataUpdate para título
+const handleTitleSubmit = useCallback(() => {
+  console.log('🔥 TESTE: handleTitleSubmit chamado!', {
+    temCallback: !!onContainerDataUpdate,
+    temTexto: !!editingText.trim(),
+    texto: editingText.trim(),
+    id: id
+  });
+  
+  if (onContainerDataUpdate && editingText.trim()) {
+    console.log('✅ TESTE: Executando update...');
+    const updatedContainerData = {
+      ...containerData,
+      title: editingText.trim()
+    };
+    onContainerDataUpdate(id, updatedContainerData);
+  } else {
+    console.log('❌ TESTE: Update cancelado!');
+  }
+  setIsEditingTitle(false);
+  setEditingText('');
+}, [editingText, id, onContainerDataUpdate, containerData]);
+
+  // ✨ NOVA FUNÇÃO: Salvar edições de lanes
+  const handleLaneSubmit = useCallback(() => {
+    if (onContainerDataUpdate && editingText.trim() && isEditingLane) {
+      const updatedLanes = containerData.lanes?.map(lane => 
+        lane.id === isEditingLane 
+          ? { ...lane, label: editingText.trim() }
+          : lane
+      ) || [];
+      
+      const updatedContainerData = {
+        ...containerData,
+        lanes: updatedLanes
+      };
+      
+      onContainerDataUpdate(id, updatedContainerData);
     }
-    setIsEditingTitle(false);
+    setIsEditingLane(null);
     setEditingText('');
-  }, [editingText, id, onTextUpdate]);
+  }, [editingText, id, onContainerDataUpdate, containerData, isEditingLane]);
+
+  // ✨ NOVA FUNÇÃO: Salvar edições de list items
+  const handleListItemSubmit = useCallback(() => {
+    if (onContainerDataUpdate && editingText.trim() && isEditingListItem) {
+      const updatedListItems = containerData.listItems?.map(item => 
+        item.id === isEditingListItem 
+          ? { ...item, text: editingText.trim() }
+          : item
+      ) || [];
+      
+      const updatedContainerData = {
+        ...containerData,
+        listItems: updatedListItems
+      };
+      
+      onContainerDataUpdate(id, updatedContainerData);
+    }
+    setIsEditingListItem(null);
+    setEditingText('');
+  }, [editingText, id, onContainerDataUpdate, containerData, isEditingListItem]);
+
+  // ✨ NOVA FUNÇÃO: Adicionar novo item na lista
+  const handleAddListItem = useCallback(() => {
+    if (onContainerDataUpdate) {
+      const newItem = {
+        id: `item-${Date.now()}`,
+        text: 'Novo item',
+        completed: false,
+        bulletStyle: containerData.listBulletStyle || 'dot'
+      };
+      
+      const updatedListItems = [...(containerData.listItems || []), newItem];
+      
+      const updatedContainerData = {
+        ...containerData,
+        listItems: updatedListItems
+      };
+      
+      onContainerDataUpdate(id, updatedContainerData);
+    }
+  }, [id, onContainerDataUpdate, containerData]);
 
   const handleTitleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
@@ -102,6 +178,26 @@ const ContainerNode: React.FC<ContainerNodeProps> = ({
       setEditingText('');
     }
   }, [handleTitleSubmit]);
+
+  // ✨ NOVA FUNÇÃO: KeyDown handler para lanes
+  const handleLaneKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleLaneSubmit();
+    } else if (e.key === 'Escape') {
+      setIsEditingLane(null);
+      setEditingText('');
+    }
+  }, [handleLaneSubmit]);
+
+  // ✨ NOVA FUNÇÃO: KeyDown handler para list items
+  const handleListItemKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleListItemSubmit();
+    } else if (e.key === 'Escape') {
+      setIsEditingListItem(null);
+      setEditingText('');
+    }
+  }, [handleListItemSubmit]);
 
   // Renderização específica para cada tipo de container
   const renderContainerContent = () => {
@@ -268,21 +364,8 @@ const ContainerNode: React.FC<ContainerNodeProps> = ({
                   ref={laneInputRef}
                   value={editingText}
                   onChange={(e) => setEditingText(e.target.value)}
-                  onBlur={() => {
-                    // TODO: Atualizar lane label
-                    setIsEditingLane(null);
-                    setEditingText('');
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      // TODO: Atualizar lane label
-                      setIsEditingLane(null);
-                      setEditingText('');
-                    } else if (e.key === 'Escape') {
-                      setIsEditingLane(null);
-                      setEditingText('');
-                    }
-                  }}
+                  onBlur={handleLaneSubmit} // ✨ ATUALIZADO
+                  onKeyDown={handleLaneKeyDown} // ✨ ATUALIZADO
                   style={{
                     background: 'white',
                     border: '1px solid #64748b',
@@ -401,21 +484,8 @@ const ContainerNode: React.FC<ContainerNodeProps> = ({
                   ref={laneInputRef}
                   value={editingText}
                   onChange={(e) => setEditingText(e.target.value)}
-                  onBlur={() => {
-                    // TODO: Atualizar lane label
-                    setIsEditingLane(null);
-                    setEditingText('');
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      // TODO: Atualizar lane label
-                      setIsEditingLane(null);
-                      setEditingText('');
-                    } else if (e.key === 'Escape') {
-                      setIsEditingLane(null);
-                      setEditingText('');
-                    }
-                  }}
+                  onBlur={handleLaneSubmit} // ✨ ATUALIZADO
+                  onKeyDown={handleLaneKeyDown} // ✨ ATUALIZADO
                   style={{
                     background: 'white',
                     border: '1px solid #64748b',
@@ -535,21 +605,8 @@ const ContainerNode: React.FC<ContainerNodeProps> = ({
                   ref={listInputRef}
                   value={editingText}
                   onChange={(e) => setEditingText(e.target.value)}
-                  onBlur={() => {
-                    // TODO: Atualizar item text
-                    setIsEditingListItem(null);
-                    setEditingText('');
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      // TODO: Atualizar item text
-                      setIsEditingListItem(null);
-                      setEditingText('');
-                    } else if (e.key === 'Escape') {
-                      setIsEditingListItem(null);
-                      setEditingText('');
-                    }
-                  }}
+                  onBlur={handleListItemSubmit} // ✨ ATUALIZADO
+                  onKeyDown={handleListItemKeyDown} // ✨ ATUALIZADO
                   style={{
                     background: 'transparent',
                     border: '1px solid #64748b',
@@ -578,9 +635,7 @@ const ContainerNode: React.FC<ContainerNodeProps> = ({
             fontSize: '12px',
             cursor: 'pointer',
           }}
-          onClick={() => {
-            // TODO: Adicionar novo item à lista
-          }}
+          onClick={handleAddListItem} // ✨ ATUALIZADO
         >
           + Adicionar item
         </button>
