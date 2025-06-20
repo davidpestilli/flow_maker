@@ -1,4 +1,4 @@
-// SidebarContent.tsx - Versão Refatorada como Orquestrador
+// SidebarContent.tsx - Versão Refatorada como Orquestrador (Atualizado com suporte para edição de containers)
 import React, { useState } from "react";
 import type { Node, Edge } from "reactflow";
 import { SectionHeader } from './sidebar/SectionHeader';
@@ -10,6 +10,12 @@ import { StyleTab } from './sidebar/node-tabs/StyleTab';
 import { TextTab } from './sidebar/node-tabs/TextTab';
 import { LayoutTab } from './sidebar/node-tabs/LayoutTab';
 import { EffectsTab } from './sidebar/node-tabs/EffectsTab';
+
+// Imports para containers (comentados até serem implementados)
+// import { ContainerStyleTab } from './ContainerStyleTab';
+// import { ContainerLanesTab } from './ContainerLanesTab';
+// import { ContainerContentTab } from './ContainerContentTab';
+// import { ContainerUtils } from './types/containers';
 
 interface SidebarContentProps {
   selectedNode: Node | null;
@@ -70,23 +76,31 @@ const SidebarContent = ({
     editing: false   // Edição fechado por padrão
   });
 
-  // Estados para grupos de edição de nós
+  // Estados para grupos de edição de nós normais
   const [expandedNodeGroups, setExpandedNodeGroups] = useState({
-  templates: false,
-  textTypography: false,
-  appearance: false,
-  dimensions: false,
-  effects: false,
-  actions: false
+    templates: false,
+    textTypography: false,
+    appearance: false,
+    dimensions: false,
+    effects: false,
+    actions: false
+  });
+
+  // Estados para grupos de edição de containers
+  const [expandedContainerGroups, setExpandedContainerGroups] = useState({
+    style: false,
+    lanes: false,
+    content: false,
+    templates: false
   });
 
   // Estados para grupos de edição de conexões
   const [expandedEdgeGroups, setExpandedEdgeGroups] = useState({
-  templates: false,
-  text: false,
-  appearance: false,
-  behavior: false,
-  actions: false
+    templates: false,
+    text: false,
+    appearance: false,
+    behavior: false,
+    actions: false
   });
 
   // Função para toggle de seções principais
@@ -100,6 +114,14 @@ const SidebarContent = ({
   // Função para toggle de grupos de nós
   const toggleNodeGroup = (group: keyof typeof expandedNodeGroups) => {
     setExpandedNodeGroups(prev => ({
+      ...prev,
+      [group]: !prev[group]
+    }));
+  };
+
+  // Função para toggle de grupos de containers
+  const toggleContainerGroup = (group: keyof typeof expandedContainerGroups) => {
+    setExpandedContainerGroups(prev => ({
       ...prev,
       [group]: !prev[group]
     }));
@@ -123,7 +145,7 @@ const SidebarContent = ({
     }
   }, [selectedNode, selectedEdge]);
 
-    // Fechar todas as seções de edição quando um novo elemento for selecionado
+  // Fechar todas as seções de edição quando um novo elemento for selecionado
   React.useEffect(() => {
     if (selectedNode) {
       // Reset todos os grupos de nó para fechado
@@ -134,6 +156,13 @@ const SidebarContent = ({
         dimensions: false,
         effects: false,
         actions: false
+      });
+      // Reset grupos de container também
+      setExpandedContainerGroups({
+        style: false,
+        lanes: false,
+        content: false,
+        templates: false
       });
     }
     
@@ -153,6 +182,27 @@ const SidebarContent = ({
   const onDragStart = (event: React.DragEvent, nodeType: string) => {
     event.dataTransfer.setData("application/reactflow", nodeType);
     event.dataTransfer.effectAllowed = "move";
+  };
+
+  // Verificar se o nó selecionado é um container (implementação básica)
+  const isContainerType = (label: string): boolean => {
+    const containerTypes = ['container', 'swimlane', 'list', 'kanban', 'frame'];
+    return containerTypes.includes(label);
+  };
+
+  const isContainerSelected = selectedNode && isContainerType(selectedNode.data?.label);
+
+  // Função para atualizar dados de container
+  const updateContainerData = (updates: any) => {
+    if (selectedNode && isContainerSelected) {
+      const currentContainerData = selectedNode.data.containerData || {};
+      updateNodeData({
+        containerData: {
+          ...currentContainerData,
+          ...updates
+        }
+      });
+    }
   };
 
   return (
@@ -175,7 +225,13 @@ const SidebarContent = ({
       {/* ===== SEÇÃO 3: EDIÇÃO ===== */}
       <div>
         <SectionHeader
-          title={selectedNode ? "Editar Nó" : selectedEdge ? "Editar Conexão" : "Edição"}
+          title={
+            selectedNode 
+              ? (isContainerSelected ? "Editar Container" : "Editar Nó")
+              : selectedEdge 
+                ? "Editar Conexão" 
+                : "Edição"
+          }
           icon="✏️"
           isExpanded={expandedSections.editing}
           onClick={() => toggleSection('editing')}
@@ -185,8 +241,247 @@ const SidebarContent = ({
         {expandedSections.editing && (
           <div className="mt-3 pl-4 pr-2 border-l-2 border-blue-100">
             
-            {/* ESTADO: NÓ SELECIONADO */}
-            {selectedNode && (
+            {/* ===== CONTAINER SELECIONADO ===== */}
+            {isContainerSelected && (
+              <div className="space-y-4">
+                
+                {/* Indicador de Tipo de Container */}
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                  <div className="flex items-center space-x-2">
+                    <span className="text-green-600 text-lg">📦</span>
+                    <div>
+                      <div className="text-sm font-medium text-green-800">
+                        Container: {selectedNode.data.containerData?.type || selectedNode.data.label}
+                      </div>
+                      <div className="text-xs text-green-600">
+                        {selectedNode.data.containerData?.title || 'Sem título'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Grupo: Templates para Containers */}
+                <div>
+                  <SectionHeader
+                    title="Templates"
+                    icon="🎭"
+                    isExpanded={expandedContainerGroups.templates}
+                    onClick={() => toggleContainerGroup('templates')}
+                  />
+                  {expandedContainerGroups.templates && (
+                    <div className="mt-2 pl-2">
+                      <CustomTemplateSystem
+                        selectedNode={selectedNode}
+                        selectedEdge={selectedEdge}
+                        selectedNodes={selectedNodes}
+                        selectedEdges={selectedEdges}
+                        globalTemplate={globalTemplate}
+                        showTemplateSuccess={showTemplateSuccess}
+                        onCopyNodeTemplate={onCopyNodeTemplate}
+                        onCopyEdgeTemplate={onCopyEdgeTemplate}
+                        onApplyNodeTemplate={onApplyNodeTemplate}
+                        onApplyEdgeTemplate={onApplyEdgeTemplate}
+                        onClearTemplate={onClearTemplate}
+                        currentNodeData={nodeData}
+                        currentEdgeData={edgeData}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Grupo: Estilo do Container */}
+                <div>
+                  <SectionHeader
+                    title="Estilo e Aparência"
+                    icon="🎨"
+                    isExpanded={expandedContainerGroups.style}
+                    onClick={() => toggleContainerGroup('style')}
+                  />
+                  {expandedContainerGroups.style && (
+                    <div className="mt-2 pl-2">
+                      {/* Placeholder para ContainerStyleTab com exemplo de uso */}
+                      <div className="space-y-3">
+                        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                          <div className="text-sm text-yellow-800">
+                            🚧 Estilo de Container em desenvolvimento
+                          </div>
+                          <div className="text-xs text-yellow-600 mt-1">
+                            Use as abas de aparência e layout por enquanto
+                          </div>
+                        </div>
+                        
+                        {/* Exemplo básico de controle de container */}
+                        <div className="space-y-2">
+                          <label className="block text-sm font-medium text-gray-700">
+                            Título do Container
+                          </label>
+                          <input
+                            type="text"
+                            value={selectedNode.data.containerData?.title || ''}
+                            onChange={(e) => updateContainerData({ title: e.target.value })}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            placeholder="Digite o título..."
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              checked={selectedNode.data.containerData?.autoSnap !== false}
+                              onChange={(e) => updateContainerData({ autoSnap: e.target.checked })}
+                              className="rounded border-gray-300"
+                            />
+                            <span className="text-sm text-gray-700">Auto-snap de elementos</span>
+                          </label>
+                        </div>
+                      </div>
+                      {/* Quando implementado, substituir por:
+                      <ContainerStyleTab
+                        containerData={selectedNode.data.containerData || {}}
+                        onUpdate={updateContainerData}
+                      />
+                      */}
+                    </div>
+                  )}
+                </div>
+
+                {/* Grupo: Lanes (apenas para pools) */}
+                {(selectedNode.data.containerData?.lanes || selectedNode.data.label === 'swimlane') && (
+                  <div>
+                    <SectionHeader
+                      title="Configuração de Lanes"
+                      icon="🏊‍♀️"
+                      isExpanded={expandedContainerGroups.lanes}
+                      onClick={() => toggleContainerGroup('lanes')}
+                    />
+                    {expandedContainerGroups.lanes && (
+                      <div className="mt-2 pl-2">
+                        {/* Placeholder para ContainerLanesTab com exemplo de uso */}
+                        <div className="space-y-3">
+                          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                            <div className="text-sm text-blue-800">
+                              🏊‍♀️ Configuração de Lanes em desenvolvimento
+                            </div>
+                            <div className="text-xs text-blue-600 mt-1">
+                              Funcionalidade será adicionada em breve
+                            </div>
+                          </div>
+
+                          {/* Exemplo básico de controle de lanes */}
+                          <div className="space-y-2">
+                            <button
+                              onClick={() => {
+                                const currentLanes = selectedNode.data.containerData?.lanes || [];
+                                const newLane = {
+                                  id: `lane-${Date.now()}`,
+                                  title: `Lane ${currentLanes.length + 1}`,
+                                  containedNodes: []
+                                };
+                                updateContainerData({ 
+                                  lanes: [...currentLanes, newLane] 
+                                });
+                              }}
+                              className="w-full px-3 py-2 bg-blue-500 text-white text-sm rounded hover:bg-blue-600"
+                            >
+                              ➕ Adicionar Lane
+                            </button>
+                            {selectedNode.data.containerData?.lanes && (
+                              <div className="text-xs text-gray-600">
+                                Lanes atuais: {selectedNode.data.containerData.lanes.length}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        {/* Quando implementado, substituir por:
+                        <ContainerLanesTab
+                          containerData={selectedNode.data.containerData || {}}
+                          onUpdate={updateContainerData}
+                        />
+                        */}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Grupo: Conteúdo (apenas para listas) */}
+                {selectedNode.data.containerData?.type === 'list' && (
+                  <div>
+                    <SectionHeader
+                      title="Conteúdo da Lista"
+                      icon="📝"
+                      isExpanded={expandedContainerGroups.content}
+                      onClick={() => toggleContainerGroup('content')}
+                    />
+                    {expandedContainerGroups.content && (
+                      <div className="mt-2 pl-2">
+                        {/* Placeholder para ContainerContentTab com exemplo de uso */}
+                        <div className="space-y-3">
+                          <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
+                            <div className="text-sm text-purple-800">
+                              📝 Edição de Conteúdo em desenvolvimento
+                            </div>
+                            <div className="text-xs text-purple-600 mt-1">
+                              Gerenciamento de itens será adicionado
+                            </div>
+                          </div>
+
+                          {/* Exemplo básico de controle de conteúdo */}
+                          <div className="space-y-2">
+                            <button
+                              onClick={() => {
+                                const currentItems = selectedNode.data.containerData?.listItems || [];
+                                const newItem = {
+                                  id: `item-${Date.now()}`,
+                                  text: `Item ${currentItems.length + 1}`,
+                                  completed: false
+                                };
+                                updateContainerData({ 
+                                  listItems: [...currentItems, newItem] 
+                                });
+                              }}
+                              className="w-full px-3 py-2 bg-purple-500 text-white text-sm rounded hover:bg-purple-600"
+                            >
+                              ➕ Adicionar Item
+                            </button>
+                            {selectedNode.data.containerData?.listItems && (
+                              <div className="text-xs text-gray-600">
+                                Itens atuais: {selectedNode.data.containerData.listItems.length}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        {/* Quando implementado, substituir por:
+                        <ContainerContentTab
+                          containerData={selectedNode.data.containerData || {}}
+                          onUpdate={updateContainerData}
+                        />
+                        */}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Informações do Container */}
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <h4 className="text-sm font-semibold text-blue-800 mb-2">ℹ️ Informações</h4>
+                  <div className="text-xs text-blue-700 space-y-1">
+                    <div>• <strong>ID:</strong> {selectedNode.id}</div>
+                    <div>• <strong>Tipo:</strong> {selectedNode.data.containerData?.type || selectedNode.data.label}</div>
+                    <div>• <strong>Nós contidos:</strong> {selectedNode.data.containerData?.containedNodes?.length || 0}</div>
+                    {selectedNode.data.containerData?.lanes && (
+                      <div>• <strong>Lanes:</strong> {selectedNode.data.containerData.lanes.length}</div>
+                    )}
+                    {selectedNode.data.containerData?.listItems && (
+                      <div>• <strong>Itens:</strong> {selectedNode.data.containerData.listItems.length}</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ===== NÓ NORMAL SELECIONADO ===== */}
+            {selectedNode && !isContainerSelected && (
               <div className="space-y-4">
                 
                 {/* Grupo: Templates */}
@@ -300,7 +595,7 @@ const SidebarContent = ({
               </div>
             )}
 
-            {/* ESTADO: EDGE SELECIONADO */}
+            {/* ===== CONEXÃO SELECIONADA ===== */}
             {selectedEdge && !selectedNode && (
               <div className="space-y-4">
                 
@@ -637,7 +932,7 @@ const SidebarContent = ({
               </div>
             )}
 
-            {/* ESTADO VAZIO */}
+            {/* ===== NENHUM ELEMENTO SELECIONADO ===== */}
             {!selectedNode && !selectedEdge && (
               <div className="text-center py-8">
                 <div className="text-gray-400 text-4xl mb-4">🎨</div>
@@ -645,7 +940,7 @@ const SidebarContent = ({
                   Selecione um elemento para editá-lo
                 </p>
                 <p className="text-xs text-gray-400">
-                  Clique em um nó ou conexão para ver as opções de personalização
+                  Clique em um nó, container ou conexão para ver as opções de personalização
                 </p>
               </div>
             )}

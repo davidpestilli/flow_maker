@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { SectionHeader } from './SectionHeader';
 import { LucideIconBrowser } from './LucideIconBrowser';
+import ContainersSubsection from '../ContainersSubsection';
 
 interface ShapesSectionProps {
   isExpanded: boolean;
@@ -13,7 +14,8 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
   onToggle,
   onDragStart
 }) => {
-  const [activeSubSection, setActiveSubSection] = useState<'basic' | 'special'>('basic');
+  // Adicionando 'containers' às opções de subseção
+  const [activeSubSection, setActiveSubSection] = useState<'basic' | 'special' | 'containers'>('basic');
 
   return (
     <div>
@@ -28,11 +30,11 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
       {isExpanded && (
         <div className="mt-3 pl-4 pr-2 space-y-3 border-l-2 border-blue-100">
           
-          {/* Toggle entre seções */}
+          {/* Toggle entre seções - Agora com 3 abas */}
           <div className="flex bg-gray-100 rounded-lg p-1">
             <button
               onClick={() => setActiveSubSection('basic')}
-              className={`flex-1 py-2 px-3 text-xs font-medium rounded-md transition-colors ${
+              className={`flex-1 py-2 px-2 text-xs font-medium rounded-md transition-colors ${
                 activeSubSection === 'basic'
                   ? 'bg-white text-blue-600 shadow-sm'
                   : 'text-gray-600 hover:text-gray-800'
@@ -42,7 +44,7 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
             </button>
             <button
               onClick={() => setActiveSubSection('special')}
-              className={`flex-1 py-2 px-3 text-xs font-medium rounded-md transition-colors ${
+              className={`flex-1 py-2 px-2 text-xs font-medium rounded-md transition-colors ${
                 activeSubSection === 'special'
                   ? 'bg-white text-purple-600 shadow-sm'
                   : 'text-gray-600 hover:text-gray-800'
@@ -50,9 +52,19 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
             >
               ✨ Especiais
             </button>
+            <button
+              onClick={() => setActiveSubSection('containers')}
+              className={`flex-1 py-2 px-2 text-xs font-medium rounded-md transition-colors ${
+                activeSubSection === 'containers'
+                  ? 'bg-white text-green-600 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-800'
+              }`}
+            >
+              📦 Containers
+            </button>
           </div>
 
-          {/* Seção Básica */}
+          {/* Seção Básica - Mantendo TODAS as formas da versão original */}
           {activeSubSection === 'basic' && (
             <div>
               <h4 className="text-xs font-semibold text-gray-600 mb-2 uppercase tracking-wide">
@@ -83,7 +95,7 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
                   <span className="text-gray-700">Elipse</span>
                 </div>
 
-                {/* Círculo */}
+                {/* Círculo - Mantendo da versão original */}
                 <div
                   className="p-3 bg-white border rounded text-center cursor-move hover:bg-gray-50 transition-colors text-xs flex flex-col items-center space-y-1"
                   onDragStart={(e) => onDragStart(e, "circle")}
@@ -132,16 +144,20 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
             <LucideIconBrowser onDragStart={onDragStart} />
           )}
 
+          {/* NOVA SEÇÃO - Containers */}
+          {activeSubSection === 'containers' && (
+            <ContainersSubsection onDragStart={onDragStart} />
+          )}
+
           {/* Instruções de Uso */}
           <div>
             <h4 className="text-xs font-semibold text-gray-600 mb-2 uppercase tracking-wide">
               💡 Como Usar
             </h4>
             <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded">
-              {activeSubSection === 'basic' 
-                ? "Arraste as formas básicas para o canvas"
-                : "Busque e arraste ícones do Lucide para o canvas"
-              }
+              {activeSubSection === 'basic' && "Arraste as formas básicas para o canvas"}
+              {activeSubSection === 'special' && "Busque e arraste ícones do Lucide para o canvas"}
+              {activeSubSection === 'containers' && "Arraste containers para organizar e agrupar elementos"}
             </div>
           </div>
         </div>

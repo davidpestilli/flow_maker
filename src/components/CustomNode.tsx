@@ -2,13 +2,34 @@ import { Handle, Position } from "reactflow";
 import type { NodeProps } from "reactflow";
 import React, { useState, useRef, useEffect } from "react";
 import * as LucideIcons from 'lucide-react';
-
+// NOVO: Import para suporte a containers
+import ContainerNode from './ContainerNode';
+import { ContainerUtils } from '../types/containers';
 
 interface CustomNodeProps extends NodeProps {
   onTextUpdate?: (nodeId: string, newText: string) => void;
 }
 
-const CustomNode = ({ data, selected, id, onTextUpdate }: CustomNodeProps) => {
+const CustomNode = ({ data, selected, id, onTextUpdate, ...props }: CustomNodeProps) => {
+  // NOVO: Verificação se é um container - delegar para ContainerNode
+  if (ContainerUtils.isContainerType(data.label)) {
+    return (
+      <ContainerNode 
+        {...props}
+        id={id}
+        data={{
+          ...data,
+          containerData: data.containerData || ContainerUtils.createDefaultContainerData(data.label),
+          zIndex: 1 // Z-index baixo para containers
+        }}
+        selected={selected}
+        onTextUpdate={onTextUpdate}
+      />
+    );
+  }
+
+  // === RESTO DO CÓDIGO PERMANECE 100% INALTERADO ===
+  
   // Propriedades básicas (originais - sempre presentes)
   const label = data.label;
   const text = data.text || data.label;

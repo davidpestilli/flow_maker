@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import ReactFlow, {
   ReactFlowProvider,
   Background,
@@ -8,11 +8,15 @@ import ReactFlow, {
   useNodesState,
   useEdgesState,
   MarkerType,
+  addEdge
 } from 'reactflow';
-import type { Node, Edge } from 'reactflow';
+import type { Node, Edge, OnConnect, Connection } from 'reactflow';
 import CustomNode from '../components/CustomNode';
+import ContainerNode from '../components/ContainerNode';
 import 'reactflow/dist/style.css';
 import { DraggableStepEdge } from "../components/edges/DraggableStepEdge";
+import { useContainerLogic } from '../hooks/useContainerLogic';
+import { ContainerUtils, Z_INDEX_CONFIG } from '../types/containers';
 
 interface InteractiveFlowViewerProps {
   flow: {
@@ -29,6 +33,10 @@ interface InteractiveFlowViewerProps {
   }>;
   onClose: () => void;
   isSubFlow?: boolean;
+  // NOVAS PROPS OPCIONAIS PARA CONTAINERS
+  isEditMode?: boolean;
+  onNodesChange?: (nodes: Node[]) => void;
+  onEdgesChange?: (edges: Edge[]) => void;
 }
 
 interface ModalContent {
@@ -204,9 +212,6 @@ const SubFlowModal = ({
 };
 
 // Função para normalizar edges para garantir que sejam visíveis
-// Correção para InteractiveFlowViewer.tsx
-// Substitua a função normalizeEdgesForViewing existente por esta versão corrigida
-
 const normalizeEdgesForViewing = (edges: Edge[]) => {
   return edges.map((edge) => {
     // Preservar valores originais
@@ -311,13 +316,19 @@ const normalizeEdgesForViewing = (edges: Edge[]) => {
   });
 };
 
-
 const edgeTypes = {
   draggableStep: DraggableStepEdge,
 };
 
 // Componente principal do visualizador
-const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false }: InteractiveFlowViewerProps) => {
+const InteractiveFlowViewerContent = ({ 
+  flow, 
+  publishedFlows, 
+  isSubFlow = false,
+  isEditMode = false,
+  onNodesChange,
+  onEdgesChange 
+}: InteractiveFlowViewerProps) => {
   // ✅ TODOS OS HOOKS SEMPRE NO TOPO - SEM CONDICIONAIS
   const [showContentModal, setShowContentModal] = useState(false);
   const [showSubFlowModal, setShowSubFlowModal] = useState(false);
@@ -326,31 +337,53 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
   const [showInstructions, setShowInstructions] = useState(true);
   const [showSubFlowInstructions, setShowSubFlowInstructions] = useState(true);
 
-  // Preparar nós com indicadores visuais para interatividade e garantir tipo correto
+  // NOVO: Referência para o wrapper do ReactFlow (para containers)
+  const reactFlowWrapper = useRef<HTMLDivElement>(null);
+
+  // Preparar nós com indicadores visuais para interatividade e suporte a containers
   const interactiveNodes = flow.nodes.map(node => {
     const isInteractive = node.data.isInteractive && node.data.actionType !== 'none';
     
+    // NOVO: Determinar o tipo correto do nó (incluindo containers)
+    let nodeType = 'custom';
+    if (ContainerUtils.isContainerType(node.data.label)) {
+      nodeType = node.data.label; // containerSimple, poolHorizontal3, etc.
+    }
+    
     return {
       ...node,
-      type: 'custom', // Garantir que o tipo seja sempre 'custom'
+      type: nodeType, // ATUALIZADO: Usar tipo específico para containers
       data: {
         ...node.data,
         // Não modificar o texto do nó - mantém original
         text: node.data.text || node.data.label,
         // Adicionar flag para renderização especial no modo interativo
-        _isInteractiveMode: true,
-        _isClickable: isInteractive
+        _isInteractiveMode: !isEditMode,
+        _isClickable: isInteractive,
+        // NOVO: Garantir que containers tenham Z-index baixo
+        zIndex: ContainerUtils.isContainerType(node.data.label) ? 
+          Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES,
+        // NOVO: Inicializar containerData se for um container
+        containerData: ContainerUtils.isContainerType(node.data.label) ? 
+          (node.data.containerData || ContainerUtils.createDefaultContainerData(node.data.label)) : 
+          undefined
       },
       selected: false, // Garantir que não esteja selecionado
-      dragging: false
+      dragging: false,
+      // NOVO: Containers têm Z-index baixo
+      zIndex: ContainerUtils.isContainerType(node.data.label) ? 
+        Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES
     };
   });
 
   // Normalizar edges para garantir visibilidade e handles corretos
   const normalizedEdges = normalizeEdgesForViewing(flow.edges);
 
-  const [nodes, setNodes] = useNodesState(interactiveNodes);
-  const [edges] = useEdgesState(normalizedEdges);
+  const [nodes, setNodes, onNodesChangeInternal] = useNodesState(interactiveNodes);
+  const [edges, setEdges, onEdgesChangeInternal] = useEdgesState(normalizedEdges);
+
+  // NOVO: Hook para lógica de containers (apenas se estiver em modo de edição)
+  const containerLogic = isEditMode ? useContainerLogic({ nodes, setNodes }) : null;
 
   // Debug: Log para verificar se as edges estão sendo processadas corretamente
   console.log('InteractiveFlowViewer: Original flow:', flow);
@@ -358,31 +391,44 @@ const InteractiveFlowViewerContent = ({ flow, publishedFlows, isSubFlow = false 
   console.log('InteractiveFlowViewer: Processed edges:', normalizedEdges);
 
   // Callback para atualização de texto inline no modo visualização
-const handleNodeTextUpdate = useCallback((nodeId: string, newText: string) => {
-  // Atualizar o nó localmente no visualizador
-  setNodes((currentNodes) =>
-    currentNodes.map((node) =>
-      node.id === nodeId
-        ? {
-            ...node,
-            data: {
-              ...node.data,
-              text: newText,
-            },
-          }
-        : node
-    )
-  );
-}, [setNodes]);
+  const handleNodeTextUpdate = useCallback((nodeId: string, newText: string) => {
+    // Atualizar o nó localmente no visualizador
+    setNodes((currentNodes) =>
+      currentNodes.map((node) =>
+        node.id === nodeId
+          ? {
+              ...node,
+              data: {
+                ...node.data,
+                text: newText,
+                label: newText, // NOVO: Manter consistência para containers
+              },
+            }
+          : node
+      )
+    );
+  }, [setNodes]);
 
-// Mover nodeTypes para dentro do componente, após o callback
-const nodeTypes = {
-  custom: (props: any) => <CustomNode {...props} onTextUpdate={handleNodeTextUpdate} />,
-};
+  // NOVO: Tipos de nó incluindo containers
+  const nodeTypes = {
+    custom: (props: any) => <CustomNode {...props} onTextUpdate={handleNodeTextUpdate} />,
+    // NOVOS: Containers
+    containerSimple: (props: any) => <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} />,
+    poolHorizontal3: (props: any) => <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} />,
+    poolHorizontalAlt: (props: any) => <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} />,
+    poolVertical3: (props: any) => <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} />,
+    poolVerticalAlt: (props: any) => <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} />,
+    listContainer: (props: any) => <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} />
+  };
 
   // Handler para cliques em nós
   const handleNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
     event.stopPropagation();
+    
+    // NOVO: Não processar cliques em containers ou modo de edição
+    if (isEditMode || ContainerUtils.isContainerType(node.data.label)) {
+      return;
+    }
     
     const nodeData = node.data;
     console.log('InteractiveFlowViewer: Node clicked:', node.id, 'Data:', nodeData); // Debug
@@ -412,71 +458,207 @@ const nodeTypes = {
         console.log('InteractiveFlowViewer: Linked flow not found in published flows:', publishedFlows); // Debug
       }
     }
-  }, [publishedFlows]);
+  }, [publishedFlows, isEditMode]);
+
+  // NOVO: Handler para conexões (apenas no modo de edição)
+  const onConnect: OnConnect = useCallback(
+    (params: Edge | Connection) => {
+      if (isEditMode) {
+        setEdges((eds) => addEdge(params, eds));
+      }
+    },
+    [isEditMode, setEdges]
+  );
+
+  // NOVO: Handler para drop (criação de novos nós, incluindo containers)
+  const onDrop = useCallback(
+    (event: React.DragEvent) => {
+      event.preventDefault();
+
+      if (!isEditMode) return; // Só permitir drop no modo de edição
+
+      const reactFlowBounds = reactFlowWrapper.current?.getBoundingClientRect();
+      const nodeType = event.dataTransfer.getData('application/reactflow');
+
+      if (!nodeType || !reactFlowBounds) return;
+
+      const position = {
+        x: event.clientX - reactFlowBounds.left,
+        y: event.clientY - reactFlowBounds.top,
+      };
+
+      // NOVO: Criar configuração do nó baseada no tipo (incluindo containers)
+      let newNodeData: any = {
+        label: nodeType,
+        text: nodeType,
+        backgroundColor: '#ffffff',
+        borderColor: '#d1d5db',
+        textColor: '#374151',
+        fontSize: 14,
+        fontWeight: 'normal',
+        padding: 12,
+        borderRadius: 8,
+        borderWidth: 2,
+        hasShadow: true,
+        shadowOpacity: 0.1,
+        nodeOpacity: 1,
+        textAlign: 'center',
+        width: 156,
+        height: 156,
+        resizable: true
+      };
+
+      // NOVO: Configurações específicas para containers
+      if (ContainerUtils.isContainerType(nodeType)) {
+        const containerData = ContainerUtils.createDefaultContainerData(nodeType);
+        newNodeData = {
+          ...newNodeData,
+          containerData,
+          width: containerData.minWidth,
+          height: containerData.minHeight,
+          zIndex: Z_INDEX_CONFIG.CONTAINERS
+        };
+      }
+
+      const newNode: Node = {
+        id: `${nodeType}-${Date.now()}`,
+        type: ContainerUtils.isContainerType(nodeType) ? nodeType : 'custom',
+        position,
+        data: newNodeData,
+        zIndex: ContainerUtils.isContainerType(nodeType) ? 
+          Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES
+      };
+
+      setNodes((nds) => nds.concat(newNode));
+
+      // NOVO: Auto-encaixe se for um nó normal sendo solto sobre um container
+      if (!ContainerUtils.isContainerType(nodeType) && containerLogic) {
+        // Aguardar um tick para garantir que o nó foi adicionado
+        setTimeout(() => {
+          containerLogic.autoSnapToContainer(newNode.id, position);
+        }, 10);
+      }
+    },
+    [isEditMode, setNodes, containerLogic]
+  );
+
+  // NOVO: Handler para drag over
+  const onDragOver = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+  }, []);
+
+  // NOVO: Handler para quando um nó é movido (para auto-encaixe)
+  const handleNodeDragStop = useCallback((event: React.MouseEvent, node: Node) => {
+    if (isEditMode && !ContainerUtils.isContainerType(node.data.label) && containerLogic) {
+      // LOG DO EVENTO: Exemplo de uso do event
+      console.log(`Node ${node.id} dragged - Position:`, node.position);
+      console.log('Mouse coordinates:', event.clientX, event.clientY);
+      
+      // Podemos usar o event para modificar o comportamento com base em teclas de modificação
+      const isShiftPressed = event.shiftKey;
+      
+      // Aplicar auto-encaixe quando nó é solto - comportamento modificado se Shift estiver pressionado
+      containerLogic.autoSnapToContainer(
+        node.id, 
+        node.position,
+        { snapToGrid: isShiftPressed } // exemplo de uso da informação do evento
+      );
+    }
+  }, [isEditMode, containerLogic]);
+
+  // NOVO: Propagar mudanças para o componente pai (modo de edição)
+  React.useEffect(() => {
+    if (isEditMode && onNodesChange) {
+      onNodesChange(nodes);
+    }
+  }, [nodes, isEditMode, onNodesChange]);
+
+  React.useEffect(() => {
+    if (isEditMode && onEdgesChange) {
+      onEdgesChange(edges);
+    }
+  }, [edges, isEditMode, onEdgesChange]);
 
   return (
     <>
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        onNodeClick={handleNodeClick}
-        nodeTypes={nodeTypes} // Usando nodeTypes definido fora do componente
-        edgeTypes={edgeTypes}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        elementsSelectable={false}
-        edgesUpdatable={false}
-        zoomOnScroll={true}
-        panOnScroll={true}
-        // Configurações para garantir que as edges sejam renderizadas
-        defaultEdgeOptions={{
-          animated: false, // Será definido individualmente
-          type: 'smoothstep',
-          style: { 
-            stroke: '#374151', 
-            strokeWidth: 2 
-          },
-          markerEnd: {
-            type: MarkerType.ArrowClosed,
-            width: 20,
-            height: 20,
-            color: '#374151',
-          }
-        }}
-        // Configurações para handles
-        connectionMode={'loose' as any}
-        snapToGrid={false}
-        onlyRenderVisibleElements={false}
-        fitView
-        fitViewOptions={{
-          padding: 0.1,
-          includeHiddenNodes: false
-        }}
-        style={{ width: '100%', height: '100%' }}
-      >
-        <Background 
-          variant={BackgroundVariant.Dots} 
-          gap={12} 
-          size={1} 
-          color="#e5e7eb"
-        />
-        <Controls 
-          showInteractive={false}
-        />
-        <MiniMap 
-          nodeColor={(node) => {
-            if (node.data.backgroundColor) {
-              return node.data.backgroundColor;
+      {/* NOVO: Wrapper com ref para drag and drop de containers */}
+      <div ref={reactFlowWrapper} className="w-full h-full">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          onNodesChange={onNodesChangeInternal}
+          onEdgesChange={onEdgesChangeInternal}
+          onConnect={onConnect}
+          onNodeClick={handleNodeClick}
+          onNodeDragStop={handleNodeDragStop}
+          onDrop={onDrop}
+          onDragOver={onDragOver}
+          nodeTypes={nodeTypes} // ATUALIZADO: Inclui containers
+          edgeTypes={edgeTypes}
+          nodesDraggable={isEditMode} // ATUALIZADO: Baseado no modo
+          nodesConnectable={isEditMode} // ATUALIZADO: Baseado no modo
+          elementsSelectable={isEditMode} // ATUALIZADO: Baseado no modo
+          edgesUpdatable={isEditMode} // ATUALIZADO: Baseado no modo
+          zoomOnScroll={true}
+          panOnScroll={true}
+          // Configurações para garantir que as edges sejam renderizadas
+          defaultEdgeOptions={{
+            animated: false, // Será definido individualmente
+            type: 'smoothstep',
+            style: { 
+              stroke: '#374151', 
+              strokeWidth: 2 
+            },
+            markerEnd: {
+              type: MarkerType.ArrowClosed,
+              width: 20,
+              height: 20,
+              color: '#374151',
             }
-            return '#6b7280';
           }}
-          nodeStrokeWidth={3}
-          maskColor="rgb(240, 240, 240, 0.6)"
-        />
-      </ReactFlow>
+          // Configurações para handles
+          connectionMode={'loose' as any}
+          snapToGrid={false}
+          onlyRenderVisibleElements={false}
+          fitView
+          fitViewOptions={{
+            padding: 0.1,
+            includeHiddenNodes: false
+          }}
+          style={{ width: '100%', height: '100%' }}
+        >
+          <Background 
+            variant={BackgroundVariant.Dots} 
+            gap={12} 
+            size={1} 
+            color="#e5e7eb"
+          />
+          <Controls 
+            showInteractive={false}
+          />
+          <MiniMap 
+            nodeColor={(node) => {
+              // NOVO: Cor específica para containers no minimap
+              if (ContainerUtils.isContainerType(node.data.label)) {
+                return '#e2e8f0';
+              }
+              if (node.data.backgroundColor) {
+                return node.data.backgroundColor;
+              }
+              return '#6b7280';
+            }}
+            nodeStrokeWidth={3}
+            nodeStrokeColor={(node) => {
+              return node.data.borderColor || '#d1d5db';
+            }}
+            maskColor="rgb(240, 240, 240, 0.6)"
+          />
+        </ReactFlow>
+      </div>
 
       {/* Instruções de uso */}
-      {showInstructions && (
+      {showInstructions && !isEditMode && (
         <div className="absolute top-1 right-1 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
           <button
             onClick={(e) => {
@@ -505,9 +687,37 @@ const nodeTypes = {
           <p className="text-xs text-gray-400">
             Conectividade: {edges.filter(e => e.source && e.target).length}/{edges.length}
           </p>
+          {/* NOVO: Info sobre containers */}
+          <p className="text-xs text-gray-400">
+            Containers: {nodes.filter(n => ContainerUtils.isContainerType(n.data?.label)).length}
+          </p>
         </div>
       </div>
     )}
+
+      {/* NOVO: Instruções para modo de edição */}
+      {showInstructions && isEditMode && (
+        <div className="absolute top-1 right-1 bg-blue-50 border border-blue-200 p-3 rounded-lg shadow-md max-w-xs z-10">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowInstructions(false);
+            }}
+            className="absolute top-1 right-1 w-6 h-6 flex items-center justify-center text-blue-400 hover:text-blue-600 hover:bg-blue-100 rounded-full text-sm font-bold transition-colors z-10"
+            title="Fechar instruções"
+          >
+            ✕
+          </button>
+          <h3 className="font-semibold text-sm mb-2 text-blue-800">🔧 Modo de Edição</h3>
+          <ul className="text-xs text-blue-700 space-y-1">
+            <li>• <strong>Arraste</strong> formas e containers</li>
+            <li>• <strong>Conecte</strong> elementos</li>
+            <li>• <strong>Double-click</strong> para editar textos</li>
+            <li>• <strong>Auto-encaixe</strong> de formas em containers</li>
+          </ul>
+        </div>
+      )}
+
       {/* Instruções de uso para sub-fluxograma */}
       {isSubFlow && showSubFlowInstructions && (
         <div className="absolute top-36 right-1 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
