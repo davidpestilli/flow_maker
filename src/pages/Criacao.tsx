@@ -76,7 +76,7 @@ const handleNodeTextUpdate = useCallback((nodeId: string, newText: string) => {
 }, [setNodes]);
 
 const handleContainerDataUpdate = useCallback((nodeId: string, newContainerData: ContainerData) => {
-  console.log('✅ CRIACAO: handleContainerDataUpdate foi chamado!', { nodeId, newContainerData });
+
   
   setNodes((nodes) =>
     nodes.map((node) =>
@@ -99,34 +99,21 @@ const handleContainerDataUpdate = useCallback((nodeId: string, newContainerData:
 
 
 const nodeTypes = useMemo(() => {
-  // ✨ LOG DE DEBUG - Verificar se as funções existem
-  console.log('🔧 CRIACAO: nodeTypes sendo criado com:', {
-    hasHandleNodeTextUpdate: !!handleNodeTextUpdate,
-    hasHandleContainerDataUpdate: !!handleContainerDataUpdate
-  });
   
   // ✨ RETORNAR o objeto (mudança: usar return {} em vez de ({}))
   return {
     custom: (props: any) => {
-      // ✨ LOG DE DEBUG - Verificar quando CustomNode é criado
-      console.log('🎨 CRIACAO: Criando CustomNode, passando callbacks:', {
-        hasOnTextUpdate: !!handleNodeTextUpdate,
-        hasOnContainerDataUpdate: !!handleContainerDataUpdate
-      });
-      
       return <CustomNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />;
     },
     
     containerSimple: (props: any) => {
       // ✨ LOG DE DEBUG - Verificar quando ContainerNode é criado
-      console.log('📦 CRIACAO: Criando containerSimple');
       return (
         <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
       );
     },
     
     poolHorizontal3: (props: any) => {
-      console.log('📦 CRIACAO: Criando poolHorizontal3');
       return (
         <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
       );
@@ -152,8 +139,6 @@ const nodeTypes = useMemo(() => {
 
   // NOVA: Função para carregar dados no canvas
   const loadCanvasData = useCallback((newNodes: Node[], newEdges: Edge[]) => {
-    console.log('🎨 CriacaoCanvas: Carregando dados...');
-    console.log('📦 Nodes:', newNodes.length, 'Edges:', newEdges.length);
     
     if (!newNodes || !newEdges) {
       console.error('❌ Dados inválidos recebidos');
@@ -195,7 +180,6 @@ const nodeTypes = useMemo(() => {
         }
       };
       
-      console.log(`🔧 Node ${index} processado:`, processedNode.data.label);
       return processedNode;
     });
 
@@ -234,16 +218,10 @@ const nodeTypes = useMemo(() => {
         }
       };
       
-      console.log(`🔗 Edge ${index} processado:`, {
-        id: processedEdge.id,
-        type: processedEdge.type,
-        draggable: processedEdge.data.canBeDragged
-      });
       
       return processedEdge;
     });
 
-    console.log('✅ Aplicando dados ao canvas');
     setNodes(processedNodes);
     setEdges(processedEdges);
     
@@ -256,16 +234,15 @@ const nodeTypes = useMemo(() => {
       setShowInstructions(false);
     }
     
-    console.log('🎉 Canvas atualizado com sucesso!');
+
   }, [setNodes, setEdges, onNodeSelect, onEdgeSelect, setShowInstructions]);
 
   // Registrar a função de carregamento
   useEffect(() => {
-    console.log('🔗 Registrando função loadCanvasData');
+
     
     if (setLoadCanvasDataFunc) {
       setLoadCanvasDataFunc(loadCanvasData);
-      console.log('✅ Função registrada com sucesso');
     }
     
     return () => {
@@ -278,7 +255,6 @@ const nodeTypes = useMemo(() => {
   // Função para conectar nós
   const onConnect = useCallback(
     (params: Edge | Connection) => {
-      console.log('Connection params:', params);
 
       if (!params.source || !params.target) {
         console.error('Invalid connection params:', params);
@@ -323,7 +299,6 @@ const nodeTypes = useMemo(() => {
         }
       };
 
-      console.log('Nova conexão criada:', newEdge);
       setEdges((edges) => addEdge(newEdge, edges));
     },
     [setEdges]
@@ -393,7 +368,7 @@ const nodeTypes = useMemo(() => {
       data: newNodeData,
     };
 
-    console.log('Creating new node with data:', newNodeData);
+
     setNodes((nds) => nds.concat(newNode));
   }, [project, setNodes]);
 
@@ -404,13 +379,13 @@ const nodeTypes = useMemo(() => {
 
   // Função para atualizar nós
   const handleUpdateNode = useCallback((nodeId: string, updates: any) => {
-    console.log('CriacaoCanvas: Updating node', nodeId, 'with:', updates);
+
     
     setNodes((nds) =>
       nds.map((node) => {
         if (node.id === nodeId) {
           const updatedNode = { ...node, data: { ...node.data, ...updates } };
-          console.log('CriacaoCanvas: Node updated - Full data:', updatedNode.data);
+
           return updatedNode;
         }
         return node;
@@ -420,7 +395,7 @@ const nodeTypes = useMemo(() => {
 
   // Função para atualizar edges
   const handleUpdateEdge = useCallback((edgeId: string, updates: any) => {
-    console.log('CriacaoCanvas: Updating edge', edgeId, 'with:', updates);
+
     
     setEdges((eds) =>
       eds.map((edge) => {
@@ -470,7 +445,7 @@ const nodeTypes = useMemo(() => {
                 edge.data?.originalLabelStyle,
             }
           };
-          console.log('CriacaoCanvas: Edge updated:', updatedEdge);
+
           return updatedEdge;
         }
         return edge;
@@ -497,8 +472,6 @@ const nodeTypes = useMemo(() => {
   // Handler para cliques em nós
   const handleNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
     event.stopPropagation();
-    console.log('Node clicked:', node);
-    console.log('Node data on click:', node.data);
     
     onNodeSelect(node);
     onEdgeSelect(null);
@@ -549,7 +522,7 @@ const nodeTypes = useMemo(() => {
     if (selectionChange && selectionChange.selected) {
       const selectedNode = nodes.find(n => n.id === selectionChange.id);
       if (selectedNode) {
-        console.log('Node selected via nodes change:', selectedNode);
+
         onNodeSelect(selectedNode);
       }
     }
@@ -558,7 +531,6 @@ const nodeTypes = useMemo(() => {
   // Handler para cliques em edges
   const handleEdgeClick = useCallback((event: React.MouseEvent, edge: Edge) => {
     event.stopPropagation();
-    console.log('Edge clicked:', edge);
     
     onEdgeSelect(edge);
     onNodeSelect(null);
@@ -646,8 +618,6 @@ const nodeTypes = useMemo(() => {
   const handleSelectionChange = useCallback((selectedElements: any) => {
     const selectedNodes = selectedElements.nodes || [];
     const selectedEdges = selectedElements.edges || [];
-    
-    console.log('Selection changed:', { nodes: selectedNodes, edges: selectedEdges });
     
     // Notificar callbacks se existirem
     if (typeof onMultipleNodesSelect === 'function') {

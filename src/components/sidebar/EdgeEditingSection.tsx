@@ -131,7 +131,6 @@ export const EdgeEditingSection: React.FC<EdgeEditingSectionProps> = ({
             value={edgeData.labelFontSize || 12}
             onChange={(e) => {
             const newSize = parseInt(e.target.value);
-            console.log('Mudando fontSize para:', newSize);
             updateEdgeData({ labelFontSize: newSize });
             }}
             className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"

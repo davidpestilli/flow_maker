@@ -36,14 +36,14 @@ const CustomTemplateSystem = ({
 
 const handleCopyNodeTemplate = () => {
   if (selectedNode && currentNodeData) {
-    console.log('Copying node template with CURRENT sidebar data:', currentNodeData);
+
     onCopyNodeTemplate(); // Não passa mais templateData
   }
 };
 
 const handleCopyEdgeTemplate = () => {
   if (selectedEdge && currentEdgeData) {
-    console.log('Copying edge template with CURRENT sidebar data:', currentEdgeData);
+
     onCopyEdgeTemplate(); // Não passa mais templateData
   }
 };

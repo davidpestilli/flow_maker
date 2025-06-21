@@ -50,7 +50,6 @@ const InteractionsTab: React.FC<InteractionsTabProps> = ({
 
   // Atualizar dados do nó
   const updateNodeDataLocal = (updates: any) => {
-    console.log('InteractionsTab: Updating node with:', updates); // Debug
     updateNodeData(updates); // Corrigido: só passa updates
   };
 

@@ -290,8 +290,6 @@ const normalizeEdgesForViewing = (edges: Edge[]) => {
     const normalizedSourceHandle = edge.sourceHandle || null;
     const normalizedTargetHandle = edge.targetHandle || null;
 
-    console.log(`📍 Edge ${edge.id}: tipo=${normalizedType}, original=${originalType}, draggable=${edge.type === 'draggableStep'}`);
-
     return {
       ...edge,
       type: normalizedType, // ✅ USAR O TIPO CORRETO (preserva draggableStep)
@@ -387,11 +385,6 @@ const InteractiveFlowViewerContent = ({
   // NOVO: Hook para lógica de containers (apenas se estiver em modo de edição)
   const containerLogic = isEditMode ? useContainerLogic({ nodes, setNodes }) : null;
 
-  // Debug: Log para verificar se as edges estão sendo processadas corretamente
-  console.log('InteractiveFlowViewer: Original flow:', flow);
-  console.log('InteractiveFlowViewer: Processed nodes:', interactiveNodes);
-  console.log('InteractiveFlowViewer: Processed edges:', normalizedEdges);
-
   // Callback para atualização de texto inline no modo visualização
   const handleNodeTextUpdate = useCallback((nodeId: string, newText: string) => {
     // Atualizar o nó localmente no visualizador
@@ -413,7 +406,6 @@ const InteractiveFlowViewerContent = ({
 
   // ✨ NOVA FUNÇÃO: Callback para atualização de dados de containers
 const handleContainerDataUpdate = useCallback((nodeId: string, newContainerData: ContainerData) => {
-  console.log('📦 InteractiveFlowViewer: Atualizando containerData do nó:', nodeId, newContainerData);
   
   setNodes((currentNodes) =>
     currentNodes.map((node) =>
@@ -467,31 +459,31 @@ listContainer: (props: any) => (
     }
     
     const nodeData = node.data;
-    console.log('InteractiveFlowViewer: Node clicked:', node.id, 'Data:', nodeData); // Debug
+
     
     // Verificar se o nó é interativo
     if (!nodeData.isInteractive || nodeData.actionType === 'none') {
-      console.log('InteractiveFlowViewer: Node is not interactive'); // Debug
+
       return; // Nó não é clicável
     }
 
-    console.log('InteractiveFlowViewer: Node is interactive, action type:', nodeData.actionType); // Debug
+
 
     if (nodeData.actionType === 'custom') {
       // Mostrar conteúdo personalizado
       const content = nodeData.customContent || {};
-      console.log('InteractiveFlowViewer: Opening custom content:', content); // Debug
+
       setModalContent(content);
       setShowContentModal(true);
     } else if (nodeData.actionType === 'subflow') {
       // Mostrar sub-fluxograma
       const linkedFlow = publishedFlows.find(f => f.id === nodeData.linkedFlowId);
-      console.log('InteractiveFlowViewer: Looking for linked flow:', nodeData.linkedFlowId, 'Found:', linkedFlow); // Debug
+
       if (linkedFlow) {
         setSelectedSubFlow(linkedFlow);
         setShowSubFlowModal(true);
       } else {
-        console.log('InteractiveFlowViewer: Linked flow not found in published flows:', publishedFlows); // Debug
+
       }
     }
   }, [publishedFlows, isEditMode]);
@@ -605,9 +597,6 @@ const onConnect: OnConnect = useCallback(
   // NOVO: Handler para quando um nó é movido (para auto-encaixe)
   const handleNodeDragStop = useCallback((event: React.MouseEvent, node: Node) => {
     if (isEditMode && !ContainerUtils.isContainerType(node.data.label) && containerLogic) {
-      // LOG DO EVENTO: Exemplo de uso do event
-      console.log(`Node ${node.id} dragged - Position:`, node.position);
-      console.log('Mouse coordinates:', event.clientX, event.clientY);
       
       // Podemos usar o event para modificar o comportamento com base em teclas de modificação
       const isShiftPressed = event.shiftKey;

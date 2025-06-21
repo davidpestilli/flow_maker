@@ -282,7 +282,7 @@ const Sidebar = ({
   const updateEdgeData = (updates: any) => {
     // Atualizar estados locais
       if (updates.label !== undefined) {
-    console.log('📝 Atualizando label local para:', updates.label);
+
     setEdgeLabel(updates.label);
   }
     if (updates.color !== undefined) setEdgeColor(updates.color);
@@ -388,7 +388,7 @@ if (updates.labelFontSize) {
           } : null;
         }
       }
-      console.log('Atualizando edge com:', edgeUpdates);
+
       onUpdateEdge(selectedEdge.id, edgeUpdates);
     }
   };

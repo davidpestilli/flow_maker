@@ -88,22 +88,16 @@ const ContainerNode: React.FC<ContainerNodeProps> = ({
 
   // ✨ FUNÇÃO ATUALIZADA: Usar onContainerDataUpdate para título
 const handleTitleSubmit = useCallback(() => {
-  console.log('🔥 TESTE: handleTitleSubmit chamado!', {
-    temCallback: !!onContainerDataUpdate,
-    temTexto: !!editingText.trim(),
-    texto: editingText.trim(),
-    id: id
-  });
+
   
   if (onContainerDataUpdate && editingText.trim()) {
-    console.log('✅ TESTE: Executando update...');
+
     const updatedContainerData = {
       ...containerData,
       title: editingText.trim()
     };
     onContainerDataUpdate(id, updatedContainerData);
   } else {
-    console.log('❌ TESTE: Update cancelado!');
   }
   setIsEditingTitle(false);
   setEditingText('');

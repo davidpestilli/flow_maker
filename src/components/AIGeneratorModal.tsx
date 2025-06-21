@@ -15,11 +15,6 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
   onGenerateFlowchart,
   isLoading
 }) => {
-  console.log('🎭 AIGeneratorModal render:', { 
-    isOpen, 
-    isLoading, 
-    timestamp: new Date().toLocaleTimeString() 
-  });
   const [prompt, setPrompt] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [options, setOptions] = useState<GenerationOptions>({
@@ -56,31 +51,13 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
   }, [isOpen]);
 
 const handleGenerate = () => {
-  console.log('🎯 handleGenerate() EXECUTADO!');
-  console.log('📋 Verificações:');
-  console.log('   - prompt.trim():', prompt.trim());
-  console.log('   - !prompt.trim():', !prompt.trim());
-  console.log('   - isLoading:', isLoading);
-  console.log('   - Condição (!prompt.trim() || isLoading):', (!prompt.trim() || isLoading));
   
   if (prompt.trim() && !isLoading) {
-    console.log('✅ Condições OK - Vai chamar onGenerateFlowchart()');
-    console.log('📤 Chamando onGenerateFlowchart com:', {
-      prompt: prompt.trim(),
-      options: options
-    });
-    
     onGenerateFlowchart(prompt.trim(), options);
-    
-    console.log('📤 onGenerateFlowchart() foi chamado!');
   } else {
-    console.log('❌ Condições FALHOU - NÃO vai chamar onGenerateFlowchart');
-    console.log('❌ Motivo:');
     if (!prompt.trim()) {
-      console.log('   - Prompt está vazio');
     }
     if (isLoading) {
-      console.log('   - Já está carregando (isLoading = true)');
     }
   }
 };
@@ -337,8 +314,6 @@ const handleGenerate = () => {
             </div>
 <button
   onClick={() => {
-    console.log('=== 🖱️ CLIQUE NO BOTÃO ===');
-    console.log('Timestamp:', new Date().toLocaleTimeString());
     handleGenerate();
   }}
               disabled={!prompt.trim() || isLoading}

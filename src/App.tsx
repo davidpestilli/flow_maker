@@ -118,7 +118,7 @@ const {
 
   // =============== HANDLERS PRINCIPAIS ===============
   const handleNodeSelect = (node: Node | null) => {
-    console.log('App: Node selected:', node);
+
     setSelectedNode(node);
     if (node) {
       setSelectedEdge(null);
@@ -129,7 +129,7 @@ const {
   
 
   const handleEdgeSelect = (edge: Edge | null) => {
-    console.log('App: Edge selected:', edge);
+
     setSelectedEdge(edge);
     if (edge) {
       setSelectedNode(null);
@@ -137,14 +137,14 @@ const {
   };
 
   const handleUpdateNode = (nodeId: string, updates: any) => {
-    console.log('App: handleUpdateNode called with:', nodeId, updates);
+
     if (updateNodeFuncRef.current) {
       updateNodeFuncRef.current(nodeId, updates);
     }
   };
 
   const handleUpdateEdge = (edgeId: string, updates: any) => {
-    console.log('App: handleUpdateEdge called with:', edgeId, updates);
+
     if (updateEdgeFuncRef.current) {
       updateEdgeFuncRef.current(edgeId, updates);
     }
@@ -163,7 +163,7 @@ const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => 
   
   // Verificar se há dados pendentes para carregar
   if (pendingFlowData && func) {
-    console.log('✅ Função registrada! Carregando dados pendentes...');
+
     func(pendingFlowData.nodes, pendingFlowData.edges);
     setPendingFlowData(null);
   }
@@ -215,14 +215,14 @@ const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => 
     // 2. SEGUNDO: Tentar salvamento automático no Supabase
     if (supabaseConnected && newFlow) {
       try {
-        console.log('🔄 Tentando salvar automaticamente no Supabase...');
+
         const result = await FlowService.saveFlow(newFlow);
         
         if (result.success) {
           // ✅ SUCESSO COMPLETO
           setPublishMessage("Fluxograma salvo e publicado com sucesso!");
           setShowPublishSuccess(true);
-          console.log('✅ Fluxo salvo automaticamente no Supabase');
+
         } else {
           // ❌ FALHA NO SALVAMENTO
           setPublishMessage(
@@ -318,7 +318,7 @@ const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => 
 
   useEffect(() => {
   if (pendingFlowData && loadCanvasDataFuncRef.current) {
-    console.log('✅ Carregando dados pendentes no canvas...');
+
     loadCanvasDataFuncRef.current(pendingFlowData.nodes, pendingFlowData.edges);
     setPendingFlowData(null); // Limpar dados pendentes
   }
@@ -332,30 +332,15 @@ const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => 
 
   // Handler para geração com IA
 const handleAIGeneration = async (prompt: string, options: GenerationOptions) => {
-  console.log('=== 🚀 HANDLE AI GENERATION ===');
-  console.log('Recebeu prompt:', prompt);
-  console.log('Recebeu options:', options);
-  
   setAiGenerating(true);
-  console.log('=== ✅ setAiGenerating(true) ===');
-  
   try {
-    console.log('🤖 Gerando fluxograma com IA real:', { prompt, options });
-    
     try {
-      console.log('📡 Chamando AIFlowchartService.generateFlowchart...');
       const result = await AIFlowchartService.generateFlowchart(prompt, options);
-      
-      console.log('✅ Sucesso da API:', result);
-      
       // Carregar no canvas
       if (loadCanvasDataFuncRef.current) {
         loadCanvasDataFuncRef.current(result.nodes, result.edges);
       }
-      
       setFlowTitle(result.title);
-      
-      console.log('🔐 Fechando modal...');
       setShowAIGenerator(false);
       setAiModalManuallyClosed(false);
       
@@ -367,16 +352,12 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
       console.warn('⚠️ API falhou, tentando fallback local:', apiError);
       
       try {
-        console.log('🔄 Tentando fallback...');
         const fallbackResult = await AIFlowchartService.generateFallbackFlowchart(prompt, options);
         
         if (loadCanvasDataFuncRef.current) {
           loadCanvasDataFuncRef.current(fallbackResult.nodes, fallbackResult.edges);
         }
-        
         setFlowTitle(fallbackResult.title);
-        
-        console.log('🔐 Fechando modal após fallback...');
         setShowAIGenerator(false);
         setAiModalManuallyClosed(false);
         
@@ -387,10 +368,8 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
       } catch (fallbackError) {
         console.error('❌ Fallback também falhou:', fallbackError);
         
-        console.log('🆘 Usando simulação básica...');
         await simulateBasicFlowchart(prompt, options);
         
-        console.log('🔐 Fechando modal após simulação...');
         setShowAIGenerator(false);
         setAiModalManuallyClosed(false);
       }
@@ -400,10 +379,10 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
     console.error('❌ Erro geral na geração:', generalError);
     alert(`❌ Erro ao gerar fluxograma`);
     
-    console.log('🔐 Fechando modal após erro...');
+
     setShowAIGenerator(false);
   } finally {
-    console.log('🏁 setAiGenerating(false) - Loading deve sumir agora');
+
     setAiGenerating(false);
   }
 };
@@ -411,7 +390,7 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
 // ============== ADICIONAR função de backup simples ==============
 
 const simulateBasicFlowchart = async (prompt: string, options: GenerationOptions): Promise<void> => {
-  console.log('🆘 Usando simulação básica como último recurso...');
+
   
 await new Promise(resolve => setTimeout(resolve, 8000)); // Simular delay
   
@@ -571,7 +550,6 @@ await new Promise(resolve => setTimeout(resolve, 8000)); // Simular delay
 const handleEditFlow = (flowId: string) => {
   const flow = publishedFlows.find(f => f.id === flowId);
   if (flow) {
-    console.log('🔧 Iniciando edição do flow:', flowId);
     
     setEditingFlowId(flowId);
     setFlowTitle(flow.title);
@@ -615,7 +593,7 @@ const handleEditFlow = (flowId: string) => {
 
   // =============== NOVO HANDLER PARA CLONAGEM ===============
 const handleCloneFlow = useCallback((clonedFlow: PublishedFlow) => {
-  console.log('🔥 App: Recebendo flow clonado:', clonedFlow.id, clonedFlow.title);
+
   
   try {
     // Adicionar o flow clonado à lista de flows publicados
@@ -628,12 +606,12 @@ const handleCloneFlow = useCallback((clonedFlow: PublishedFlow) => {
       }
       
       // Adicionar novo flow clonado no início da lista
-      console.log('✅ Adicionando flow clonado à lista');
+
       return [clonedFlow, ...prev];
     });
 
     // Feedback adicional opcional - pode ser removido se preferir
-    console.log('✅ Flow clonado adicionado com sucesso');
+
     
   } catch (error) {
     console.error('❌ Erro ao processar flow clonado:', error);

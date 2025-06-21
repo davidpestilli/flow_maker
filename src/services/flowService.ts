@@ -66,15 +66,6 @@ export class FlowService {
         tags: flowData.tags || [],
         category: flowData.category || 'general'
       }
-
-      // Log para debug
-      console.log('💾 Salvando fluxo com containers:', {
-        totalNodes: flowData.nodes.length,
-        containerCount: metadata.container_count,
-        containerTypes: metadata.used_container_types,
-        containedNodes: metadata.total_contained_nodes
-      });
-
       // Verificar se já existe (update) ou criar novo (insert)
       const { data: existingFlow } = await supabase
         .from('flows')
@@ -115,8 +106,6 @@ export class FlowService {
         console.error('❌ Erro ao salvar fluxo:', result.error)
         return { success: false, error: result.error.message }
       }
-
-      console.log('✅ Fluxo salvo com sucesso:', flowData.id);
       return { success: true, id: flowData.id }
     } catch (error) {
       console.error('❌ Erro ao salvar fluxo:', error)
@@ -160,11 +149,6 @@ export class FlowService {
           isPublic: Boolean(migratedRecord.is_public)
         };
       }) || []
-
-      console.log('📊 Fluxos carregados:', {
-        total: flows.length,
-        withContainers: flows.filter(f => f.nodes.some(n => this.isContainerType(n.data?.label))).length
-      });
 
       return { success: true, flows }
     } catch (error) {
@@ -213,13 +197,6 @@ export class FlowService {
         isPublic: migratedData.is_public || false
       }
 
-      console.log('📄 Fluxo carregado:', {
-        id: flow.id,
-        title: flow.title,
-        nodeCount: flow.nodes.length,
-        containerCount: flow.nodes.filter(n => this.isContainerType(n.data?.label)).length
-      });
-
       return { success: true, flow }
     } catch (error) {
       console.error('❌ Erro ao carregar fluxo:', error)
@@ -247,8 +224,6 @@ export class FlowService {
 
       // Gerar URL pública
       const publicUrl = `${window.location.origin}/view/${flowId}`
-
-      console.log('🌐 Fluxo tornado público:', flowId);
       return { 
         success: true, 
         publicUrl 
@@ -276,8 +251,6 @@ export class FlowService {
         console.error('❌ Erro ao tornar fluxo privado:', error)
         return { success: false, error: error.message }
       }
-
-      console.log('🔒 Fluxo tornado privado:', flowId);
       return { success: true }
     } catch (error) {
       console.error('❌ Erro ao tornar fluxo privado:', error)
@@ -433,7 +406,6 @@ export class FlowService {
         return { success: false, error: error.message }
       }
 
-      console.log('🗑️ Fluxo excluído:', flowId);
       return { success: true }
     } catch (error) {
       console.error('❌ Erro ao excluir fluxo:', error)
@@ -521,12 +493,6 @@ export class FlowService {
       if (!saveResult.success) {
         return { success: false, error: saveResult.error }
       }
-
-      console.log('📋 Fluxo duplicado:', {
-        original: originalFlowId,
-        duplicate: newFlowId,
-        containerCount: duplicatedNodes.filter(n => this.isContainerType(n.data?.label)).length
-      });
 
       return { success: true, newFlowId }
     } catch (error) {

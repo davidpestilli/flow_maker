@@ -51,8 +51,6 @@ export const useAppState = () => {
   useEffect(() => {
     const checkRoute = () => {
       const hash = window.location.hash;
-      console.log('Checking route for hash:', hash);
-      
       // Padrões de rota para detectar visualização pública
       const viewPatterns = [
         /#\/view\/(.+)/, // #/view/flow-id
@@ -64,7 +62,6 @@ export const useAppState = () => {
         const match = hash.match(pattern);
         if (match && match[1]) {
           const flowId = match[1];
-          console.log('Found public flow ID:', flowId);
           setCurrentRoute('public-view');
           setPublicFlowId(flowId);
           return;
@@ -75,7 +72,6 @@ export const useAppState = () => {
       const path = window.location.pathname;
       const pathMatch = path.match(/\/view\/(.+)/);
       if (pathMatch && pathMatch[1]) {
-        console.log('Found public flow ID in path:', pathMatch[1]);
         setCurrentRoute('public-view');
         setPublicFlowId(pathMatch[1]);
         return;
@@ -91,12 +87,10 @@ export const useAppState = () => {
 
     // Escutar mudanças na URL
     const handleHashChange = () => {
-      console.log('Hash changed:', window.location.hash);
       checkRoute();
     };
 
     const handlePopState = () => {
-      console.log('Pop state:', window.location.href);
       checkRoute();
     };
 
