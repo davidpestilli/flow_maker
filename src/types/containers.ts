@@ -79,8 +79,8 @@ export const DEFAULT_CONTAINER_CONFIGS: Record<ContainerType, Partial<ContainerD
     containedNodes: [],
     autoSnap: true,
     snapThreshold: 50,
-    minWidth: 300,
-    minHeight: 200,
+    minWidth: 800,
+    minHeight: 800,
     backgroundColor: '#f8fafc',
     borderColor: '#64748b',
     borderWidth: 2,
@@ -121,8 +121,8 @@ export const DEFAULT_CONTAINER_CONFIGS: Record<ContainerType, Partial<ContainerD
     containedNodes: [],
     autoSnap: true,
     snapThreshold: 50,
-    minWidth: 400,
-    minHeight: 300,
+    minWidth: 1500,  // Para 5 formas horizontalmente
+    minHeight: 750,  // Mantém altura atual
     backgroundColor: '#ffffff',
     borderColor: '#64748b',
     borderWidth: 2,
@@ -161,8 +161,8 @@ export const DEFAULT_CONTAINER_CONFIGS: Record<ContainerType, Partial<ContainerD
     containedNodes: [],
     autoSnap: true,
     snapThreshold: 50,
-    minWidth: 400,
-    minHeight: 300,
+    minWidth: 1500,
+    minHeight: 750,
     backgroundColor: '#ffffff',
     borderColor: '#64748b',
     borderWidth: 2,
@@ -201,8 +201,8 @@ export const DEFAULT_CONTAINER_CONFIGS: Record<ContainerType, Partial<ContainerD
     containedNodes: [],
     autoSnap: true,
     snapThreshold: 50,
-    minWidth: 300,
-    minHeight: 400,
+    minWidth: 650,   // Mantém largura atual  
+    minHeight: 1500, // Para 5 formas verticalmente
     backgroundColor: '#ffffff',
     borderColor: '#64748b',
     borderWidth: 2,
@@ -241,8 +241,8 @@ export const DEFAULT_CONTAINER_CONFIGS: Record<ContainerType, Partial<ContainerD
     containedNodes: [],
     autoSnap: true,
     snapThreshold: 50,
-    minWidth: 300,
-    minHeight: 400,
+    minWidth: 650,
+    minHeight: 1500,
     backgroundColor: '#ffffff',
     borderColor: '#64748b',
     borderWidth: 2,
@@ -275,6 +275,7 @@ export const DEFAULT_CONTAINER_CONFIGS: Record<ContainerType, Partial<ContainerD
 // Configurações de Z-Index para o sistema
 export const Z_INDEX_CONFIG = {
   CONTAINERS: 1,
+  CONNECTIONS: 5,
   NORMAL_NODES: 10,
   SELECTED_NODES: 20,
   HANDLES: 30,

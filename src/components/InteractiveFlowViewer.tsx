@@ -304,6 +304,7 @@ const normalizeEdgesForViewing = (edges: Edge[]) => {
       // Garantir que os handles estejam definidos corretamente
       sourceHandle: normalizedSourceHandle,
       targetHandle: normalizedTargetHandle,
+      zIndex: 5, // NOVO: Z-index para conexões
       // Preservar dados originais para referência
       data: {
         ...edge.data,
@@ -495,15 +496,33 @@ listContainer: (props: any) => (
     }
   }, [publishedFlows, isEditMode]);
 
-  // NOVO: Handler para conexões (apenas no modo de edição)
-  const onConnect: OnConnect = useCallback(
-    (params: Edge | Connection) => {
-      if (isEditMode) {
-        setEdges((eds) => addEdge(params, eds));
-      }
-    },
-    [isEditMode, setEdges]
-  );
+// NOVO: Handler para conexões (apenas no modo de edição)
+const onConnect: OnConnect = useCallback(
+  (params: Edge | Connection) => {
+    if (isEditMode) {
+      // Criar nova edge com zIndex configurado
+      const newEdge = {
+        ...params,
+        id: 'id' in params ? params.id : `edge-${Date.now()}`,
+        type: 'smoothstep',
+        zIndex: 5, // ← ADICIONAR Z-INDEX AQUI
+        style: { 
+          stroke: '#374151', 
+          strokeWidth: 2 
+        },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          width: 20,
+          height: 20,
+          color: '#374151',
+        }
+      };
+      
+      setEdges((eds) => addEdge(newEdge, eds));
+    }
+  },
+  [isEditMode, setEdges]
+);
 
   // NOVO: Handler para drop (criação de novos nós, incluindo containers)
   const onDrop = useCallback(
@@ -615,6 +634,7 @@ listContainer: (props: any) => (
     }
   }, [edges, isEditMode, onEdgesChange]);
 
+
   return (
     <>
       {/* NOVO: Wrapper com ref para drag and drop de containers */}
@@ -641,6 +661,7 @@ listContainer: (props: any) => (
           defaultEdgeOptions={{
             animated: false, // Será definido individualmente
             type: 'smoothstep',
+            zIndex: 5,
             style: { 
               stroke: '#374151', 
               strokeWidth: 2 
@@ -801,3 +822,4 @@ const InteractiveFlowViewer = (props: InteractiveFlowViewerProps) => {
 };
 
 export default InteractiveFlowViewer;
+

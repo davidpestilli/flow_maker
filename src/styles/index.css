@@ -38,3 +38,24 @@ html, body, #root {
 .react-flow__handle-right {
   right: -5px;
 }
+
+/* ================================================
+   SOLUÇÃO CONSERVADORA - APENAS O NECESSÁRIO
+   ================================================ */
+
+/* Conexões sempre visíveis */
+.react-flow__viewport > svg {
+  z-index: 15 !important;
+}
+
+/* Força containers selecionados a ficarem baixo */
+.react-flow__node[data-id*="container"].selected,
+.react-flow__node[data-id*="pool"].selected,
+.react-flow__node[data-id*="Pool"].selected {
+  z-index: 8 !important; /* Menor que formas normais (10) */
+}
+
+/* Garante que formas normais fiquem acima */
+.react-flow__node:not([data-id*="container"]):not([data-id*="pool"]):not([data-id*="Pool"]) {
+  z-index: 10 !important;
+}
