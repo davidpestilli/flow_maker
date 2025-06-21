@@ -7,33 +7,82 @@ import { LayoutEngine } from './ai/layoutEngine';
 import { TemplateGenerator } from './ai/templateGenerator';
 import { FlowConverter } from './ai/flowConverter';
 
+// ================== SISTEMA DE EVENTOS - ADICIONAR APÓS IMPORTS ==================
+interface ProgressEvent {
+  step: 'analysis' | 'generation' | 'quality' | 'optimization' | 'conversion' | 'error';
+  status: 'started' | 'progress' | 'completed' | 'error';
+  message: string;
+  data?: any;
+  timestamp: number;
+  duration?: number;
+}
+
+interface ProgressCallback {
+  (event: ProgressEvent): void;
+}
+
 /**
  * Serviço principal de geração de fluxogramas com IA
  * Otimizado para reduzir pós-processamento quando IA retorna layout final
  */
 export class AIFlowchartService {
 
+  // ================== ADICIONAR ESTAS LINHAS APÓS A DECLARAÇÃO DA CLASSE ==================
+  private static progressCallback?: ProgressCallback;
+
+  static setProgressCallback(callback: ProgressCallback) {
+    this.progressCallback = callback;
+  }
+
+  static removeProgressCallback() {
+    this.progressCallback = undefined;
+  }
+
+  private static emitProgress(
+    step: ProgressEvent['step'], 
+    status: ProgressEvent['status'], 
+    message: string, 
+    data?: any
+  ) {
+    if (this.progressCallback) {
+      this.progressCallback({
+        step, status, message, data, timestamp: Date.now()
+      });
+    }
+    // MANTER console.log original para debug
+    console.log(message, data || '');
+  }
+
   static async generateFlowchart(
     prompt: string, 
     options: GenerationOptions
   ): Promise<ReactFlowResult> {
     
-    console.log('🚀 Iniciando geração OTIMIZADA de fluxograma com IA...');
+    this.emitProgress('analysis', 'started', '🚀 Iniciando geração OTIMIZADA de fluxograma com IA...');
     console.log('📝 Prompt:', prompt);
     console.log('⚙️ Opções:', options);
     
+    // ADICIONAR esta linha após os console.log de prompt e opções
+    this.emitProgress('analysis', 'started', 'Analisando prompt e opções de geração...');
+    
     try {
+      // ADICIONAR esta linha
+      this.emitProgress('generation', 'started', 'Comunicando com API DeepSeek...');
       // 1. Tentar gerar via API com layout final otimizado
       const aiResponse = await APIClient.generateWithRetry(prompt, options, 2);
-      console.log('✅ Resposta da API recebida');
+      this.emitProgress('generation', 'completed', '✅ Resposta da API recebida');
       
+      // ADICIONAR esta linha
+      this.emitProgress('quality', 'started', 'Avaliando qualidade do layout...');
       // 2. NOVA LÓGICA: Verificar se IA retornou layout otimizado
       const layoutQuality = this.assessLayoutQuality(aiResponse.nodes);
-      console.log(`📊 Qualidade do layout da IA: ${layoutQuality.score}/100`);
+      this.emitProgress('quality', 'completed', `📊 Qualidade do layout da IA: ${layoutQuality.score}/100`, layoutQuality);
       
       if (layoutQuality.score >= 85 && layoutQuality.isOptimal) {
-        console.log('🎯 Layout da IA está EXCELENTE - PULANDO pós-processamento!');
+        this.emitProgress('optimization', 'completed', '🎯 Layout da IA está EXCELENTE - PULANDO pós-processamento!', { skipped: true });
         
+        // ADICIONAR esta linha
+        this.emitProgress('conversion', 'started', 'Convertendo para formato ReactFlow...');
         // Conversão direta para ReactFlow (etapa mínima necessária)
         const conversionResult = FlowConverter.convertWithValidation(aiResponse);
         
@@ -58,7 +107,7 @@ export class AIFlowchartService {
           }
         };
         
-        console.log('🚀 Fluxograma gerado RAPIDAMENTE - layout direto da IA!');
+        this.emitProgress('conversion', 'completed', '🚀 Fluxograma gerado RAPIDAMENTE - layout direto da IA!');
         return optimizedResult;
       } else {
         console.log(`⚠️ Layout da IA precisa de otimização (${layoutQuality.score}/100) - aplicando pós-processamento...`);

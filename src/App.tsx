@@ -331,6 +331,7 @@ const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => 
   };
 
   // Handler para geração com IA
+// =============== FUNÇÃO MODIFICADA: handleAIGeneration ===============
 const handleAIGeneration = async (prompt: string, options: GenerationOptions) => {
   setAiGenerating(true);
   try {
@@ -379,11 +380,11 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
     console.error('❌ Erro geral na geração:', generalError);
     alert(`❌ Erro ao gerar fluxograma`);
     
-
     setShowAIGenerator(false);
   } finally {
-
     setAiGenerating(false);
+    // 🔧 ADICIONADO: Cleanup do callback de progresso
+    AIFlowchartService.removeProgressCallback();
   }
 };
 

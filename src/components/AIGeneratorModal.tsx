@@ -1,12 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import LegalExamplesManager from './LegalExamplesManager';
 import type { GenerationOptions } from '../services/ai/types';
+// ADICIONAR esta linha após os imports existentes
+import EnhancedLoadingScreen from './EnhancedLoadingScreen';
+import { AIFlowchartService } from '../services/aiService';
 
 interface AIGeneratorModalProps {
   isOpen: boolean;
   onClose: () => void;
   onGenerateFlowchart: (prompt: string, options: GenerationOptions) => void;
   isLoading: boolean;
+}
+
+interface LoadingData {
+  step: string;
+  logs: string[];
+  stats: any;
+  currentEvent?: any;
 }
 
 const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
@@ -25,6 +35,8 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
     complexity: 'medium',
     style: 'professional'
   });
+  // ADICIONAR esta linha após os outros useState existentes
+  const [loadingData, setLoadingData] = useState<LoadingData | null>(null);
 
   // Fechar modal com ESC
   useEffect(() => {
@@ -51,22 +63,71 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
   }, [isOpen]);
 
 const handleGenerate = () => {
-  
   if (prompt.trim() && !isLoading) {
-    onGenerateFlowchart(prompt.trim(), options);
+    // Configurar loading data e callback de progresso
+    setLoadingData({ step: 'started', logs: [], stats: {} });
+    
+    // Configurar callback de progresso
+    AIFlowchartService.setProgressCallback((event) => {
+      setLoadingData(prev => {
+        // Se prev for null, criar objeto inicial
+        if (!prev) {
+          return {
+            step: 'started',
+            logs: [`[${new Date().toLocaleTimeString()}] ${event.message}`],
+            stats: event.data || {},
+            currentEvent: event
+          };
+        }
+        
+        // Se prev existir, fazer merge
+        return {
+          ...prev,
+          currentEvent: event,
+          logs: [...prev.logs.slice(-10), `[${new Date().toLocaleTimeString()}] ${event.message}`],
+          stats: { ...prev.stats, ...(event.data || {}) }
+        };
+      });
+    });
+    
+    try {
+      onGenerateFlowchart(prompt.trim(), options);
+    } catch (error) {
+      console.error('Erro na geração:', error);
+      // Cleanup imediato em caso de erro
+      setLoadingData(null);
+      AIFlowchartService.removeProgressCallback();
+    }
   } else {
     if (!prompt.trim()) {
+      console.log('Prompt vazio');
     }
     if (isLoading) {
+      console.log('Já está carregando');
     }
   }
 };
 
-  const handleExampleClick = (example: string) => {
-    if (!isLoading) {
-      setPrompt(example);
-    }
-  };
+  // Cleanup quando loading termina
+useEffect(() => {
+  // Cleanup quando loading terminar
+  if (!isLoading && loadingData) {
+    const timer = setTimeout(() => {
+      setLoadingData(null);
+      AIFlowchartService.removeProgressCallback();
+    }, 1000);
+    
+    return () => clearTimeout(timer);
+  }
+}, [isLoading, loadingData]);
+
+const handleExampleClick = (example: any) => {
+  console.log('Exemplo selecionado:', example);
+  // Se o exemplo tem um prompt, preencher o campo
+  if (example.prompt) {
+    setPrompt(example.prompt);
+  }
+};
 
   const updateOption = (key: keyof GenerationOptions, value: any) => {
     setOptions(prev => ({ ...prev, [key]: value }));
@@ -334,43 +395,12 @@ const handleGenerate = () => {
           </div>
         </div>
 
-        {/* Loading Overlay */}
-        {isLoading && (
-          <div className="absolute inset-0 bg-white bg-opacity-95 flex items-center justify-center backdrop-blur-sm z-[100]">
-            <div className="text-center max-w-md">
-              <div className="animate-spin h-16 w-16 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-6"></div>
-              <h3 className="text-xl font-semibold text-gray-800 mb-3">
-                🤖 IA criando seu fluxograma jurídico...
-              </h3>
-              <p className="text-sm text-gray-600 mb-4">
-                Analisando o processo e estruturando procedimentos legais
-              </p>
-              <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                <div className="text-xs text-blue-700 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span>📝 Processando texto jurídico</span>
-                    <span className="text-green-600">✓</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>⚖️ Analisando procedimentos</span>
-                    <div className="animate-pulse text-blue-600">⏳</div>
-                  </div>
-                  <div className="flex items-center justify-between opacity-50">
-                    <span>🎨 Aplicando estilos jurídicos</span>
-                    <span>⏸️</span>
-                  </div>
-                  <div className="flex items-center justify-between opacity-50">
-                    <span>📊 Gerando fluxograma</span>
-                    <span>⏸️</span>
-                  </div>
-                </div>
-                <p className="text-xs text-blue-600 mt-3 font-medium">
-                  💡 Isso pode levar 15-45 segundos
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Enhanced Loading Screen */}
+<EnhancedLoadingScreen 
+  isVisible={isLoading}
+  loadingData={loadingData || undefined}  // ✅ Converter null para undefined
+  onCancel={onClose}
+/>
       </div>
     </div>
   );
