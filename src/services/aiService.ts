@@ -27,15 +27,20 @@ interface ProgressCallback {
  */
 export class AIFlowchartService {
 
-  // ================== ADICIONAR ESTAS LINHAS APÓS A DECLARAÇÃO DA CLASSE ==================
+  // ================== PROPRIEDADES ESTÁTICAS PARA CAPTURA DE LOGS ==================
   private static progressCallback?: ProgressCallback;
+  private static originalConsoleLog?: any;
+  private static isCapturingLogs = false;
 
+  // ================== MÉTODOS MODIFICADOS ==================
   static setProgressCallback(callback: ProgressCallback) {
     this.progressCallback = callback;
+    this.startLogCapture(); // ADICIONAR esta linha
   }
 
   static removeProgressCallback() {
     this.progressCallback = undefined;
+    this.stopLogCapture(); // ADICIONAR esta linha
   }
 
   private static emitProgress(
@@ -360,6 +365,130 @@ export class AIFlowchartService {
         generationMode: 'emergency'
       }
     };
+  }
+
+  // ================== NOVOS MÉTODOS PRIVADOS PARA CAPTURA DE LOGS ==================
+  
+  /**
+   * Inicia a captura de todos os console.log durante a geração
+   */
+  private static startLogCapture() {
+    if (this.isCapturingLogs) return;
+    
+    this.isCapturingLogs = true;
+    this.originalConsoleLog = console.log;
+    
+    // Interceptar console.log para capturar todos os logs
+    console.log = (...args: any[]) => {
+      // Chamar o console.log original
+      this.originalConsoleLog?.(...args);
+      
+      // Se há callback ativo, enviar o log para a tela de loading
+      if (this.progressCallback) {
+        const message = args.map(arg => 
+          typeof arg === 'object' ? JSON.stringify(arg, null, 2) : String(arg)
+        ).join(' ');
+        
+        // Filtrar mensagens muito técnicas ou redundantes
+        const filteredMessage = this.filterLogMessage(message);
+        if (filteredMessage) {
+          this.progressCallback({
+            step: this.getCurrentStep(filteredMessage),
+            status: 'progress',
+            message: filteredMessage,
+            timestamp: Date.now()
+          });
+        }
+      }
+    };
+  }
+
+  /**
+   * Para a captura de logs e restaura o console.log original
+   */
+  private static stopLogCapture() {
+    if (!this.isCapturingLogs) return;
+    
+    this.isCapturingLogs = false;
+    if (this.originalConsoleLog) {
+      console.log = this.originalConsoleLog;
+      this.originalConsoleLog = undefined;
+    }
+  }
+
+  /**
+   * Filtra e melhora mensagens de log para exibição na tela
+   */
+  private static filterLogMessage(message: string): string | null {
+    // Pular logs muito técnicos ou internos
+    if (message.includes('TypeScript') || 
+        message.includes('webpack') ||
+        message.includes('HMR') ||
+        message.includes('React DevTools') ||
+        message.length > 500) {
+      return null;
+    }
+
+    // Melhorar mensagens específicas para serem mais claras
+    const improvements: Record<string, string> = {
+      'Analisando prompt e opções de geração...': '🔍 Analisando prompt e opções de geração...',
+      'Comunicando com API DeepSeek...': '🤖 Comunicando com API DeepSeek...',
+      'Resposta da API recebida': '✅ Resposta da API recebida com sucesso',
+      'Avaliando qualidade do layout...': '📊 Avaliando qualidade do layout gerado...',
+      'Convertendo para formato ReactFlow...': '🔄 Convertendo para formato ReactFlow...',
+      'Layout da IA está bem otimizado!': '✅ Layout da IA está bem otimizado!',
+      'Layout da IA está EXCELENTE': '🎯 Layout da IA está EXCELENTE - Prosseguindo sem otimizações',
+      'Fluxograma gerado RAPIDAMENTE': '🚀 Fluxograma gerado com sucesso!',
+    };
+
+    // Aplicar melhorias nas mensagens
+    for (const [original, improved] of Object.entries(improvements)) {
+      if (message.includes(original)) {
+        return improved;
+      }
+    }
+
+    // Melhorar logs de tentativas da API
+    if (message.includes('Tentativa') && message.includes('Solicitando layout final')) {
+      const match = message.match(/Tentativa (\d+)\/(\d+)/);
+      if (match) {
+        return `🔄 Tentativa ${match[1]} de ${match[2]} - Gerando layout otimizado...`;
+      }
+    }
+
+    // Melhorar logs de qualidade
+    if (message.includes('Qualidade do layout:')) {
+      const scoreMatch = message.match(/(\d+)\/100/);
+      if (scoreMatch) {
+        const score = parseInt(scoreMatch[1]);
+        const emoji = score >= 85 ? '🎯' : score >= 70 ? '📊' : '⚠️';
+        return `${emoji} Qualidade do layout avaliada: ${score}/100`;
+      }
+    }
+
+    return message;
+  }
+
+  /**
+   * Determina o step atual baseado na mensagem de log
+   */
+  private static getCurrentStep(message: string): ProgressEvent['step'] {
+    if (message.includes('Analisando prompt') || message.includes('🔍')) {
+      return 'analysis';
+    }
+    if (message.includes('API') || message.includes('🤖') || message.includes('Tentativa')) {
+      return 'generation';
+    }
+    if (message.includes('qualidade') || message.includes('📊') || message.includes('🎯')) {
+      return 'quality';
+    }
+    if (message.includes('otimização') || message.includes('🔧') || message.includes('posicionamento')) {
+      return 'optimization';
+    }
+    if (message.includes('Convertendo') || message.includes('🔄') || message.includes('ReactFlow')) {
+      return 'conversion';
+    }
+    return 'generation'; // fallback
   }
 
   /**

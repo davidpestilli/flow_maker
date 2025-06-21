@@ -63,6 +63,8 @@ export interface ReactFlowResult {
     options?: GenerationOptions;
     processingTime?: 'fast' | 'full' | 'emergency';
     generationMode?: 'ai_direct' | 'ai_optimized' | 'local_fallback' | 'emergency';
+        nodeTypes?: Record<string, number>;
+    complexity?: 'simple' | 'medium' | 'complex';
   };
 }
 

@@ -188,7 +188,7 @@ Retorne APENAS o JSON com layout final completamente otimizado.`;
       return content;
 
     } catch (error) {
-      console.error('❌ Erro na API DeepSeek:', error);
+      console.log(`❌ Erro na comunicação com API: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
       throw new Error(`Falha na comunicação com IA: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
     }
   }
@@ -228,55 +228,162 @@ Retorne APENAS o JSON com layout final completamente otimizado.`;
   }
   
   /**
-   * Valida se o layout retornado pela IA está otimizado
+   * Valida layout otimizado com logs detalhados
    */
-  static validateOptimizedLayout(nodes: any[]): { score: number; issues: string[] } {
+  private static validateOptimizedLayout(nodes: any[]): { score: number; issues: string[] } {
     const issues: string[] = [];
     let score = 100;
-    
-    if (nodes.length < 2) return { score: 100, issues: [] };
-    
-    // 1. Verificar espaçamento mínimo
+
+    // Verificar sobreposições
+    const overlaps = this.detectOverlaps(nodes);
+    if (overlaps > 0) {
+      score -= overlaps * 10;
+      issues.push(`${overlaps} sobreposições detectadas`);
+      console.log(`⚠️ ${overlaps} sobreposições de nós detectadas`);
+    }
+
+    // Verificar espaçamento
+    const badSpacing = this.checkSpacing(nodes);
+    if (badSpacing > 0) {
+      score -= badSpacing * 5;
+      issues.push(`${badSpacing} problemas de espaçamento`);
+      console.log(`⚠️ ${badSpacing} problemas de espaçamento detectados`);
+    }
+
+    // Verificar alinhamento
+    const misalignments = this.checkAlignment(nodes);
+    if (misalignments > 0) {
+      score -= misalignments * 3;
+      issues.push(`${misalignments} problemas de alinhamento`);
+      console.log(`⚠️ ${misalignments} problemas de alinhamento detectados`);
+    }
+
+    // Log do resultado da validação
+    if (score >= 85) {
+      console.log(`✅ Layout da IA está bem otimizado! ${score}/100`);
+    } else if (score >= 70) {
+      console.log(`⚠️ Layout da IA precisa de ajustes: ${score}/100`);
+    } else {
+      console.log(`❌ Layout da IA tem problemas significativos: ${score}/100`);
+    }
+
+    return { score: Math.max(0, score), issues };
+  }
+
+  /**
+   * Detecta sobreposições entre nós
+   */
+  private static detectOverlaps(nodes: any[]): number {
+    let overlaps = 0;
+    const MINIMUM_DISTANCE = 200;
+
     for (let i = 0; i < nodes.length; i++) {
       for (let j = i + 1; j < nodes.length; j++) {
         const nodeA = nodes[i];
         const nodeB = nodes[j];
         
-        const distance = Math.sqrt(
-          Math.pow(nodeA.position.x - nodeB.position.x, 2) + 
-          Math.pow(nodeA.position.y - nodeB.position.y, 2)
-        );
-        
-        if (distance < 200) {
-          issues.push(`Nós ${nodeA.id} e ${nodeB.id} muito próximos (${Math.round(distance)}px)`);
-          score -= 15;
-        } else if (distance < 250) {
-          issues.push(`Espaçamento subótimo entre ${nodeA.id} e ${nodeB.id} (${Math.round(distance)}px)`);
-          score -= 5;
+        if (nodeA.position && nodeB.position) {
+          const dx = nodeA.position.x - nodeB.position.x;
+          const dy = nodeA.position.y - nodeB.position.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          
+          if (distance < MINIMUM_DISTANCE) {
+            overlaps++;
+          }
         }
       }
     }
-    
-    // 2. Verificar centralização
-    const avgX = nodes.reduce((sum, node) => sum + node.position.x, 0) / nodes.length;
-    if (Math.abs(avgX - 400) > 50) {
-      issues.push(`Fluxo não centralizado (média X: ${Math.round(avgX)})`);
-      score -= 10;
-    }
-    
-    // 3. Verificar progressão Y
-    const sortedByOrder = nodes.sort((a, b) => (a.metadata?.order || 0) - (b.metadata?.order || 0));
-    for (let i = 1; i < sortedByOrder.length; i++) {
-      const prevY = sortedByOrder[i-1].position.y;
-      const currY = sortedByOrder[i].position.y;
-      
-      if (currY <= prevY) {
-        issues.push(`Progressão Y incorreta entre ${sortedByOrder[i-1].id} e ${sortedByOrder[i].id}`);
-        score -= 10;
+
+    return overlaps;
+  }
+
+  /**
+   * Verifica problemas de espaçamento
+   */
+  private static checkSpacing(nodes: any[]): number {
+    let spacingIssues = 0;
+    const OPTIMAL_SPACING = 250;
+    const MIN_SPACING = 200;
+    const MAX_SPACING = OPTIMAL_SPACING * 1.6; // 400px
+
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const nodeA = nodes[i];
+        const nodeB = nodes[j];
+        
+        if (nodeA.position && nodeB.position) {
+          const distance = Math.sqrt(
+            Math.pow(nodeA.position.x - nodeB.position.x, 2) + 
+            Math.pow(nodeA.position.y - nodeB.position.y, 2)
+          );
+          
+          // Verificar se está dentro do range ótimo baseado em OPTIMAL_SPACING
+          if (distance >= MIN_SPACING && distance < (MIN_SPACING + 20)) {
+            spacingIssues++; // Muito próximo do mínimo
+          } else if (distance > MAX_SPACING) {
+            spacingIssues++; // Muito distante do ótimo
+          }
+        }
       }
     }
+
+    return spacingIssues;
+  }
+
+  /**
+   * Verifica problemas de alinhamento
+   */
+  private static checkAlignment(nodes: any[]): number {
+    let alignmentIssues = 0;
+    const ALIGNMENT_TOLERANCE = 20;
+
+    // Agrupar nós por níveis aproximados (Y similar)
+    const levels: any[][] = [];
     
-    return { score: Math.max(0, score), issues };
+    nodes.forEach(node => {
+      if (!node.position) return;
+      
+      let addedToLevel = false;
+      for (const level of levels) {
+        if (level.length > 0) {
+          const avgY = level.reduce((sum, n) => sum + n.position.y, 0) / level.length;
+          if (Math.abs(node.position.y - avgY) <= ALIGNMENT_TOLERANCE * 3) {
+            level.push(node);
+            addedToLevel = true;
+            break;
+          }
+        }
+      }
+      
+      if (!addedToLevel) {
+        levels.push([node]);
+      }
+    });
+
+    // Verificar alinhamento horizontal dentro de cada nível
+    levels.forEach(level => {
+      if (level.length > 1) {
+        // Verificar se estão bem distribuídos horizontalmente
+        level.sort((a, b) => a.position.x - b.position.x);
+        
+        for (let i = 1; i < level.length; i++) {
+          const spacing = level[i].position.x - level[i-1].position.x;
+          if (spacing < 150) { // Muito próximos horizontalmente
+            alignmentIssues++;
+          }
+        }
+        
+        // Verificar alinhamento Y dentro do nível
+        const avgY = level.reduce((sum, n) => sum + n.position.y, 0) / level.length;
+        level.forEach(node => {
+          if (Math.abs(node.position.y - avgY) > ALIGNMENT_TOLERANCE) {
+            alignmentIssues++;
+          }
+        });
+      }
+    });
+
+    return alignmentIssues;
   }
   
   /**
@@ -466,9 +573,10 @@ Retorne APENAS o JSON com layout final completamente otimizado.`;
         
       } catch (error) {
         lastError = error instanceof Error ? error : new Error('Erro desconhecido');
-        console.error(`❌ Tentativa ${attempt} falhou:`, lastError.message);
+        console.log(`❌ Tentativa ${attempt} falhou: ${lastError.message} - tentando novamente...`);
         
         if (attempt === maxRetries) {
+          console.log(`❌ Todas as ${maxRetries} tentativas falharam`);
           throw lastError;
         }
         

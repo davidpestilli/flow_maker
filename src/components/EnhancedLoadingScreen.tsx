@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CheckCircle, Clock, Zap, Target, BarChart3, Sparkles } from 'lucide-react';
+import { CheckCircle, Clock, Zap, Target, BarChart3, Sparkles, X } from 'lucide-react';
 
 interface ProcessStep {
   id: string;
@@ -19,7 +19,7 @@ interface GenerationStats {
   aiQualityScore?: number;
   layoutType?: string;
   nodeCount?: number;
-  processingTime?: number;
+  processingTime?: string;
 }
 
 interface EnhancedLoadingProps {
@@ -41,6 +41,7 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
   const [currentStep, setCurrentStep] = useState(0);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [displayLogs, setDisplayLogs] = useState<string[]>([]);
+  const [logCount, setLogCount] = useState(0);
 
   const steps: ProcessStep[] = [
     {
@@ -120,9 +121,11 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
       }
     }
 
-    // Atualizar logs
+    // Atualizar logs com melhor gestão
     if (loadingData.logs) {
-      setDisplayLogs(loadingData.logs.slice(-5));
+      const newLogs = loadingData.logs.slice(-15); // Manter últimos 15 logs
+      setDisplayLogs(newLogs);
+      setLogCount(loadingData.logs.length); // Adicionar contador
     }
   }, [loadingData, isVisible]);
 
@@ -130,6 +133,8 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
   useEffect(() => {
     if (!isVisible) {
       setElapsedTime(0);
+      setDisplayLogs([]); // Reset dos logs
+      setLogCount(0); // Reset do contador
       return;
     }
 
@@ -169,16 +174,26 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
                 <p className="text-blue-100">Processamento inteligente em andamento</p>
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-sm text-blue-100">Tempo decorrido</div>
-              <div className="text-xl font-mono font-bold">{formatTime(elapsedTime)}</div>
+            <div className="flex items-center space-x-6">
+              <div className="text-right">
+                <div className="text-sm text-blue-100">Tempo decorrido</div>
+                <div className="text-xl font-mono font-bold">{formatTime(elapsedTime)}</div>
+              </div>
+              {onCancel && (
+                <button 
+                  onClick={onCancel}
+                  className="w-8 h-8 bg-white bg-opacity-20 rounded-lg flex items-center justify-center hover:bg-opacity-30 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         </div>
 
-        <div className="flex h-[600px]">
+        <div className="flex h-[650px]">
           {/* Painel esquerdo - Etapas */}
-          <div className="w-1/2 p-6 border-r border-gray-200 overflow-y-auto">
+          <div className="w-2/5 p-6 border-r border-gray-200 overflow-y-auto">
             <h3 className="text-lg font-semibold mb-4 flex items-center">
               <Clock className="w-5 h-5 mr-2 text-blue-600" />
               Progresso do Processamento
@@ -246,13 +261,10 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
                 );
               })}
             </div>
-          </div>
 
-          {/* Painel direito - Estatísticas e Logs */}
-          <div className="w-1/2 p-6 overflow-y-auto">
             {/* Estatísticas do Prompt */}
             {stats.promptScore && (
-              <div className="mb-6">
+              <div className="mt-6">
                 <h3 className="text-lg font-semibold mb-3 flex items-center">
                   <BarChart3 className="w-5 h-5 mr-2 text-purple-600" />
                   Análise do Prompt
@@ -281,7 +293,7 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
 
             {/* Otimizações Detectadas */}
             {stats.speedOptimizations && stats.speedOptimizations.length > 0 && (
-              <div className="mb-6">
+              <div className="mt-4">
                 <h4 className="font-medium mb-2 text-green-700">🚀 Otimizações Aplicadas</h4>
                 <div className="space-y-1">
                   {stats.speedOptimizations.slice(0, 3).map((opt, index) => (
@@ -292,28 +304,76 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
                 </div>
               </div>
             )}
+          </div>
 
-            {/* Logs em Tempo Real */}
-            <div className="mb-6">
-              <h4 className="font-medium mb-2 flex items-center">
-                <div className="w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse"></div>
+          {/* Painel direito - Logs em Tempo Real */}
+          <div className="w-3/5 p-6 overflow-y-auto">
+            <div className="mb-4 flex items-center justify-between">
+              <h4 className="font-medium text-lg flex items-center">
+                <div className="w-3 h-3 bg-green-400 rounded-full mr-3 animate-pulse"></div>
                 Logs em Tempo Real
               </h4>
-              <div className="bg-gray-900 rounded-lg p-3 text-xs font-mono h-32 overflow-y-auto">
-                {displayLogs.map((log, index) => (
-                  <div key={index} className="text-green-400 mb-1">
-                    {log}
-                  </div>
-                ))}
-                {displayLogs.length === 0 && (
-                  <div className="text-gray-500">Aguardando logs...</div>
-                )}
+              <div className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
+                {logCount} logs capturados
               </div>
+            </div>
+
+            <div className="bg-gray-900 rounded-xl p-4 text-sm font-mono h-[500px] overflow-y-auto border-2 border-gray-200">
+              {displayLogs.length > 0 ? (
+                <div className="space-y-2">
+                  {displayLogs.map((log, index) => {
+                    // Determinar cor baseada no conteúdo do log
+                    let textColor = 'text-green-400';
+                    let bgColor = '';
+                    
+                    if (log.includes('❌') || log.includes('Erro') || log.includes('ERROR')) {
+                      textColor = 'text-red-400';
+                      bgColor = 'bg-red-900 bg-opacity-20';
+                    } else if (log.includes('⚠️') || log.includes('Warning') || log.includes('WARN')) {
+                      textColor = 'text-yellow-400';
+                      bgColor = 'bg-yellow-900 bg-opacity-20';
+                    } else if (log.includes('✅') || log.includes('Sucesso') || log.includes('SUCCESS')) {
+                      textColor = 'text-green-400';
+                      bgColor = 'bg-green-900 bg-opacity-20';
+                    } else if (log.includes('🚀') || log.includes('🎯') || log.includes('RAPIDAMENTE')) {
+                      textColor = 'text-blue-400';
+                      bgColor = 'bg-blue-900 bg-opacity-20';
+                    } else if (log.includes('📊') || log.includes('🔄') || log.includes('Tentativa')) {
+                      textColor = 'text-purple-400';
+                    } else if (log.includes('🔧') || log.includes('otimização') || log.includes('OTIMIZAÇÃO')) {
+                      textColor = 'text-cyan-400';
+                    }
+                    
+                    return (
+                      <div 
+                        key={index} 
+                        className={`${textColor} ${bgColor} p-2 rounded leading-relaxed hover:bg-opacity-40 transition-colors`}
+                      >
+                        <span className="text-gray-500 text-xs mr-2">
+                          [{new Date().toLocaleTimeString()}]
+                        </span>
+                        {log}
+                      </div>
+                    );
+                  })}
+                  <div className="text-green-400 opacity-75 animate-pulse">
+                    ▋ Processando...
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center h-full text-gray-500">
+                  <div className="text-center">
+                    <div className="w-8 h-8 border-2 border-gray-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                    <div>Aguardando logs do sistema...</div>
+                    <div className="text-xs mt-2 opacity-75">Os logs aparecerão aqui em tempo real</div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Estatísticas da Qualidade */}
             {stats.aiQualityScore && (
-              <div className="bg-gradient-to-r from-green-50 to-blue-50 rounded-lg p-4">
+              <div className="bg-gradient-to-r from-green-50 to-blue-50 rounded-lg p-4 mt-4">
                 <h4 className="font-medium mb-3 text-green-700">📊 Estatísticas da Geração</h4>
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
@@ -335,7 +395,7 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
                   {stats.processingTime && (
                     <div>
                       <span className="text-gray-600">Tempo total:</span>
-                      <span className="font-bold ml-2">{Math.round(stats.processingTime / 1000)}s</span>
+                      <span className="font-bold ml-2">{stats.processingTime}</span>
                     </div>
                   )}
                 </div>
@@ -344,19 +404,31 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="bg-gray-50 px-6 py-4 flex justify-between items-center border-t">
-          <div className="text-sm text-gray-600">
-            💡 Gerações futuras serão mais rápidas baseadas neste aprendizado
+        {/* Footer com indicadores */}
+        <div className="bg-gray-50 px-6 py-4 border-t">
+          <div className="flex items-center justify-between text-sm text-gray-600">
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center">
+                <div className="w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse"></div>
+                Sistema ativo
+              </div>
+              <div>
+                Etapa {currentStep + 1} de {steps.length}
+              </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              {stats.layoutType && (
+                <div className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-medium">
+                  {stats.layoutType === 'ai_optimized' ? 'Layout IA Otimizado' : 'Layout Processado'}
+                </div>
+              )}
+              {stats.processingTime && (
+                <div className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-medium">
+                  {stats.processingTime === 'fast' ? 'Geração Rápida' : 'Processamento Completo'}
+                </div>
+              )}
+            </div>
           </div>
-          {onCancel && (
-            <button
-              onClick={onCancel}
-              className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
-            >
-              Cancelar
-            </button>
-          )}
         </div>
       </div>
     </div>

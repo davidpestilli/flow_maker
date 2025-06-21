@@ -28,97 +28,135 @@ export class FlowConverter {
    * Converte nós AI para ReactFlow
    */
   private static convertNodes(aiNodes: AINode[]): Node[] {
-    return aiNodes.map((node: AINode, index: number) => {
-      return {
-        id: this.generateUniqueId('node'),
-        type: 'custom' as const,
-        position: node.position,
-        data: {
-          label: node.type,
-          text: node.label,
-          backgroundColor: node.style?.backgroundColor || this.getDefaultBackgroundColor(node.metadata.category),
-          borderColor: this.getBorderColor(node.style?.backgroundColor || this.getDefaultBackgroundColor(node.metadata.category)),
-          textColor: node.style?.textColor || '#ffffff',
-          fontSize: node.style?.fontSize || 14,
-          fontFamily: 'Inter',
-          textAlign: 'center' as const,
-          isBold: false,
-          isItalic: false,
-          isStrikethrough: false,
-          nodeWidth: 'auto' as const,
-          nodeHeight: 'auto' as const,
-          padding: 16,
-          borderWidth: 2,
-          borderRadius: this.getBorderRadius(node.type),
-          hasShadow: true,
-          shadowOpacity: 0.1,
-          nodeOpacity: 1,
-          selectedIcon: node.style?.icon || '',
-          isInteractive: node.metadata?.isInteractive || false,
-          actionType: 'none' as const,
-          linkedFlowId: '',
-          customContent: {},
-          // Metadados para referência
-          _aiNodeId: node.id,
-          _aiCategory: node.metadata?.category || 'process',
-          _aiOrder: node.metadata?.order || index,
-          _aiLevel: node.metadata?.level || 0
+    console.log(`🔄 Convertendo ${aiNodes.length} nós...`);
+    
+    const convertedNodes: Node[] = [];
+    
+    aiNodes.forEach((node: AINode, index: number) => {
+      try {
+        const reactFlowNode = {
+          id: this.generateUniqueId('node'),
+          type: 'custom' as const,
+          position: node.position,
+          data: {
+            label: node.type,
+            text: node.label,
+            backgroundColor: node.style?.backgroundColor || this.getDefaultBackgroundColor(node.metadata.category),
+            borderColor: this.getBorderColor(node.style?.backgroundColor || this.getDefaultBackgroundColor(node.metadata.category)),
+            textColor: node.style?.textColor || '#ffffff',
+            fontSize: node.style?.fontSize || 14,
+            fontFamily: 'Inter',
+            textAlign: 'center' as const,
+            isBold: false,
+            isItalic: false,
+            isStrikethrough: false,
+            nodeWidth: 'auto' as const,
+            nodeHeight: 'auto' as const,
+            padding: 16,
+            borderWidth: 2,
+            borderRadius: this.getBorderRadius(node.type),
+            hasShadow: true,
+            shadowOpacity: 0.1,
+            nodeOpacity: 1,
+            selectedIcon: node.style?.icon || '',
+            isInteractive: node.metadata?.isInteractive || false,
+            actionType: 'none' as const,
+            linkedFlowId: '',
+            customContent: {},
+            // Metadados para referência
+            _aiNodeId: node.id,
+            _aiCategory: node.metadata?.category || 'process',
+            _aiOrder: node.metadata?.order || index,
+            _aiLevel: node.metadata?.level || 0
+          }
+        };
+        
+        convertedNodes.push(reactFlowNode);
+        
+        // Log apenas os primeiros 5 para não spam
+        if (index < 5) {
+          console.log(`✅ Nó convertido: "${node.label}" (${node.type}) -> ${reactFlowNode.type}`);
         }
-      };
+        
+      } catch (error) {
+        console.log(`⚠️ Erro ao converter nó ${index}: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
+      }
     });
+
+    console.log(`📊 Total de nós convertidos: ${convertedNodes.length}/${aiNodes.length}`);
+    return convertedNodes;
   }
   
   /**
    * Converte edges AI para ReactFlow
    */
   private static convertEdges(aiEdges: AIEdge[], nodes: Node[]): Edge[] {
-    return aiEdges.map((edge: AIEdge) => {
-      const sourceNode = nodes.find(n => n.data._aiNodeId === edge.from);
-      const targetNode = nodes.find(n => n.data._aiNodeId === edge.to);
+    console.log(`🔄 Convertendo ${aiEdges.length} conexões...`);
+    
+    const convertedEdges: Edge[] = [];
+    
+    aiEdges.forEach((edge: AIEdge, index: number) => {
+      try {
+        const sourceNode = nodes.find(n => n.data._aiNodeId === edge.from);
+        const targetNode = nodes.find(n => n.data._aiNodeId === edge.to);
 
-      if (!sourceNode || !targetNode) {
-        console.warn(`Edge ${edge.from} -> ${edge.to} referencia nós não encontrados`);
-        return null;
-      }
+        if (!sourceNode || !targetNode) {
+          console.warn(`Edge ${edge.from} -> ${edge.to} referencia nós não encontrados`);
+          return;
+        }
 
-      const edgeColor = edge.style?.color || '#374151';
+        const edgeColor = edge.style?.color || '#374151';
 
-      return {
-        id: this.generateUniqueId('edge'),
-        source: sourceNode.id,
-        target: targetNode.id,
-        sourceHandle: this.calculateSourceHandle(sourceNode, targetNode),
-        targetHandle: this.calculateTargetHandle(sourceNode, targetNode),
-        type: 'smoothstep' as const,
-        animated: edge.style?.animated !== false,
-        label: edge.label || '',
-        style: {
-          stroke: edgeColor,
-          strokeWidth: 2,
-          opacity: 1
-        },
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-          width: 20,
-          height: 20,
-          color: edgeColor
-        },
-        data: {
-          originalStroke: edgeColor,
-          originalStrokeWidth: 2,
-          originalOpacity: 1,
-          originalType: 'smoothstep',
-          originalAnimated: edge.style?.animated !== false,
-          originalMarkerEnd: {
+        const reactFlowEdge = {
+          id: this.generateUniqueId('edge'),
+          source: sourceNode.id,
+          target: targetNode.id,
+          sourceHandle: this.calculateSourceHandle(sourceNode, targetNode),
+          targetHandle: this.calculateTargetHandle(sourceNode, targetNode),
+          type: 'smoothstep' as const,
+          animated: edge.style?.animated !== false,
+          label: edge.label || '',
+          style: {
+            stroke: edgeColor,
+            strokeWidth: 2,
+            opacity: 1
+          },
+          markerEnd: {
             type: MarkerType.ArrowClosed,
             width: 20,
             height: 20,
             color: edgeColor
           },
-          originalLabelStyle: { fill: edgeColor }
+          data: {
+            originalStroke: edgeColor,
+            originalStrokeWidth: 2,
+            originalOpacity: 1,
+            originalType: 'smoothstep',
+            originalAnimated: edge.style?.animated !== false,
+            originalMarkerEnd: {
+              type: MarkerType.ArrowClosed,
+              width: 20,
+              height: 20,
+              color: edgeColor
+            },
+            originalLabelStyle: { fill: edgeColor }
+          }
+        };
+
+        convertedEdges.push(reactFlowEdge);
+        
+        // Log apenas os primeiros 5 para não spam
+        if (index < 5) {
+          console.log(`✅ Conexão convertida: ${edge.from} -> ${edge.to} ${edge.label ? `(${edge.label})` : ''}`);
         }
-      };
-    }).filter(Boolean) as Edge[];
+        
+      } catch (error) {
+        console.log(`⚠️ Erro ao converter conexão ${index}: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
+      }
+    });
+
+    console.log(`📊 Total de conexões convertidas: ${convertedEdges.length}/${aiEdges.length}`);
+    return convertedEdges;
   }
   
   /**
@@ -169,7 +207,15 @@ export class FlowConverter {
       'end': '#10b981',
       'data': '#8b5cf6'
     };
-    return colorMap[category] || '#3b82f6';
+    
+    const color = colorMap[category] || '#3b82f6';
+    
+    // Log warning para categorias desconhecidas
+    if (!colorMap[category]) {
+      console.log(`⚠️ Categoria de nó desconhecida '${category}' mapeada para cor padrão`);
+    }
+    
+    return color;
   }
   
   /**
@@ -200,7 +246,15 @@ export class FlowConverter {
       'ellipse': 50, // Será sobrescrito pelo CSS
       'triangle': 0 // Triângulos usam clip-path
     };
-    return radiusMap[nodeType] || 8;
+    
+    const radius = radiusMap[nodeType] || 8;
+    
+    // Log warning para tipos desconhecidos
+    if (!radiusMap[nodeType]) {
+      console.log(`⚠️ Tipo de nó desconhecido '${nodeType}' mapeado para border radius padrão`);
+    }
+    
+    return radius;
   }
   
   /**
@@ -284,6 +338,11 @@ export class FlowConverter {
       warnings.push('Nenhum nó de fim encontrado');
     }
     
+    // Log warnings se existirem
+    if (warnings.length > 0) {
+      console.log(`⚠️ ${warnings.length} avisos de validação:`, warnings);
+    }
+    
     return {
       isValid: errors.length === 0,
       errors,
@@ -343,47 +402,140 @@ export class FlowConverter {
       warnings: string[];
     };
   } {
-    // 1. Validar dados originais
-    const validation = this.validateAIData(aiData);
+    // Log início da conversão
+    console.log('🔄 Iniciando conversão para formato ReactFlow...');
     
-    if (!validation.isValid) {
-      console.error('Dados AI inválidos:', validation.errors);
-      return {
-        result: null,
-        validation
-      };
-    }
-    
-    // 2. Otimizar dados
-    const optimizedData = this.optimizeAIData(aiData);
-    
-    // 3. Converter para ReactFlow
     try {
-      const result = this.convertToReactFlow(optimizedData);
+      // 1. Validar dados originais
+      console.log('🔄 Validando estrutura da resposta da IA...');
+      const validation = this.validateAIData(aiData);
       
-      // 4. Validar resultado
-      if (result.nodes.length === 0) {
-        validation.errors.push('Nenhum nó foi gerado');
+      if (!validation.isValid) {
+        console.log(`❌ Validação inicial falhou: ${validation.errors.join(', ')}`);
         return {
           result: null,
           validation
         };
       }
       
-      console.log(`✅ Conversão bem-sucedida: ${result.nodes.length} nós, ${result.edges.length} edges`);
+      console.log('✅ Estrutura da IA validada com sucesso');
+      
+      // 2. Otimizar dados
+      console.log('🔄 Otimizando dados antes da conversão...');
+      const optimizedData = this.optimizeAIData(aiData);
+      
+      // 3. Converter para ReactFlow
+      console.log('🔄 Iniciando conversão dos elementos...');
+      const result = this.convertToReactFlow(optimizedData);
+      
+      // 4. Validar resultado
+      console.log('🔄 Validando resultado da conversão...');
+      if (result.nodes.length === 0) {
+        const finalValidation = {
+          ...validation,
+          errors: [...validation.errors, 'Nenhum nó foi gerado']
+        };
+        console.log(`❌ Validação final falhou: ${finalValidation.errors.join(', ')}`);
+        return {
+          result: null,
+          validation: finalValidation
+        };
+      }
+      
+      // Log de sucesso da conversão
+      console.log(`✅ Convertido: ${result.nodes.length} nós, ${result.edges.length} conexões`);
+      console.log('✅ Conversão bem-sucedida: estrutura ReactFlow gerada');
+      
+      // Adicionar metadados ao resultado
+      const enhancedResult = {
+        ...result,
+        metadata: {
+          nodeTypes: this.analyzeNodeTypes(result.nodes),
+          complexity: this.calculateComplexity(result.nodes, result.edges),
+          layoutType: 'hierarchical' as const
+        }
+      };
+      
+      // Log de estatísticas detalhadas
+      this.logConversionStats(enhancedResult);
+      
       return {
-        result,
+        result: enhancedResult,
         validation
       };
       
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
-      validation.errors.push(`Erro na conversão: ${errorMessage}`);
+      console.log(`❌ Erro durante conversão: ${errorMessage}`);
+      
+      const validation = {
+        isValid: false,
+        errors: [`Erro na conversão: ${errorMessage}`],
+        warnings: []
+      };
+      
       return {
         result: null,
         validation
       };
     }
+  }
+  
+  /**
+   * Analisa tipos de nós no resultado final
+   */
+  private static analyzeNodeTypes(nodes: Node[]): Record<string, number> {
+    const typeCount: Record<string, number> = {};
+    
+    nodes.forEach(node => {
+      const type = node.data._aiCategory || 'unknown';
+      typeCount[type] = (typeCount[type] || 0) + 1;
+    });
+
+    console.log('📊 Análise de tipos de nós:', typeCount);
+    return typeCount;
+  }
+  
+  /**
+   * Calcula complexidade do fluxograma
+   */
+  private static calculateComplexity(nodes: Node[], edges: Edge[]): 'simple' | 'medium' | 'complex' {
+    const nodeCount = nodes.length;
+    const edgeCount = edges.length;
+    const decisionNodes = nodes.filter(n => n.data._aiCategory === 'decision').length;
+    
+    let complexity: 'simple' | 'medium' | 'complex' = 'simple';
+    
+    if (nodeCount > 15 || edgeCount > 20 || decisionNodes > 5) {
+      complexity = 'complex';
+    } else if (nodeCount > 8 || edgeCount > 10 || decisionNodes > 2) {
+      complexity = 'medium';
+    }
+
+    console.log(`📊 Complexidade calculada: ${complexity} (${nodeCount} nós, ${edgeCount} edges, ${decisionNodes} decisões)`);
+    return complexity;
+  }
+  
+  /**
+   * Log detalhado das estatísticas de conversão
+   */
+  private static logConversionStats(result: ReactFlowResult): void {
+    const stats = {
+      totalNodes: result.nodes.length,
+      totalEdges: result.edges.length,
+      nodeTypes: result.metadata?.nodeTypes || {},
+      complexity: result.metadata?.complexity || 'simple',
+      layoutType: result.metadata?.layoutType || 'hierarchical'
+    };
+
+    console.log('📊 Estatísticas da conversão:', stats);
+    
+    // Log de resumo formatado
+    const nodeTypesStr = Object.entries(stats.nodeTypes)
+      .map(([type, count]) => `${count} ${type}`)
+      .join(', ');
+      
+    console.log(`📈 Resumo: ${stats.totalNodes} nós (${nodeTypesStr}), ${stats.totalEdges} conexões, complexidade ${stats.complexity}`);
   }
   
   /**
