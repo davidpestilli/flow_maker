@@ -166,11 +166,11 @@ const handleGenerate = () => {
                 placeholder="Ex: Ação de despejo por falta de pagamento iniciando com notificação premonitória ao inquilino, constituição em mora, ajuizamento da ação com pedido liminar, citação do réu, prazo para desocupação voluntária, contestação, audiência de conciliação, sentença e execução forçada com oficial de justiça..."
                 className="w-full h-32 px-4 py-3 border-2 border-gray-300 rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 disabled:bg-gray-50 disabled:cursor-not-allowed"
                 disabled={isLoading}
-                maxLength={2000}
+                maxLength={3000}
               />
               <div className="flex items-center justify-between mt-2">
                 <span className="text-xs text-gray-500">
-                  {prompt.length}/2000 caracteres
+                  {prompt.length}/3000 caracteres
                 </span>
                 <span className="text-xs text-blue-600 font-medium">
                   ⚖️ Quanto mais detalhes processuais, melhor o resultado

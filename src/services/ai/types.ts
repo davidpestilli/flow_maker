@@ -1,4 +1,4 @@
-// services/ai/types.ts - Tipos e Interfaces centralizadas
+// services/ai/types.ts - Tipos e Interfaces centralizadas (ATUALIZADO)
 
 import type { Node, Edge } from 'reactflow';
 
@@ -48,10 +48,22 @@ export interface AIEdge {
   };
 }
 
+// ✅ ATUALIZADO: ReactFlowResult agora inclui metadata opcional
 export interface ReactFlowResult {
   nodes: Node[];
   edges: Edge[];
   title: string;
+  metadata?: {
+    layoutType?: string;
+    processed?: boolean;
+    aiQualityScore?: number;
+    layoutMetrics?: any;
+    generationStats?: any;
+    prompt?: string;
+    options?: GenerationOptions;
+    processingTime?: 'fast' | 'full' | 'emergency';
+    generationMode?: 'ai_direct' | 'ai_optimized' | 'local_fallback' | 'emergency';
+  };
 }
 
 export interface ConnectionAnalysis {
@@ -71,6 +83,22 @@ export interface FlowLayoutResult {
   };
 }
 
+// ✅ NOVO: Interface para validação de qualidade de layout
+export interface LayoutQualityAssessment {
+  score: number; // 0-100
+  issues: string[];
+  recommendations?: string[];
+  isOptimal: boolean;
+}
+
+// ✅ NOVO: Interface para configuração de otimização
+export interface OptimizationConfig {
+  skipPostProcessing: boolean;
+  qualityThreshold: number;
+  maxRetries: number;
+  useIntelligentFallback: boolean;
+}
+
 // Constantes para configuração
 export const AI_CONFIG = {
   API_URL: 'https://api.deepseek.com/v1/chat/completions',
@@ -83,7 +111,11 @@ export const AI_CONFIG = {
     HORIZONTAL_SPACING: 300,
     BASE_X: 400,
     BASE_Y: 100,
-    MINIMUM_DISTANCE: 150
+    MINIMUM_DISTANCE: 150,
+    // ✅ NOVO: Configurações de otimização
+    OPTIMAL_SPACING: 250,
+    RECOMMENDED_SPACING: 300,
+    QUALITY_THRESHOLD: 85
   }
 } as const;
 
@@ -116,5 +148,27 @@ export const COLOR_SCHEMES = {
     decision: '#6b7280',
     end: '#6b7280',
     data: '#6b7280'
+  }
+} as const;
+
+// ✅ NOVO: Configurações específicas para otimização de performance
+export const OPTIMIZATION_CONFIG = {
+  QUALITY_THRESHOLDS: {
+    EXCELLENT: 90,
+    GOOD: 85,
+    ACCEPTABLE: 70,
+    NEEDS_IMPROVEMENT: 50
+  },
+  PROCESSING_MODES: {
+    AI_DIRECT: 'ai_direct',
+    AI_OPTIMIZED: 'ai_optimized', 
+    FULL_PROCESSING: 'full_processing',
+    FALLBACK: 'fallback',
+    EMERGENCY: 'emergency'
+  },
+  TIMING: {
+    FAST_GENERATION: 'fast',
+    FULL_GENERATION: 'full',
+    EMERGENCY_GENERATION: 'emergency'
   }
 } as const;

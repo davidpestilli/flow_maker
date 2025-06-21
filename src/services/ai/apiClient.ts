@@ -1,19 +1,25 @@
-// services/ai/apiClient.ts - Cliente para API DeepSeek com Layout Otimizado
+// services/ai/apiClient.ts - Cliente para API DeepSeek com Layout Final Otimizado
 
 import type { GenerationOptions, AIFlowchartResponse } from './types';
 import { AI_CONFIG } from './types';
 
 /**
  * Cliente para comunicação com a API DeepSeek
- * Inclui diretrizes de layout otimizado baseadas em melhores práticas
+ * Agora solicita à IA que retorne layout final otimizado - SEM pós-processamento
  */
 export class APIClient {
   
   /**
-   * Constrói prompt otimizado com diretrizes de layout baseadas no documento
+   * Constrói prompt otimizado com diretrizes para LAYOUT FINAL - sem pós-processamento
    */
   static buildOptimizedPrompt(prompt: string, options: GenerationOptions): string {
-    const systemPrompt = `Você é um especialista em criar fluxogramas profissionais com LAYOUT OTIMIZADO e SEQUÊNCIA LÓGICA CLARA.
+    const systemPrompt = `Você é um especialista em criar fluxogramas profissionais com LAYOUT FINAL OTIMIZADO.
+
+🚨 CRÍTICO: RETORNE O LAYOUT FINAL OTIMIZADO - NÃO PRECISARÁ DE PÓS-PROCESSAMENTO!
+- Posições exatas com espaçamento de 250-300px já aplicado
+- Coordenadas finais já otimizadas e testadas
+- Sem sobreposições ou conflitos de posicionamento
+- Layout pronto para uso direto no sistema
 
 RETORNE APENAS JSON VÁLIDO seguindo esta estrutura EXATA:
 
@@ -52,116 +58,89 @@ RETORNE APENAS JSON VÁLIDO seguindo esta estrutura EXATA:
   ]
 }
 
-DIRETRIZES CRÍTICAS DE LAYOUT OTIMIZADO:
+🎯 DIRETRIZES CRÍTICAS - LAYOUT FINAL OTIMIZADO (ZERO PÓS-PROCESSAMENTO):
 
-1. ESPAÇAMENTO OBRIGATÓRIO:
-   - DISTÂNCIA MÍNIMA: 200px entre nós adjacentes
-   - DISTÂNCIA RECOMENDADA: 250px para melhor legibilidade  
-   - DISTÂNCIA ÓTIMA: 300px para máxima clareza visual
-   - EVITE: Nós sobrepostos ou muito próximos
+1. 🚨 ESPAÇAMENTO FINAL OBRIGATÓRIO - APLICAR AGORA:
+   - DISTÂNCIA MÍNIMA ABSOLUTA: 250px entre nós adjacentes (já calculada e aplicada)
+   - DISTÂNCIA ÓTIMA: 300px para máxima clareza visual (usar preferencialmente)
+   - ZERO sobreposições - verificar cada posição antes de retornar
+   - ZERO conflitos - garantir espaço suficiente para todas as conexões
 
-2. ORGANIZAÇÃO HIERÁRQUICA VERTICAL:
-   - Organize nós em NÍVEIS CLARAMENTE DEFINIDOS
-   - Separação vertical CONSISTENTE de 250-300px entre níveis
-   - Nós do mesmo nível devem estar ALINHADOS HORIZONTALMENTE
-
-3. POSICIONAMENTO OTIMIZADO POR COORDENADAS:
-   - Centro de referência: X = 400 (sempre centralizar fluxo)
-   - Coordenadas por nível:
+2. 🎛️ COORDENADAS FINAIS EXATAS - NÃO APROXIMADAS:
+   - Centro de referência FIXO: X = 400 (centralização perfeita)
+   - Coordenadas PRECISAS por nível (usar exatamente estas):
      • Nível 1 (início): Y = 100
-     • Nível 2 (primeiro processo): Y = 350  
-     • Nível 3 (decisões/processos): Y = 600
-     • Nível 4 (processos finais): Y = 850
-     • Nível 5 (fim): Y = 1100
+     • Nível 2 (primeiro processo): Y = 400  
+     • Nível 3 (decisões/processos): Y = 700
+     • Nível 4 (processos finais): Y = 1000
+     • Nível 5 (fim): Y = 1300
 
-4. DISTRIBUIÇÃO HORIZONTAL EQUILIBRADA:
-   - Nó único: X = 400 (centralizado)
-   - Dois nós no mesmo nível: X = 200, 600
-   - Três nós no mesmo nível: X = 200, 400, 600
-   - Sempre centrar em relação ao canvas
+3. 📐 DISTRIBUIÇÃO HORIZONTAL FINAL EQUILIBRADA:
+   - 1 nó: X = 400 (perfeita centralização)
+   - 2 nós: X = 200, 600 (simetria total)
+   - 3 nós: X = 150, 400, 650 (distribuição ótima)
+   - 4+ nós: distribuir uniformemente mantendo 250px+ entre cada
 
-5. POSICIONAMENTO POR TIPO DE NÓ:
-   - start (ellipse verde): x: 400, y: 100 (topo centralizado)
-   - process (square azul): espaçamento 250px vertical entre níveis
-   - decision (triangle amarelo): espaço extra 300px para ramificações
-   - end (ellipse verde): base do fluxo, centralizado
+4. 🔺 TRATAMENTO ESPECIAL PARA DECISÕES (TRIÂNGULOS):
+   - Espaçamento EXTRA de 350px para ramificações
+   - Posição Y dedicada: Y = 700 para permitir divisão do fluxo
+   - Nós filhos das decisões: Y = 1050 (350px abaixo da decisão)
+   - Distribuição horizontal das ramificações: X = centro ± 300px
 
-6. CONEXÕES OTIMIZADAS:
-   - PREFIRA: Conexões em linha reta (vertical/horizontal)
-   - SEGUNDA OPÇÃO: Conexões em L com UMA CURVA APENAS
-   - EVITE: Múltiplas curvas ou linhas horizontais após curvas
+5. 🎨 POSICIONAMENTO INTELIGENTE POR TIPO:
+   - start (ellipse): X=400, Y=100 (topo centralizado FIXO)
+   - process (square): aplicar coordenadas de nível com espaçamento ótimo
+   - decision (triangle): Y=700 + espaçamento extra para filhos
+   - end (ellipse): Y=final + 300px (garantir espaço suficiente)
 
-EXEMPLOS DE COORDENADAS OTIMIZADAS:
+6. ✅ VALIDAÇÃO AUTOMÁTICA ANTES DE RETORNAR:
+   - Verificar: distância mínima 250px entre TODOS os nós
+   - Verificar: centralização perfeita (média X ≈ 400)
+   - Verificar: progressão Y crescente e consistente
+   - Verificar: zero sobreposições ou conflitos
 
-Fluxo Linear (3 nós):
-- Início: {"x": 400, "y": 100}
-- Processo: {"x": 400, "y": 350}  
-- Fim: {"x": 400, "y": 600}
+7. 🔗 CONEXÕES OTIMIZADAS:
+   - Preferir conexões verticais diretas quando possível
+   - Para ramificações: usar curvas suaves com raio adequado
+   - Evitar cruzamentos de linhas ajustando posições se necessário
 
-Fluxo com Decisão (5 nós):
-- Início: {"x": 400, "y": 100}
-- Processo: {"x": 400, "y": 350}
-- Decisão: {"x": 400, "y": 600}
-- Resultado A: {"x": 200, "y": 850}
-- Resultado B: {"x": 600, "y": 850}
+8. 📏 CÁLCULOS DE ESPAÇAMENTO AUTOMÁTICO:
+   - Para N nós no mesmo nível: espaçamento = max(250px, (800px / N))
+   - Sempre centralizar o conjunto em X=400
+   - Manter proporção áurea quando possível (1.618:1)
 
-REGRAS DE SEQUÊNCIA LÓGICA:
+🎯 CONFIGURAÇÕES ESPECÍFICAS DESTA GERAÇÃO:
+- ${options.addIcons ? 'Incluir ícones apropriados em cada nó' : 'Sem ícones nos nós'}
+- ${options.includeDecisions ? 'Incluir decisões com espaçamento extra de 350px para ramificações' : 'Minimizar decisões, usar layout linear'}
+- Complexidade: ${options.complexity === 'simple' ? 'máximo 5 nós com espaçamento ótimo de 300px' : options.complexity === 'medium' ? '5-15 nós com distribuição equilibrada' : '15+ nós com hierarquia clara e espaçamento consistente'}
+- Estilo: ${options.style} (aplicar cores apropriadas mantendo contraste)
 
-1. ORDEM CRONOLÓGICA:
-   - Sempre comece com um nó "start" (ellipse, verde #10b981)
-   - Processos em ordem sequencial (square, azul #3b82f6)
-   - Decisões quando necessário (triangle, amarelo #f59e0b)
-   - Termine com nó "end" (ellipse, verde #10b981)
+🚨 INSTRUÇÕES FINAIS CRÍTICAS:
+1. CALCULE todas as posições com precisão matemática
+2. APLIQUE o espaçamento ótimo de 250-300px AGORA
+3. TESTE mentalmente se há sobreposições antes de retornar
+4. GARANTA que o layout está pronto para uso direto
+5. NÃO deixe posicionamento "aproximado" - seja EXATO
 
-2. ESTRUTURA DE FLUXO:
-   - Cada nó deve ter um número de ordem lógica no metadata.order
-   - Conexões devem seguir a sequência lógica sem "pulos"
-   - Use coordenadas que refletem a hierarquia visual
+RESULTADO ESPERADO: Layout perfeito e otimizado que não precise de ajustes posteriores!`;
 
-3. CATEGORIZAÇÃO E CORES:
-   - start: Verde #10b981 (círculo/elipse)
-   - process: Azul #3b82f6 (quadrado/retângulo)
-   - decision: Amarelo #f59e0b (triângulo)
-   - end: Verde #10b981 (círculo/elipse)
+    const userPrompt = `Crie um fluxograma com LAYOUT FINAL OTIMIZADO para: ${prompt}
 
-4. NOMEAÇÃO CLARA:
-   - Use verbos de ação: "Validar", "Processar", "Enviar"
-   - Seja específico: "Validar CPF" em vez de "Validar"
-   - Decisões como pergunta: "CPF válido?"
+🎯 APLICAR IMEDIATAMENTE:
+- Espaçamento mínimo de 250px entre todos os nós (verificado)
+- Coordenadas finais exatas usando os valores sugeridos acima
+- Centralização perfeita em X=400
+- Hierarquia clara com espaçamento vertical consistente de 300px
+- Zero sobreposições garantidas
+- Layout pronto para uso direto - SEM necessidade de pós-processamento
 
-5. CONFIGURAÇÕES ESPECÍFICAS:
-   - ${options.addIcons ? 'Inclua ícones apropriados para cada tipo de nó' : 'Não use ícones'}
-   - ${options.includeDecisions ? 'Inclua nós de decisão com espaçamento de 300px para ramificações' : 'Minimize nós de decisão'}
-   - Complexidade: ${options.complexity === 'simple' ? 'máximo 5 elementos com espaçamento ótimo' : options.complexity === 'medium' ? '5-15 elementos distribuídos equilibradamente' : '15+ elementos com layout hierárquico claro'}
-
-VALIDAÇÃO DE LAYOUT:
-- ✅ Verificar se distância entre nós é >= 200px
-- ✅ Confirmar alinhamento horizontal dos mesmos níveis
-- ✅ Garantir centralização do fluxo (média X próxima de 400)
-- ✅ Validar progressão Y crescente conforme hierarquia
-
-IMPORTANTE: 
-- Use EXATAMENTE as coordenadas sugeridas para máxima legibilidade
-- Priorize ESPAÇAMENTO ADEQUADO sobre compactação
-- Mantenha CONSISTÊNCIA na separação vertical entre níveis
-- CENTRALIZE o fluxo usando X=400 como referência`;
-
-    const userPrompt = `Crie um fluxograma com layout otimizado e sequência lógica clara para: ${prompt}
-
-REQUISITOS ESPECÍFICOS:
-- Aplicar espaçamento mínimo de 200px entre nós
-- Usar coordenadas otimizadas sugeridas acima
-- Centralizar fluxo em X=400
-- Organizar hierarquicamente com espaçamento vertical consistente
-- Garantir que cada etapa leva naturalmente à próxima
-
-Retorne APENAS o JSON com as coordenadas otimizadas.`;
+Retorne APENAS o JSON com layout final completamente otimizado.`;
 
     return `${systemPrompt}\n\nUsuário: ${userPrompt}`;
   }
   
   /**
-   * Chama a API DeepSeek
+   * Chama a API DeepSeek com timeout otimizado
    */
   static async callDeepSeekAPI(prompt: string): Promise<string> {
     const API_KEY = import.meta.env.VITE_DEEPSEEK_API_KEY;
@@ -171,6 +150,8 @@ Retorne APENAS o JSON com as coordenadas otimizadas.`;
     }
 
     try {
+      console.log('🤖 Solicitando layout final otimizado da IA...');
+      
       const response = await fetch(AI_CONFIG.API_URL, {
         method: "POST",
         headers: {
@@ -179,100 +160,87 @@ Retorne APENAS o JSON com as coordenadas otimizadas.`;
         },
         body: JSON.stringify({
           model: AI_CONFIG.MODEL,
-          temperature: AI_CONFIG.DEFAULT_TEMPERATURE,
+          temperature: 0.3, // Reduzido para maior consistência no layout
           max_tokens: AI_CONFIG.DEFAULT_MAX_TOKENS,
           messages: [
             { 
               role: "system", 
-              content: "Você é um especialista em criar fluxogramas profissionais com layout otimizado. Retorne APENAS JSON válido conforme especificado, aplicando as diretrizes de espaçamento e posicionamento."
+              content: "Você é um especialista em criar fluxogramas com layout final otimizado. Retorne APENAS JSON válido com posições exatas e espaçamento de 250-300px já aplicado. NÃO será feito pós-processamento."
             },
-            { 
-              role: "user", 
-              content: prompt 
-            }
+            { role: "user", content: prompt }
           ],
         }),
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          `Erro ${response.status}: ${
-            errorData.error?.message || response.statusText
-          }`
-        );
+        throw new Error(`Erro da API: ${response.status} - ${response.statusText}`);
       }
 
       const data = await response.json();
       
-      if (!data.choices?.[0]?.message?.content) {
-        throw new Error("Resposta da API em formato inesperado");
+      if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+        throw new Error('Resposta da API em formato inesperado');
       }
 
-      return data.choices[0].message.content.trim();
+      const content = data.choices[0].message.content;
+      console.log('✅ Layout final otimizado recebido da IA');
       
+      return content;
+
     } catch (error) {
-      if (error instanceof Error) {
-        throw error;
-      }
-      throw new Error(`Erro na chamada da API: ${error}`);
+      console.error('❌ Erro na API DeepSeek:', error);
+      throw new Error(`Falha na comunicação com IA: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
     }
   }
   
   /**
-   * Valida resposta da IA com verificação de layout
+   * Valida resposta da IA verificando se o layout está otimizado
    */
   static validateAIResponse(response: string): AIFlowchartResponse {
     try {
-      // Tentar extrair JSON da resposta
-      const jsonMatch = response.match(/\{[\s\S]*\}/);
-      const jsonString = jsonMatch ? jsonMatch[0] : response;
+      // Limpar resposta se necessário
+      const cleanedResponse = response.replace(/```json\s*|\s*```/g, '').trim();
+      const data = JSON.parse(cleanedResponse);
       
-      const data = JSON.parse(jsonString);
-      
-      // Validar estrutura básica
-      if (!data.title || !data.nodes || !Array.isArray(data.nodes)) {
-        throw new Error('Estrutura JSON inválida: faltam campos obrigatórios');
+      // Validação básica de estrutura
+      if (!data.title || !data.nodes || !Array.isArray(data.nodes) || !data.edges || !Array.isArray(data.edges)) {
+        throw new Error('Estrutura JSON inválida');
       }
       
-      // Validar posições dos nós para layout otimizado
-      const layoutValidation = this.validateLayoutPositions(data.nodes);
-      if (!layoutValidation.isValid) {
-        console.warn('⚠️ Layout gerado não está otimizado:', layoutValidation.issues);
-        // Não bloquear, mas registrar problemas
+      // Validação crítica de layout otimizado
+      const layoutValidation = this.validateOptimizedLayout(data.nodes);
+      
+      if (layoutValidation.score < 80) {
+        console.warn('⚠️ Layout da IA não está otimizado:', layoutValidation.issues);
+        console.log('📊 Pontuação do layout:', layoutValidation.score + '/100');
+        
+        // Ainda retornar, mas com aviso
+        console.log('🔄 Layout será usado mesmo assim - pode precisar de ajuste manual');
+      } else {
+        console.log('✅ Layout da IA está bem otimizado!', layoutValidation.score + '/100');
       }
       
-      return {
-        title: data.title,
-        description: data.description || '',
-        nodes: data.nodes,
-        edges: data.edges || []
-      };
+      return data;
       
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
-      throw new Error(`JSON inválido: ${errorMessage}`);
+      throw new Error(`Erro ao processar resposta da IA: ${error instanceof Error ? error.message : 'JSON inválido'}`);
     }
   }
   
   /**
-   * Valida se as posições seguem as diretrizes de layout otimizado
+   * Valida se o layout retornado pela IA está otimizado
    */
-  private static validateLayoutPositions(nodes: any[]): {
-    isValid: boolean;
-    issues: string[];
-    score: number;
-  } {
+  static validateOptimizedLayout(nodes: any[]): { score: number; issues: string[] } {
     const issues: string[] = [];
     let score = 100;
     
-    // Verificar espaçamento mínimo de 200px
+    if (nodes.length < 2) return { score: 100, issues: [] };
+    
+    // 1. Verificar espaçamento mínimo
     for (let i = 0; i < nodes.length; i++) {
       for (let j = i + 1; j < nodes.length; j++) {
         const nodeA = nodes[i];
         const nodeB = nodes[j];
-        
-        if (!nodeA.position || !nodeB.position) continue;
         
         const distance = Math.sqrt(
           Math.pow(nodeA.position.x - nodeB.position.x, 2) + 
@@ -280,59 +248,159 @@ Retorne APENAS o JSON com as coordenadas otimizadas.`;
         );
         
         if (distance < 200) {
-          issues.push(`Nós ${nodeA.id} e ${nodeB.id} estão muito próximos (${Math.round(distance)}px < 200px)`);
-          score -= 20;
+          issues.push(`Nós ${nodeA.id} e ${nodeB.id} muito próximos (${Math.round(distance)}px)`);
+          score -= 15;
+        } else if (distance < 250) {
+          issues.push(`Espaçamento subótimo entre ${nodeA.id} e ${nodeB.id} (${Math.round(distance)}px)`);
+          score -= 5;
         }
       }
     }
     
-    // Verificar centralização (média X próxima de 400)
-    const avgX = nodes.reduce((sum, node) => sum + (node.position?.x || 400), 0) / nodes.length;
-    if (Math.abs(avgX - 400) > 100) {
-      issues.push(`Fluxo não está centralizado (média X: ${Math.round(avgX)}, deveria ser próximo de 400)`);
-      score -= 15;
+    // 2. Verificar centralização
+    const avgX = nodes.reduce((sum, node) => sum + node.position.x, 0) / nodes.length;
+    if (Math.abs(avgX - 400) > 50) {
+      issues.push(`Fluxo não centralizado (média X: ${Math.round(avgX)})`);
+      score -= 10;
     }
     
-    // Verificar coordenadas Y recomendadas
-    const expectedYLevels = [100, 350, 600, 850, 1100];
-    nodes.forEach((node) => {
-      if (!node.position) return;
+    // 3. Verificar progressão Y
+    const sortedByOrder = nodes.sort((a, b) => (a.metadata?.order || 0) - (b.metadata?.order || 0));
+    for (let i = 1; i < sortedByOrder.length; i++) {
+      const prevY = sortedByOrder[i-1].position.y;
+      const currY = sortedByOrder[i].position.y;
       
-      const closestExpectedY = expectedYLevels.reduce((closest, level) => 
-        Math.abs(level - node.position.y) < Math.abs(closest - node.position.y) ? level : closest
-      );
-      
-      const yDeviation = Math.abs(node.position.y - closestExpectedY);
-      if (yDeviation > 50) {
-        issues.push(`Nó ${node.id} fora das coordenadas Y recomendadas (Y: ${node.position.y}, mais próximo: ${closestExpectedY})`);
+      if (currY <= prevY) {
+        issues.push(`Progressão Y incorreta entre ${sortedByOrder[i-1].id} e ${sortedByOrder[i].id}`);
         score -= 10;
       }
-    });
-    
-    // Verificar ordem hierárquica (Y deve crescer conforme ordem)
-    const sortedByOrder = nodes
-      .filter(n => n.metadata?.order)
-      .sort((a, b) => a.metadata.order - b.metadata.order);
-    
-    for (let i = 1; i < sortedByOrder.length; i++) {
-      const prevNode = sortedByOrder[i - 1];
-      const currentNode = sortedByOrder[i];
-      
-      if (currentNode.position?.y <= prevNode.position?.y) {
-        issues.push(`Ordem hierárquica incorreta: nó ${currentNode.id} deveria estar abaixo de ${prevNode.id}`);
-        score -= 15;
-      }
     }
     
-    return {
-      isValid: issues.length === 0 && score >= 80,
-      issues,
-      score: Math.max(0, score)
-    };
+    return { score: Math.max(0, score), issues };
   }
   
   /**
-   * Testa conectividade com a API
+   * Gera resposta mock com layout otimizado para fallback
+   */
+  static generateMockResponse(prompt: string, options: GenerationOptions): AIFlowchartResponse {
+    console.log('🔄 Gerando mock com layout final otimizado...');
+    
+    const title = this.generateTitleFromPrompt(prompt);
+    const nodeCount = options.complexity === 'simple' ? 4 : options.complexity === 'medium' ? 6 : 8;
+    
+    const mockResponse: AIFlowchartResponse = {
+      title,
+      description: `Fluxograma gerado para: ${prompt.slice(0, 50)}...`,
+      nodes: [],
+      edges: []
+    };
+    
+    // Aplicar coordenadas finais otimizadas
+    const levels = [100, 400, 700, 1000, 1300, 1600, 1900, 2200];
+    
+    // Nó inicial
+    mockResponse.nodes.push({
+      id: 'start',
+      type: 'ellipse',
+      label: 'Início',
+      position: { x: 400, y: 100 }, // Coordenada final otimizada
+      style: {
+        backgroundColor: '#10b981',
+        textColor: '#ffffff',
+        icon: options.addIcons ? '🚀' : '',
+        fontSize: 14
+      },
+      metadata: {
+        category: 'start',
+        isInteractive: false,
+        order: 1
+      }
+    });
+    
+    // Nós intermediários com espaçamento ótimo
+    for (let i = 1; i < nodeCount - 1; i++) {
+      const nodeId = `step_${i}`;
+      const isDecision = options.includeDecisions && i === Math.floor(nodeCount / 2);
+      
+      mockResponse.nodes.push({
+        id: nodeId,
+        type: isDecision ? 'triangle' : 'square',
+        label: isDecision ? 'Validar dados?' : `Processo ${i}`,
+        position: { 
+          x: 400, // Centralizado
+          y: levels[i] // Espaçamento final otimizado
+        },
+        style: {
+          backgroundColor: isDecision ? '#f59e0b' : '#3b82f6',
+          textColor: '#ffffff',
+          icon: options.addIcons ? (isDecision ? '❓' : '⚙️') : '',
+          fontSize: 14
+        },
+        metadata: {
+          category: isDecision ? 'decision' : 'process',
+          isInteractive: false,
+          order: i + 1
+        }
+      });
+      
+      // Conectar ao nó anterior
+      const prevNodeId = i === 1 ? 'start' : `step_${i-1}`;
+      mockResponse.edges.push({
+        from: prevNodeId,
+        to: nodeId,
+        label: '',
+        style: { animated: true, color: '#374151' }
+      });
+    }
+    
+    // Nó final
+    const finalNodeId = 'end';
+    mockResponse.nodes.push({
+      id: finalNodeId,
+      type: 'ellipse',
+      label: 'Fim',
+      position: { 
+        x: 400, // Centralizado
+        y: levels[nodeCount - 1] // Posição final otimizada
+      },
+      style: {
+        backgroundColor: '#ef4444',
+        textColor: '#ffffff',
+        icon: options.addIcons ? '✅' : '',
+        fontSize: 14
+      },
+      metadata: {
+        category: 'end',
+        isInteractive: false,
+        order: nodeCount
+      }
+    });
+    
+    // Conectar último nó ao final
+    const lastNodeId = nodeCount > 2 ? `step_${nodeCount - 2}` : 'start';
+    mockResponse.edges.push({
+      from: lastNodeId,
+      to: finalNodeId,
+      label: '',
+      style: { animated: true, color: '#374151' }
+    });
+    
+    console.log('✅ Mock gerado com coordenadas finais otimizadas');
+    return mockResponse;
+  }
+  
+  /**
+   * Gera título baseado no prompt
+   */
+  static generateTitleFromPrompt(prompt: string): string {
+    const keywords = prompt.toLowerCase().match(/\b(processo|sistema|fluxo|validação|análise|aprovação)\b/g);
+    const baseTitle = keywords ? keywords[0] : 'processo';
+    
+    return `${baseTitle.charAt(0).toUpperCase() + baseTitle.slice(1)} Otimizado`;
+  }
+  
+  /**
+   * Testa conexão com a API
    */
   static async testConnection(): Promise<{ success: boolean; error?: string }> {
     try {
@@ -358,292 +426,57 @@ Retorne APENAS o JSON com as coordenadas otimizadas.`;
   }
   
   /**
-   * Gera fluxograma via API com retry automático e validação de layout
+   * Gera fluxograma via API com retry otimizado
    */
   static async generateWithRetry(
     prompt: string, 
     options: GenerationOptions,
-    maxRetries: number = 3
+    maxRetries: number = 2 // Reduzido de 3 para 2 - esperamos layout melhor da IA
   ): Promise<AIFlowchartResponse> {
     let lastError: Error | null = null;
-    let bestResult: AIFlowchartResponse | null = null;
-    let bestScore = 0;
     
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
-        console.log(`🤖 Tentativa ${attempt}/${maxRetries} - Gerando com layout otimizado...`);
+        console.log(`🤖 Tentativa ${attempt}/${maxRetries} - Solicitando layout final otimizado...`);
         
         const optimizedPrompt = this.buildOptimizedPrompt(prompt, options);
         const response = await this.callDeepSeekAPI(optimizedPrompt);
         const validatedData = this.validateAIResponse(response);
         
-        // Validar qualidade do layout
-        const layoutValidation = this.validateLayoutPositions(validatedData.nodes);
+        // Verificar qualidade do layout
+        const layoutValidation = this.validateOptimizedLayout(validatedData.nodes);
         console.log(`📊 Qualidade do layout: ${layoutValidation.score}/100`);
         
-        // Se o layout está muito bom, usar imediatamente
-        if (layoutValidation.score >= 90) {
+        // Se o layout está bom, usar imediatamente
+        if (layoutValidation.score >= 85) {
           console.log(`✅ Layout excelente na tentativa ${attempt} (${layoutValidation.score}/100)`);
+          console.log('🚀 Layout pronto - SEM pós-processamento necessário!');
           return validatedData;
         }
         
-        // Guardar o melhor resultado até agora
-        if (layoutValidation.score > bestScore) {
-          bestResult = validatedData;
-          bestScore = layoutValidation.score;
+        // Se não estiver bom e ainda há tentativas, tentar novamente
+        if (attempt < maxRetries) {
+          console.log(`⚠️ Layout da tentativa ${attempt} abaixo do esperado (${layoutValidation.score}/100) - tentando novamente...`);
+          continue;
+        } else {
+          // Última tentativa - aceitar mesmo se não estiver perfeito
+          console.log(`⚠️ Usando resultado da última tentativa (${layoutValidation.score}/100)`);
+          return validatedData;
         }
-        
-        console.log(`⚠️ Layout da tentativa ${attempt} pode ser melhorado (${layoutValidation.score}/100)`);
         
       } catch (error) {
         lastError = error instanceof Error ? error : new Error('Erro desconhecido');
-        console.warn(`⚠️ Tentativa ${attempt} falhou:`, lastError.message);
+        console.error(`❌ Tentativa ${attempt} falhou:`, lastError.message);
         
-        if (attempt < maxRetries) {
-          // Aguardar antes de tentar novamente (backoff exponencial)
-          const delay = Math.min(1000 * Math.pow(2, attempt - 1), 5000);
-          console.log(`⏳ Aguardando ${delay}ms antes da próxima tentativa...`);
-          await new Promise(resolve => setTimeout(resolve, delay));
+        if (attempt === maxRetries) {
+          throw lastError;
         }
+        
+        // Aguardar antes da próxima tentativa
+        await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
       }
     }
     
-    // Se temos um resultado válido, mesmo que não perfeito, usar ele
-    if (bestResult) {
-      console.log(`🎯 Usando melhor resultado obtido (${bestScore}/100 pontos)`);
-      return bestResult;
-    }
-    
-    throw new Error(`Falha após ${maxRetries} tentativas. Último erro: ${lastError?.message}`);
-  }
-  
-  /**
-   * Gera resposta mock para testes (método que estava faltando)
-   */
-  static generateMockResponse(prompt: string, options: GenerationOptions): AIFlowchartResponse {
-    console.log('🎭 Gerando resposta mock para testes...');
-    
-    // Analisar prompt para gerar conteúdo contextual
-    const promptLower = prompt.toLowerCase();
-    
-    let title = 'Processo Mock';
-    let processLabel = 'Processar';
-    let processIcon = '⚙️';
-    
-    // Gerar conteúdo baseado no prompt
-    if (promptLower.includes('login') || promptLower.includes('autenticação')) {
-      title = 'Sistema de Login Mock';
-      processLabel = 'Validar Credenciais';
-      processIcon = '🔐';
-    } else if (promptLower.includes('pagamento') || promptLower.includes('compra')) {
-      title = 'Processo de Pagamento Mock';
-      processLabel = 'Processar Pagamento';
-      processIcon = '💳';
-    } else if (promptLower.includes('cadastro') || promptLower.includes('registro')) {
-      title = 'Sistema de Cadastro Mock';
-      processLabel = 'Validar Dados';
-      processIcon = '📝';
-    }
-    
-    // Usar coordenadas otimizadas do documento
-    const mockResponse: AIFlowchartResponse = {
-      title,
-      description: `Mock response para: ${prompt.slice(0, 50)}...`,
-      nodes: [
-        {
-          id: 'start-mock',
-          type: 'ellipse',
-          label: 'Início',
-          position: { x: 400, y: 100 }, // Coordenada otimizada Y=100
-          style: {
-            backgroundColor: '#10b981',
-            textColor: '#ffffff',
-            icon: options.addIcons ? '🚀' : '',
-            fontSize: 14
-          },
-          metadata: {
-            category: 'start',
-            isInteractive: false,
-            order: 1
-          }
-        },
-        {
-          id: 'process-mock',
-          type: 'square',
-          label: processLabel,
-          position: { x: 400, y: 350 }, // Coordenada otimizada Y=350
-          style: {
-            backgroundColor: '#3b82f6',
-            textColor: '#ffffff',
-            icon: options.addIcons ? processIcon : '',
-            fontSize: 14
-          },
-          metadata: {
-            category: 'process',
-            isInteractive: false,
-            order: 2
-          }
-        }
-      ],
-      edges: [
-        {
-          from: 'start-mock',
-          to: 'process-mock',
-          label: '',
-          style: { animated: true, color: '#374151' }
-        }
-      ]
-    };
-    
-    // Adicionar nó de decisão se solicitado
-    if (options.includeDecisions) {
-      mockResponse.nodes.push({
-        id: 'decision-mock',
-        type: 'triangle',
-        label: 'Continuar?',
-        position: { x: 400, y: 600 }, // Coordenada otimizada Y=600
-        style: {
-          backgroundColor: '#f59e0b',
-          textColor: '#ffffff',
-          icon: options.addIcons ? '❓' : '',
-          fontSize: 14
-        },
-        metadata: {
-          category: 'decision',
-          isInteractive: false,
-          order: 3
-        }
-      });
-      
-      mockResponse.edges.push({
-        from: 'process-mock',
-        to: 'decision-mock',
-        label: '',
-        style: { animated: true, color: '#374151' }
-      });
-    }
-    
-    // Adicionar nó final
-    const finalNodeId = 'end-mock';
-    const finalOrder = options.includeDecisions ? 4 : 3;
-    const finalY = options.includeDecisions ? 850 : 600; // Coordenadas otimizadas
-    
-    mockResponse.nodes.push({
-      id: finalNodeId,
-      type: 'ellipse',
-      label: 'Concluído',
-      position: { x: 400, y: finalY },
-      style: {
-        backgroundColor: '#10b981',
-        textColor: '#ffffff',
-        icon: options.addIcons ? '✅' : '',
-        fontSize: 14
-      },
-      metadata: {
-        category: 'end',
-        isInteractive: false,
-        order: finalOrder
-      }
-    });
-    
-    // Conectar ao nó final
-    const lastNodeId = options.includeDecisions ? 'decision-mock' : 'process-mock';
-    mockResponse.edges.push({
-      from: lastNodeId,
-      to: finalNodeId,
-      label: options.includeDecisions ? 'Sim' : '',
-      style: { animated: true, color: '#374151' }
-    });
-    
-    console.log('✅ Resposta mock gerada com coordenadas otimizadas');
-    return mockResponse;
-  }
-
-  /**
-   * Analisa um prompt e sugere melhorias para layout otimizado
-   */
-  static analyzePromptForOptimizedLayout(prompt: string): {
-    score: number;
-    suggestions: string[];
-    estimatedComplexity: 'simple' | 'medium' | 'complex';
-    layoutRecommendations: string[];
-  } {
-    const suggestions: string[] = [];
-    const layoutRecommendations: string[] = [];
-    let score = 50;
-    
-    // Analisar tamanho e clareza
-    if (prompt.length < 20) {
-      suggestions.push('Prompt muito curto. Adicione mais detalhes sobre o processo.');
-      score -= 20;
-    } else if (prompt.length > 500) {
-      suggestions.push('Prompt muito longo. Tente ser mais conciso.');
-      score -= 10;
-    } else {
-      score += 10;
-    }
-    
-    // Detectar palavras-chave de processo
-    const processKeywords = ['processo', 'fluxo', 'etapa', 'passo', 'fase', 'procedimento'];
-    const hasProcessWords = processKeywords.some(keyword => 
-      prompt.toLowerCase().includes(keyword)
-    );
-    
-    if (hasProcessWords) {
-      score += 15;
-      layoutRecommendations.push('✅ Palavras de processo detectadas - usar layout linear');
-    } else {
-      suggestions.push('Adicione palavras que indiquem processo (etapas, passos, fases)');
-      score -= 10;
-    }
-    
-    // Detectar complexidade para recomendações de layout
-    const decisionKeywords = ['se', 'caso', 'decisão', 'escolha', 'opção', 'alternativa'];
-    const hasDecisions = decisionKeywords.some(keyword => 
-      prompt.toLowerCase().includes(keyword)
-    );
-    
-    let estimatedComplexity: 'simple' | 'medium' | 'complex' = 'simple';
-    
-    if (hasDecisions) {
-      estimatedComplexity = 'medium';
-      layoutRecommendations.push('🌳 Decisões detectadas - usar layout ramificado com 300px para decisões');
-      layoutRecommendations.push('📍 Posicionar decisões em Y=600 para melhor ramificação');
-      score += 10;
-    }
-    
-    // Detectar múltiplos processos
-    const processCount = (prompt.match(/\b(fazer|criar|validar|processar|enviar|receber|analisar|verificar)\b/gi) || []).length;
-    
-    if (processCount > 5) {
-      estimatedComplexity = 'complex';
-      layoutRecommendations.push('🧩 Processo complexo - usar matriz hierárquica');
-      layoutRecommendations.push('📏 Aplicar espaçamento de 250-300px entre níveis');
-    } else if (processCount > 2) {
-      if (estimatedComplexity === 'simple') estimatedComplexity = 'medium';
-      layoutRecommendations.push('📊 Processo médio - usar layout linear com espaçamento de 250px');
-    }
-    
-    // Recomendações específicas de layout
-    layoutRecommendations.push('🎯 Centralizar fluxo em X=400 para melhor simetria');
-    layoutRecommendations.push('📐 Manter espaçamento mínimo de 200px entre nós');
-    layoutRecommendations.push('🔗 Preferir conexões retas ou em L com uma curva apenas');
-    
-    // Verificar verbos de ação
-    const actionVerbs = prompt.match(/\b(validar|processar|enviar|criar|analisar|verificar|confirmar)\b/gi);
-    if (actionVerbs && actionVerbs.length > 0) {
-      score += 15;
-      layoutRecommendations.push(`✅ ${actionVerbs.length} verbo(s) de ação detectado(s) - bom para sequência lógica`);
-    } else {
-      suggestions.push('Use verbos de ação claros (validar, processar, enviar, etc.)');
-      score -= 15;
-    }
-    
-    return {
-      score: Math.max(0, Math.min(100, score)),
-      suggestions,
-      estimatedComplexity,
-      layoutRecommendations
-    };
+    throw lastError || new Error('Todas as tentativas falharam');
   }
 }
