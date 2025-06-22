@@ -117,22 +117,44 @@ const handleGenerate = () => {
 
   // Cleanup quando loading termina
 useEffect(() => {
-  // ✅ MODIFICADO: Só fazer cleanup quando TUDO estiver fechado
-  if (!isLoading && !showCompletionScreen && loadingData) {
+  // Cleanup quando loading terminar
+  if (!isLoading && loadingData) {
     const timer = setTimeout(() => {
       setLoadingData(null);
       AIFlowchartService.removeProgressCallback();
-    }, 2000); // Aumentar timeout para garantir
+    }, 1000);
     
     return () => clearTimeout(timer);
   }
-}, [isLoading, showCompletionScreen, loadingData]); // ADICIONAR showCompletionScreen na dependência
+}, [isLoading, loadingData]);
 
+// ============ CORRIGIDO: handleExampleClick para diferentes estruturas ============
 const handleExampleClick = (example: any) => {
-  console.log('Exemplo selecionado:', example);
-  // Se o exemplo tem um prompt, preencher o campo
-  if (example.prompt) {
-    setPrompt(example.prompt);
+  console.log('📝 Exemplo selecionado - tipo:', typeof example, 'valor:', example);
+  
+  if (isLoading) {
+    console.log('⚠️ Sistema está carregando, ignorando clique no exemplo');
+    return;
+  }
+  
+  let promptText = '';
+  
+  // ✅ CORRIGIDO: Verificar diferentes estruturas de exemplo
+  if (typeof example === 'string') {
+    // Se é string direta
+    promptText = example;
+    console.log('📝 Exemplo é string:', promptText);
+  } else if (typeof example === 'object' && example !== null) {
+    // Se é objeto, verificar possíveis propriedades
+    promptText = example.prompt || example.text || example.description || example.content || '';
+    console.log('📝 Exemplo é objeto, prompt extraído:', promptText);
+  }
+  
+  if (promptText.trim()) {
+    console.log('✅ Preenchendo campo com prompt:', promptText);
+    setPrompt(promptText.trim());
+  } else {
+    console.log('⚠️ Nenhum texto válido encontrado no exemplo');
   }
 };
 
@@ -404,11 +426,11 @@ const handleExampleClick = (example: any) => {
 
         {/* Enhanced Loading Screen */}
 <EnhancedLoadingScreen 
-  isVisible={isLoading || showCompletionScreen || (loadingData !== null)}  // MODIFICAR esta linha
-  loadingData={loadingData || undefined}
-  onCancel={showCompletionScreen ? onCloseCompletion : onClose}
-  showCompletion={showCompletionScreen}
-  completionData={completionData}
+  isVisible={isLoading || showCompletionScreen}  // MODIFICAR esta linha
+  loadingData={loadingData || undefined}  // ✅ Converter null para undefined
+  onCancel={showCompletionScreen ? onCloseCompletion : onClose}  // MODIFICAR
+  showCompletion={showCompletionScreen}          // ADICIONAR
+  completionData={completionData}                // ADICIONAR
 />
       </div>
     </div>
