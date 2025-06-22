@@ -85,7 +85,8 @@ export class AIFlowchartService {
       const layoutQuality = this.assessLayoutQuality(aiResponse.nodes);
       this.emitProgress('quality', 'completed', `📊 Qualidade do layout da IA: ${layoutQuality.score}/100`, layoutQuality);
       
-      if (layoutQuality.score >= 85 && layoutQuality.isOptimal) {
+      // ✅ CORREÇÃO: Modificar condição para considerar direção horizontal
+      if (layoutQuality.score >= 85 && layoutQuality.isOptimal && options.direction !== 'horizontal') {
         this.emitProgress('optimization', 'completed', '🎯 Layout da IA está EXCELENTE - PULANDO pós-processamento!', { skipped: true });
         
         // ADICIONAR esta linha
@@ -135,6 +136,30 @@ export class AIFlowchartService {
         await new Promise(resolve => setTimeout(resolve, 200));
         
         return optimizedResult;
+      } else if (options.direction === 'horizontal') {
+        // ✅ ADICIONADO: Log explicativo para horizontal
+        console.log(`📐 Layout horizontal solicitado - forçando pós-processamento mesmo com qualidade ${layoutQuality.score}/100`);
+        this.emitProgress('optimization', 'started', `📐 Layout horizontal detectado - aplicando pós-processamento obrigatório`);
+        
+        const result = await this.processWithFullOptimization(aiResponse, prompt, options);
+        
+        // ✅ ADICIONAR antes do return result:
+        await new Promise(resolve => setTimeout(resolve, 300));
+
+        // ADICIONAR evento final para horizontal:
+        this.emitProgress('conversion', 'completed', '✅ Geração concluída com sucesso!', {
+          finalStats: {
+            totalTime: Date.now() - startTime,
+            qualityScore: layoutQuality.score,
+            nodeCount: result.nodes.length,
+            edgeCount: result.edges.length,
+            generationType: 'horizontal_forced'
+          }
+        });
+
+        await new Promise(resolve => setTimeout(resolve, 200));
+        
+        return result;
       } else {
         console.log(`⚠️ Layout da IA precisa de otimização (${layoutQuality.score}/100) - aplicando pós-processamento...`);
         const result = await this.processWithFullOptimization(aiResponse, prompt, options);
@@ -270,6 +295,7 @@ export class AIFlowchartService {
   
   /**
    * Processa com otimização completa quando necessário
+   * ✅ VERIFICADO: options.direction está sendo passado corretamente
    */
   private static async processWithFullOptimization(
     aiResponse: any, 
@@ -279,12 +305,19 @@ export class AIFlowchartService {
     
     console.log('🔧 Aplicando pós-processamento completo...');
     
-    // Layout automático inteligente
-    const layoutResult = LayoutEngine.organizeFlowLayout(aiResponse.nodes, aiResponse.edges);
+    // ✅ VERIFICADO: direction está sendo passado corretamente
+    const layoutResult = LayoutEngine.organizeFlowLayout(
+      aiResponse.nodes, 
+      aiResponse.edges, 
+      options.direction || 'vertical'
+    );
     console.log(`🎯 Layout aplicado: ${layoutResult.layoutType}`, layoutResult.metrics);
     
     // Otimizar posições
-    const optimizedNodes = LayoutEngine.optimizePositions(layoutResult.nodes);
+    const optimizedNodes = LayoutEngine.optimizePositions(
+      layoutResult.nodes, 
+      aiResponse.edges || []
+    );
     
     // Validar layout
     const layoutValidation = LayoutEngine.validateLayout(optimizedNodes);
@@ -354,7 +387,11 @@ export class AIFlowchartService {
       const mockResponse = APIClient.generateMockResponse(prompt, options);
       
       // Aplicar pós-processamento mínimo necessário
-      const layoutResult = LayoutEngine.organizeFlowLayout(mockResponse.nodes, mockResponse.edges);
+      const layoutResult = LayoutEngine.organizeFlowLayout(
+        mockResponse.nodes, 
+        mockResponse.edges, 
+        options.direction || 'vertical'
+      );
       
       // Conversão para ReactFlow
       const conversionResult = FlowConverter.convertWithValidation({
@@ -505,7 +542,7 @@ export class AIFlowchartService {
     }
 
     // MODIFICADO: Não filtrar logs que contenham emojis de sucesso
-    if (message.includes('✅') || message.includes('🚀') || message.includes('🎯')) {
+    if (message.includes('✅') || message.includes('🚀') || message.includes('🎯') || message.includes('📐')) {
       return message; // Sempre mostrar logs com emojis de sucesso
     }
 
@@ -528,6 +565,7 @@ export class AIFlowchartService {
       'Layout da IA está bem otimizado!': '✅ Layout da IA está bem otimizado!',
       'Layout da IA está EXCELENTE': '🎯 Layout da IA está EXCELENTE - Prosseguindo sem otimizações',
       'Fluxograma gerado RAPIDAMENTE': '🚀 Fluxograma gerado com sucesso!',
+      'Layout horizontal solicitado': '📐 Layout horizontal detectado - aplicando orientação especial'
     };
 
     // Aplicar melhorias nas mensagens
@@ -571,7 +609,7 @@ export class AIFlowchartService {
     if (message.includes('qualidade') || message.includes('📊') || message.includes('🎯')) {
       return 'quality';
     }
-    if (message.includes('otimização') || message.includes('🔧') || message.includes('posicionamento')) {
+    if (message.includes('otimização') || message.includes('🔧') || message.includes('posicionamento') || message.includes('📐')) {
       return 'optimization';
     }
     if (message.includes('Convertendo') || message.includes('🔄') || message.includes('ReactFlow')) {
@@ -721,6 +759,167 @@ export class AIFlowchartService {
     console.log(`✅ ${variations.length} variações geradas com sucesso!`);
     return variations;
   }
+
+  /**
+   * Método utilitário para testar diferentes configurações de layout
+   */
+  static async testLayoutConfigurations(
+    prompt: string,
+    baseOptions: GenerationOptions
+  ): Promise<{
+    vertical: ReactFlowResult;
+    horizontal: ReactFlowResult;
+    performance: {
+      verticalTime: number;
+      horizontalTime: number;
+      comparison: string;
+    };
+  }> {
+    console.log('🧪 Testando configurações de layout (vertical vs horizontal)...');
+    
+    // Testar layout vertical
+    const verticalStart = Date.now();
+    const verticalResult = await this.generateFlowchart(prompt, {
+      ...baseOptions,
+      direction: 'vertical'
+    });
+    const verticalTime = Date.now() - verticalStart;
+    
+    // Testar layout horizontal
+    const horizontalStart = Date.now();
+    const horizontalResult = await this.generateFlowchart(prompt, {
+      ...baseOptions,
+      direction: 'horizontal'
+    });
+    const horizontalTime = Date.now() - horizontalStart;
+    
+    // Análise de performance
+    const timeDiff = Math.abs(horizontalTime - verticalTime);
+    let comparison = '';
+    if (timeDiff < 100) {
+      comparison = 'Tempos similares';
+    } else if (horizontalTime > verticalTime) {
+      comparison = `Horizontal ${Math.round((horizontalTime - verticalTime) / 1000 * 100) / 100}s mais lento`;
+    } else {
+      comparison = `Vertical ${Math.round((verticalTime - horizontalTime) / 1000 * 100) / 100}s mais lento`;
+    }
+    
+    console.log(`📊 Teste concluído - Vertical: ${verticalTime}ms, Horizontal: ${horizontalTime}ms`);
+    
+    return {
+      vertical: verticalResult,
+      horizontal: horizontalResult,
+      performance: {
+        verticalTime,
+        horizontalTime,
+        comparison
+      }
+    };
+  }
+
+  /**
+   * Método para diagnóstico de problemas de layout
+   */
+  static diagnoseLayoutIssues(nodes: any[]): {
+    issues: string[];
+    recommendations: string[];
+    severity: 'low' | 'medium' | 'high';
+    autoFixable: boolean;
+  } {
+    const issues: string[] = [];
+    const recommendations: string[] = [];
+    let severity: 'low' | 'medium' | 'high' = 'low';
+    let autoFixable = true;
+    
+    if (nodes.length === 0) {
+      issues.push('Nenhum nó encontrado');
+      recommendations.push('Verificar se a IA retornou dados válidos');
+      severity = 'high';
+      autoFixable = false;
+      return { issues, recommendations, severity, autoFixable };
+    }
+    
+    // Verificar sobreposições
+    let overlapCount = 0;
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const distance = Math.sqrt(
+          Math.pow(nodes[i].position.x - nodes[j].position.x, 2) + 
+          Math.pow(nodes[i].position.y - nodes[j].position.y, 2)
+        );
+        if (distance < 150) {
+          overlapCount++;
+        }
+      }
+    }
+    
+    if (overlapCount > 0) {
+      issues.push(`${overlapCount} sobreposições detectadas`);
+      recommendations.push('Aplicar pós-processamento para resolver sobreposições');
+      if (overlapCount > 3) {
+        severity = 'high';
+      } else if (overlapCount > 1) {
+        severity = 'medium';
+      }
+    }
+    
+    // Verificar centralização
+    const avgX = nodes.reduce((sum, node) => sum + node.position.x, 0) / nodes.length;
+    if (Math.abs(avgX - 400) > 150) {
+      issues.push(`Fluxo descentrado (centro em ${Math.round(avgX)}px)`);
+      recommendations.push('Aplicar centralização automática');
+      if (severity === 'low') severity = 'medium';
+    }
+    
+    // Verificar espaçamento vertical
+    const yPositions = nodes.map(n => n.position.y).sort((a, b) => a - b);
+    let badSpacing = 0;
+    for (let i = 1; i < yPositions.length; i++) {
+      if (yPositions[i] - yPositions[i-1] < 100) {
+        badSpacing++;
+      }
+    }
+    
+    if (badSpacing > 0) {
+      issues.push(`${badSpacing} problemas de espaçamento vertical`);
+      recommendations.push('Aplicar espaçamento vertical consistente');
+      if (severity === 'low') severity = 'medium';
+    }
+    
+    return { issues, recommendations, severity, autoFixable };
+  }
+
+  /**
+   * Método para obter estatísticas detalhadas do serviço
+   */
+  static getServiceStatistics(): {
+    totalGenerations: number;
+    successRate: number;
+    averageTime: number;
+    layoutDistribution: Record<string, number>;
+    optimizationStats: {
+      directFromAI: number;
+      withPostProcessing: number;
+      fallbackUsed: number;
+    };
+  } {
+    // Esta implementação seria expandida com métricas reais em produção
+    return {
+      totalGenerations: 0,
+      successRate: 0,
+      averageTime: 0,
+      layoutDistribution: {
+        vertical: 0,
+        horizontal: 0,
+        auto: 0
+      },
+      optimizationStats: {
+        directFromAI: 0,
+        withPostProcessing: 0,
+        fallbackUsed: 0
+      }
+    };
+  }
 }
 
 // Função utilitária para uso simples com otimização automática
@@ -742,6 +941,73 @@ export async function generateAIFlowchart(
       throw error;
     }
   }
+}
+
+// Função utilitária específica para layouts horizontais
+export async function generateHorizontalFlowchart(
+  prompt: string, 
+  options: Omit<GenerationOptions, 'direction'>
+): Promise<ReactFlowResult> {
+  console.log('📐 Gerando fluxograma com layout horizontal garantido...');
+  
+  const horizontalOptions: GenerationOptions = {
+    ...options,
+    direction: 'horizontal'
+  };
+  
+  return await AIFlowchartService.generateFlowchart(prompt, horizontalOptions);
+}
+
+// Função utilitária para geração rápida com otimizações
+export async function generateQuickFlowchart(
+  prompt: string,
+  options: Partial<GenerationOptions> = {}
+): Promise<ReactFlowResult> {
+  console.log('⚡ Gerando fluxograma com otimizações de velocidade...');
+  
+  const optimizedOptions: GenerationOptions = {
+    complexity: 'simple',
+    includeDecisions: false,
+    detectLoops: false,
+    useThematicColors: false,
+    addIcons: false,
+    style: 'professional',
+    direction: 'vertical',
+    ...options
+  };
+  
+  return await AIFlowchartService.generateFlowchart(prompt, optimizedOptions);
+}
+
+// Função utilitária para análise de prompt antes da geração
+export function analyzePromptBeforeGeneration(prompt: string): {
+  isOptimal: boolean;
+  suggestions: string[];
+  estimatedTime: string;
+  recommendedOptions: Partial<GenerationOptions>;
+} {
+  const analysis = AIFlowchartService.analyzePrompt(prompt);
+  
+  const recommendedOptions: Partial<GenerationOptions> = {
+    complexity: analysis.estimatedComplexity,
+    includeDecisions: analysis.detectedKeywords.some(k => 
+      ['decisão', 'validar', 'aprovar', 'rejeitar'].includes(k)
+    )
+  };
+  
+  let estimatedTime = 'rápida (2-5s)';
+  if (analysis.estimatedComplexity === 'medium') {
+    estimatedTime = 'média (5-10s)';
+  } else if (analysis.estimatedComplexity === 'complex') {
+    estimatedTime = 'lenta (10-20s)';
+  }
+  
+  return {
+    isOptimal: analysis.score >= 70,
+    suggestions: analysis.suggestions,
+    estimatedTime,
+    recommendedOptions
+  };
 }
 
 // Exportar todos os tipos e componentes

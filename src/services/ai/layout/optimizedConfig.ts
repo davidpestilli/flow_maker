@@ -41,6 +41,29 @@ export const OPTIMIZED_LAYOUT_CONFIG = {
     MULTI_NODE_X_WIDE: [150, 300, 450, 600, 750], // Para 5 nós
   },
 
+  // Posicionamento horizontal específico
+  HORIZONTAL_POSITIONING: {
+    BASE_X: 100,                // Posição X inicial (esquerda)
+    CENTER_Y: 400,              // Centro vertical para layouts horizontais
+    
+    // Coordenadas progressivas X para layouts horizontais
+    LEVEL_X_COORDINATES: {
+      0: { x: 100 },   // Nível 1 (início - esquerda)
+      1: { x: 350 },   // Nível 2 (primeiro processo)
+      2: { x: 600 },   // Nível 3 (decisões/processos)
+      3: { x: 850 },   // Nível 4 (processos finais)
+      4: { x: 1100 },  // Nível 5 (fim - direita)
+    },
+    
+    // Distribuição vertical para múltiplos nós horizontais
+    MULTI_NODE_Y_POSITIONS: [300, 400, 500], // Posições Y para 3 nós
+    MULTI_NODE_Y_WIDE: [250, 350, 400, 450, 550], // Para 5 nós
+    
+    // Espaçamento horizontal específico
+    HORIZONTAL_LEVEL_SPACING: 250,  // Separação entre níveis horizontais
+    HORIZONTAL_DECISION_SPACING: 300, // Espaço extra para decisões horizontais
+  },
+
   // Configurações por tipo de nó
   NODE_TYPE_CONFIG: {
     start: {
@@ -133,6 +156,40 @@ export const OPTIMIZED_LAYOUT_CONFIG = {
       { x: 700, y: 850 },   // Resultado 4
       { x: 400, y: 1100 },  // Convergência
     ],
+
+    // === TEMPLATES HORIZONTAIS ===
+    
+    // Template para fluxo linear horizontal simples (3-5 nós)
+    HORIZONTAL_LINEAR_SIMPLE: [
+      { x: 100, y: 400 },   // Início (esquerda)
+      { x: 350, y: 400 },   // Processo 1
+      { x: 600, y: 400 },   // Processo 2
+      { x: 850, y: 400 },   // Processo 3
+      { x: 1100, y: 400 },  // Fim (direita)
+    ],
+    
+    // Template para fluxo horizontal com decisão (ramificação)
+    HORIZONTAL_BRANCHED_DECISION: [
+      { x: 100, y: 400 },   // Início (esquerda)
+      { x: 350, y: 400 },   // Processo inicial
+      { x: 600, y: 400 },   // Decisão (centro)
+      { x: 850, y: 300 },   // Ramo superior
+      { x: 850, y: 500 },   // Ramo inferior
+      { x: 1100, y: 400 },  // Convergência/Fim (direita)
+    ],
+    
+    // Template para fluxo horizontal complexo (múltiplas decisões)
+    HORIZONTAL_COMPLEX_MULTI: [
+      { x: 100, y: 400 },   // Início
+      { x: 350, y: 400 },   // Processo inicial
+      { x: 600, y: 300 },   // Decisão 1 (superior)
+      { x: 600, y: 500 },   // Decisão 2 (inferior)
+      { x: 850, y: 250 },   // Resultado 1
+      { x: 850, y: 350 },   // Resultado 2
+      { x: 850, y: 450 },   // Resultado 3
+      { x: 850, y: 550 },   // Resultado 4
+      { x: 1100, y: 400 },  // Convergência
+    ],
   },
 } as const;
 
@@ -170,6 +227,43 @@ export function calculateOptimalPositions(nodeCount: number, hasDecisions: boole
     } else {
       const xPositions = POSITIONING.MULTI_NODE_X_POSITIONS.slice(0, nodesInLevel);
       xPositions.forEach(x => positions.push({ x, y: yPos }));
+    }
+  }
+  
+  return positions.slice(0, nodeCount);
+}
+
+/**
+ * Função para obter template horizontal baseado no tipo e quantidade de nós
+ */
+export function getHorizontalTemplate(nodeCount: number, hasDecisions: boolean = false): Array<{x: number, y: number}> {
+  const { POSITION_TEMPLATES, HORIZONTAL_POSITIONING } = OPTIMIZED_LAYOUT_CONFIG;
+  
+  if (nodeCount <= 5 && !hasDecisions) {
+    return POSITION_TEMPLATES.HORIZONTAL_LINEAR_SIMPLE.slice(0, nodeCount);
+  }
+  
+  if (hasDecisions && nodeCount <= 6) {
+    return POSITION_TEMPLATES.HORIZONTAL_BRANCHED_DECISION.slice(0, nodeCount);
+  }
+  
+  if (hasDecisions && nodeCount <= 9) {
+    return POSITION_TEMPLATES.HORIZONTAL_COMPLEX_MULTI.slice(0, nodeCount);
+  }
+  
+  // Para casos complexos, gerar posições horizontais dinamicamente
+  const positions = [];
+  const levels = Math.ceil(nodeCount / 3); // Máximo 3 nós por coluna
+  
+  for (let level = 0; level < levels; level++) {
+    const nodesInLevel = Math.min(3, nodeCount - (level * 3));
+    const xPos = HORIZONTAL_POSITIONING.BASE_X + (level * HORIZONTAL_POSITIONING.HORIZONTAL_LEVEL_SPACING);
+    
+    if (nodesInLevel === 1) {
+      positions.push({ x: xPos, y: HORIZONTAL_POSITIONING.CENTER_Y });
+    } else {
+      const yPositions = HORIZONTAL_POSITIONING.MULTI_NODE_Y_POSITIONS.slice(0, nodesInLevel);
+      yPositions.forEach(y => positions.push({ x: xPos, y }));
     }
   }
   

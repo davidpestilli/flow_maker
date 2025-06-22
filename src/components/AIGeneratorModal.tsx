@@ -5,6 +5,21 @@ import type { GenerationOptions } from '../services/ai/types';
 import EnhancedLoadingScreen from './EnhancedLoadingScreen';
 import { AIFlowchartService } from '../services/aiService';
 
+/*
+🚨 CORREÇÕES DRÁSTICAS APLICADAS - LOOP INFINITO
+==============================================
+✅ REMOVIDO: função updateOption completamente
+✅ SUBSTITUÍDO: radio buttons por select simples
+✅ APLICADO: setOptions direto em todos os onChange
+✅ COMENTADO: useEffect problemático com loadingData
+
+MUDANÇAS:
+- Direction: agora é select em vez de radio buttons
+- Todas opções usam setOptions direto
+- Sem funções intermediárias
+- Sem useCallback problemático
+*/
+
 interface AIGeneratorModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -40,11 +55,13 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
     useThematicColors: true,
     addIcons: true,
     complexity: 'medium',
-    style: 'professional'
+    style: 'professional',
+    direction: 'vertical'  // ADICIONADO: direção padrão vertical
   });
   // ADICIONAR esta linha após os outros useState existentes
   const [loadingData, setLoadingData] = useState<LoadingData | null>(null);
 
+  // ✅ MANTIDO - ESSENCIAL PARA FECHAR MODAL COM ESC
   // Fechar modal com ESC
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -59,6 +76,7 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
     }
   }, [isOpen, isLoading, onClose, showCompletionScreen]);
 
+  // ✅ MANTIDO - ESSENCIAL PARA SCROLL DO BODY
   // Prevenir scroll do body quando modal aberto
   useEffect(() => {
     if (isOpen) {
@@ -98,7 +116,17 @@ const handleGenerate = () => {
     });
     
     try {
-      onGenerateFlowchart(prompt.trim(), options);
+      // CORREÇÃO 1 & 2: Validar e garantir que direction está definida + logs de debug
+      console.log('📋 Options enviadas:', JSON.stringify(options, null, 2));
+      console.log('📐 Direção selecionada:', options.direction);
+      
+      const validatedOptions = {
+        ...options,
+        direction: options.direction || 'vertical'
+      };
+      
+      console.log('🔧 Opções validadas para geração:', validatedOptions);
+      onGenerateFlowchart(prompt.trim(), validatedOptions);
     } catch (error) {
       console.error('Erro na geração:', error);
       // Cleanup imediato em caso de erro
@@ -115,18 +143,21 @@ const handleGenerate = () => {
   }
 };
 
+  // ❌ TEMPORARIAMENTE COMENTADO - POSSÍVEL CAUSA DO LOOP
   // Cleanup quando loading termina
-useEffect(() => {
-  // Cleanup quando loading terminar
-  if (!isLoading && loadingData) {
-    const timer = setTimeout(() => {
-      setLoadingData(null);
-      AIFlowchartService.removeProgressCallback();
-    }, 1000);
-    
-    return () => clearTimeout(timer);
-  }
-}, [isLoading, loadingData]);
+  /*
+  useEffect(() => {
+    // Cleanup quando loading terminar
+    if (!isLoading && loadingData) {
+      const timer = setTimeout(() => {
+        setLoadingData(null);
+        AIFlowchartService.removeProgressCallback();
+      }, 1000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [isLoading, loadingData]);
+  */
 
 // ============ CORRIGIDO: handleExampleClick para diferentes estruturas ============
 const handleExampleClick = (example: any) => {
@@ -158,9 +189,7 @@ const handleExampleClick = (example: any) => {
   }
 };
 
-  const updateOption = (key: keyof GenerationOptions, value: any) => {
-    setOptions(prev => ({ ...prev, [key]: value }));
-  };
+  // ✅ CORRIGIDO: updateOption REMOVIDO COMPLETAMENTE - usar setOptions diretamente
 
   const getComplexityDescription = (complexity: GenerationOptions['complexity']) => {
     const descriptions = {
@@ -304,7 +333,7 @@ const handleExampleClick = (example: any) => {
                           <input
                             type="checkbox"
                             checked={options.includeDecisions}
-                            onChange={(e) => updateOption('includeDecisions', e.target.checked)}
+                            onChange={(e) => setOptions(prev => ({ ...prev, includeDecisions: e.target.checked }))}
                             disabled={isLoading}
                             className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                           />
@@ -315,7 +344,7 @@ const handleExampleClick = (example: any) => {
                           <input
                             type="checkbox"
                             checked={options.detectLoops}
-                            onChange={(e) => updateOption('detectLoops', e.target.checked)}
+                            onChange={(e) => setOptions(prev => ({ ...prev, detectLoops: e.target.checked }))}
                             disabled={isLoading}
                             className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                           />
@@ -326,7 +355,7 @@ const handleExampleClick = (example: any) => {
                           <input
                             type="checkbox"
                             checked={options.useThematicColors}
-                            onChange={(e) => updateOption('useThematicColors', e.target.checked)}
+                            onChange={(e) => setOptions(prev => ({ ...prev, useThematicColors: e.target.checked }))}
                             disabled={isLoading}
                             className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                           />
@@ -337,7 +366,7 @@ const handleExampleClick = (example: any) => {
                           <input
                             type="checkbox"
                             checked={options.addIcons}
-                            onChange={(e) => updateOption('addIcons', e.target.checked)}
+                            onChange={(e) => setOptions(prev => ({ ...prev, addIcons: e.target.checked }))}
                             disabled={isLoading}
                             className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                           />
@@ -347,7 +376,7 @@ const handleExampleClick = (example: any) => {
                     </div>
                     
                     <div className="space-y-3">
-                      <h4 className="text-sm font-semibold text-gray-700">🎨 Estilo e Complexidade</h4>
+                      <h4 className="text-sm font-semibold text-gray-700">🎨 Estilo e Layout</h4>
                       
                       {/* Complexity */}
                       <div>
@@ -356,7 +385,7 @@ const handleExampleClick = (example: any) => {
                         </label>
                         <select
                           value={options.complexity}
-                          onChange={(e) => updateOption('complexity', e.target.value)}
+                          onChange={(e) => setOptions(prev => ({ ...prev, complexity: e.target.value as GenerationOptions['complexity'] }))}
                           disabled={isLoading}
                           className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
                         >
@@ -368,7 +397,29 @@ const handleExampleClick = (example: any) => {
                           {getComplexityDescription(options.complexity)}
                         </p>
                       </div>
-                      
+                      {/* ✅ VERSÃO SUPER SIMPLIFICADA: Direction Option */}
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-2">
+                          📐 Direção do Layout:
+                        </label>
+                        <select
+                          value={options.direction || 'vertical'}
+                          onChange={(e) => {
+                            const newDirection = e.target.value as 'vertical' | 'horizontal';
+                            console.log('🔧 Mudando direção via select:', newDirection);
+                            
+                            setOptions(prev => {
+                              if (prev.direction === newDirection) return prev;
+                              return { ...prev, direction: newDirection };
+                            });
+                          }}
+                          disabled={isLoading}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                        >
+                          <option value="vertical">⬇️ Vertical - Fluxo de cima para baixo</option>
+                          <option value="horizontal">➡️ Horizontal - Fluxo da esquerda para direita</option>
+                        </select>
+                      </div>                      
                       {/* Style */}
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">
@@ -376,7 +427,7 @@ const handleExampleClick = (example: any) => {
                         </label>
                         <select
                           value={options.style}
-                          onChange={(e) => updateOption('style', e.target.value)}
+                          onChange={(e) => setOptions(prev => ({ ...prev, style: e.target.value as GenerationOptions['style'] }))}
                           disabled={isLoading}
                           className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
                         >

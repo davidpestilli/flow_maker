@@ -9,6 +9,7 @@ export interface GenerationOptions {
   addIcons: boolean;
   complexity: 'simple' | 'medium' | 'complex';
   style: 'professional' | 'creative' | 'minimal';
+  direction?: 'vertical' | 'horizontal'; // ✅ NOVO: Direção do fluxograma (opcional, padrão: vertical)
 }
 
 export interface AIFlowchartResponse {

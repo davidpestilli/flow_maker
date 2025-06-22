@@ -349,8 +349,27 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
   setAiGenerating(true);
   setIsTransitioning(false); // Reset do estado de transição
   
+  // ✅ LOGS DE DEBUG PARA VERIFICAR OPTIONS RECEBIDAS
+  console.log('🚀 Iniciando geração AI...', { prompt, options });
+  console.log('📐 [App.tsx] Direção recebida:', options.direction);
+  console.log('📋 [App.tsx] Options completas:', JSON.stringify(options, null, 2));
+  
+  // ✅ VALIDAÇÃO DE OPTIONS
+  if (!options || typeof options !== 'object') {
+    console.error('❌ [App.tsx] Options inválidas recebidas:', options);
+    throw new Error('Opções de geração inválidas');
+  }
+  
+  if (!options.direction) {
+    console.warn('⚠️ [App.tsx] Direction não definida, usando vertical como padrão');
+    options.direction = 'vertical';
+  }
+  
   try {
     try {
+      // ✅ LOG ANTES DE ENVIAR PARA AI SERVICE
+      console.log('📤 [App.tsx] Enviando options para AIService (generateFlowchart):', options);
+      
       const result = await AIFlowchartService.generateFlowchart(prompt, options);
       
       // Carregar no canvas
@@ -378,6 +397,9 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
       console.warn('⚠️ API falhou, tentando fallback local:', apiError);
       
       try {
+        // ✅ LOG ANTES DE ENVIAR PARA FALLBACK
+        console.log('📤 [App.tsx] Enviando options para AIService (generateFallbackFlowchart):', options);
+        
         const fallbackResult = await AIFlowchartService.generateFallbackFlowchart(prompt, options);
         
         if (loadCanvasDataFuncRef.current) {
