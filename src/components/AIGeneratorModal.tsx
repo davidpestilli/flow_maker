@@ -10,6 +10,10 @@ interface AIGeneratorModalProps {
   onClose: () => void;
   onGenerateFlowchart: (prompt: string, options: GenerationOptions) => void;
   isLoading: boolean;
+  // ADICIONAR estas novas props:
+  showCompletionScreen?: boolean;
+  completionData?: any;
+  onCloseCompletion?: () => void;
 }
 
 interface LoadingData {
@@ -23,7 +27,10 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
   isOpen,
   onClose,
   onGenerateFlowchart,
-  isLoading
+  isLoading,
+  showCompletionScreen = false,    // ADICIONAR
+  completionData = null,           // ADICIONAR
+  onCloseCompletion               // ADICIONAR
 }) => {
   const [prompt, setPrompt] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -41,7 +48,7 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
   // Fechar modal com ESC
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isOpen && !isLoading) {
+      if (event.key === 'Escape' && isOpen && !isLoading && !showCompletionScreen) {  // MODIFICAR
         onClose();
       }
     };
@@ -50,7 +57,7 @@ const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
       document.addEventListener('keydown', handleKeyDown);
       return () => document.removeEventListener('keydown', handleKeyDown);
     }
-  }, [isOpen, isLoading, onClose]);
+  }, [isOpen, isLoading, onClose, showCompletionScreen]);
 
   // Prevenir scroll do body quando modal aberto
   useEffect(() => {
@@ -110,16 +117,16 @@ const handleGenerate = () => {
 
   // Cleanup quando loading termina
 useEffect(() => {
-  // Cleanup quando loading terminar
-  if (!isLoading && loadingData) {
+  // ✅ MODIFICADO: Só fazer cleanup quando TUDO estiver fechado
+  if (!isLoading && !showCompletionScreen && loadingData) {
     const timer = setTimeout(() => {
       setLoadingData(null);
       AIFlowchartService.removeProgressCallback();
-    }, 1000);
+    }, 2000); // Aumentar timeout para garantir
     
     return () => clearTimeout(timer);
   }
-}, [isLoading, loadingData]);
+}, [isLoading, showCompletionScreen, loadingData]); // ADICIONAR showCompletionScreen na dependência
 
 const handleExampleClick = (example: any) => {
   console.log('Exemplo selecionado:', example);
@@ -397,9 +404,11 @@ const handleExampleClick = (example: any) => {
 
         {/* Enhanced Loading Screen */}
 <EnhancedLoadingScreen 
-  isVisible={isLoading}
-  loadingData={loadingData || undefined}  // ✅ Converter null para undefined
-  onCancel={onClose}
+  isVisible={isLoading || showCompletionScreen || (loadingData !== null)}  // MODIFICAR esta linha
+  loadingData={loadingData || undefined}
+  onCancel={showCompletionScreen ? onCloseCompletion : onClose}
+  showCompletion={showCompletionScreen}
+  completionData={completionData}
 />
       </div>
     </div>

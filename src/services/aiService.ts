@@ -63,6 +63,8 @@ export class AIFlowchartService {
     options: GenerationOptions
   ): Promise<ReactFlowResult> {
     
+    const startTime = Date.now();  // ADICIONAR esta linha - variável de tempo
+    
     this.emitProgress('analysis', 'started', '🚀 Iniciando geração OTIMIZADA de fluxograma com IA...');
     console.log('📝 Prompt:', prompt);
     console.log('⚙️ Opções:', options);
@@ -113,10 +115,47 @@ export class AIFlowchartService {
         };
         
         this.emitProgress('conversion', 'completed', '🚀 Fluxograma gerado RAPIDAMENTE - layout direto da IA!');
+
+        // ✅ ADICIONAR estas linhas:
+        // Aguardar um pouco para garantir que todos os logs sejam processados
+        await new Promise(resolve => setTimeout(resolve, 300));
+
+        // ADICIONAR evento final ANTES do return:
+        this.emitProgress('conversion', 'completed', '✅ Geração concluída com sucesso!', {
+          finalStats: {
+            totalTime: Date.now() - startTime,
+            qualityScore: layoutQuality.score,
+            nodeCount: optimizedResult.nodes.length,
+            edgeCount: optimizedResult.edges.length,
+            generationType: 'api_success'
+          }
+        });
+
+        // ✅ Aguardar mais um pouco para garantir que o evento seja processado
+        await new Promise(resolve => setTimeout(resolve, 200));
+        
         return optimizedResult;
       } else {
         console.log(`⚠️ Layout da IA precisa de otimização (${layoutQuality.score}/100) - aplicando pós-processamento...`);
-        return this.processWithFullOptimization(aiResponse, prompt, options);
+        const result = await this.processWithFullOptimization(aiResponse, prompt, options);
+        
+        // ✅ ADICIONAR antes do return result:
+        await new Promise(resolve => setTimeout(resolve, 300));
+
+        // ADICIONAR evento final para path de otimização:
+        this.emitProgress('conversion', 'completed', '✅ Geração concluída com sucesso!', {
+          finalStats: {
+            totalTime: Date.now() - startTime,
+            qualityScore: layoutQuality.score,
+            nodeCount: result.nodes.length,
+            edgeCount: result.edges.length,
+            generationType: 'api_optimized'
+          }
+        });
+
+        await new Promise(resolve => setTimeout(resolve, 200));
+        
+        return result;
       }
 
     } catch (error) {
@@ -124,9 +163,29 @@ export class AIFlowchartService {
       console.log('🔄 Tentando fallback com pós-processamento completo...');
       
       try {
-        const fallbackResult = await this.generateFallbackFlowchart(prompt, options);
+        const fallbackResult = await this.generateFallbackFlowchart(prompt, options, startTime);
+        
+        // ADICIONAR evento final para fallback:
+        this.emitProgress('conversion', 'completed', '✅ Geração concluída com sucesso!', {
+          finalStats: {
+            totalTime: Date.now() - startTime,
+            qualityScore: 'N/A',
+            nodeCount: fallbackResult.nodes.length,
+            edgeCount: fallbackResult.edges.length,
+            generationType: 'fallback'
+          }
+        });
+        
         return fallbackResult;
       } catch (fallbackError) {
+        // ADICIONAR evento de erro final:
+        this.emitProgress('error', 'error', '❌ Falha completa na geração', {
+          finalStats: {
+            totalTime: Date.now() - startTime,
+            generationType: 'error'
+          }
+        });
+        
         throw new Error(`Falha completa na geração: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
       }
     }
@@ -279,12 +338,15 @@ export class AIFlowchartService {
 
   /**
    * Gera fluxograma fallback com otimização local
+   * MODIFICADO: Adicionar parâmetro startTime
    */
   static async generateFallbackFlowchart(
     prompt: string, 
-    options: GenerationOptions
+    options: GenerationOptions,
+    startTime?: number
   ): Promise<ReactFlowResult> {
     
+    const fallbackStartTime = startTime || Date.now();
     console.log('🔄 Iniciando geração fallback local...');
     
     try {
@@ -317,6 +379,22 @@ export class AIFlowchartService {
       };
       
       console.log('✅ Fluxograma fallback gerado com sucesso!');
+
+      // ✅ ADICIONAR estas linhas:
+      await new Promise(resolve => setTimeout(resolve, 300));
+
+      // ADICIONAR evento final no fallback:
+      this.emitProgress('conversion', 'completed', '✅ Geração fallback concluída!', {
+        finalStats: {
+          totalTime: Date.now() - fallbackStartTime,
+          generationType: 'fallback',
+          nodeCount: fallbackResult.nodes.length,
+          edgeCount: fallbackResult.edges.length
+        }
+      });
+
+      await new Promise(resolve => setTimeout(resolve, 200));
+      
       return fallbackResult;
       
     } catch (error) {
@@ -418,8 +496,19 @@ export class AIFlowchartService {
 
   /**
    * Filtra e melhora mensagens de log para exibição na tela
+   * MODIFICADO: Incluir logs finais e melhorar captura
    */
   private static filterLogMessage(message: string): string | null {
+    // ADICIONAR: Sempre mostrar mensagens de conclusão
+    if (message.includes('Geração concluída') || message.includes('concluída!') || message.includes('Geração fallback concluída')) {
+      return message; // Sempre mostrar mensagens de conclusão
+    }
+
+    // MODIFICADO: Não filtrar logs que contenham emojis de sucesso
+    if (message.includes('✅') || message.includes('🚀') || message.includes('🎯')) {
+      return message; // Sempre mostrar logs com emojis de sucesso
+    }
+
     // Pular logs muito técnicos ou internos
     if (message.includes('TypeScript') || 
         message.includes('webpack') ||

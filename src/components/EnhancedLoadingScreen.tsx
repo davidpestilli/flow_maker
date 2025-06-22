@@ -31,17 +31,33 @@ interface EnhancedLoadingProps {
     currentEvent?: any;
   };
   onCancel?: () => void;
+  showCompletion?: boolean;
+  completionData?: {
+    success: boolean;
+    title: string;
+    type: 'ai_generated' | 'fallback_generated';
+    timestamp: Date;
+    stats: any;
+  };
 }
 
 const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({ 
   isVisible, 
   loadingData,
-  onCancel 
+  onCancel,
+  showCompletion,
+  completionData
 }) => {
   const [currentStep, setCurrentStep] = useState(0);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [displayLogs, setDisplayLogs] = useState<string[]>([]);
   const [logCount, setLogCount] = useState(0);
+
+  const handleBackdropClick = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget && onCancel) {
+      onCancel();
+    }
+  };
 
   const steps: ProcessStep[] = [
     {
@@ -123,11 +139,14 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
 
     // Atualizar logs com melhor gestão
     if (loadingData.logs) {
-      const newLogs = loadingData.logs.slice(-15); // Manter últimos 15 logs
+      // ✅ MODIFICADO: Se for conclusão, mostrar todos os logs; senão, manter últimos 15
+      const newLogs = showCompletion 
+        ? loadingData.logs 
+        : loadingData.logs.slice(-15);
       setDisplayLogs(newLogs);
-      setLogCount(loadingData.logs.length); // Adicionar contador
+      setLogCount(loadingData.logs.length);
     }
-  }, [loadingData, isVisible]);
+  }, [loadingData, isVisible, showCompletion]);
 
   // Timer para tempo decorrido
   useEffect(() => {
@@ -160,7 +179,10 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
   if (!isVisible) return null;
 
   return (
-    <div className="fixed inset-0 bg-white bg-opacity-95 flex items-center justify-center backdrop-blur-sm z-[100]">
+    <div 
+      className="fixed inset-0 bg-white bg-opacity-95 flex items-center justify-center backdrop-blur-sm z-[100]"
+      onClick={handleBackdropClick}
+    >
       <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden">
         {/* Header */}
         <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-6">
@@ -180,11 +202,12 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
                 <div className="text-xl font-mono font-bold">{formatTime(elapsedTime)}</div>
               </div>
               {onCancel && (
-                <button 
+                <button
                   onClick={onCancel}
-                  className="w-8 h-8 bg-white bg-opacity-20 rounded-lg flex items-center justify-center hover:bg-opacity-30 transition-colors"
+                  className="text-white hover:text-gray-200 transition-colors p-2"
+                  title="Fechar"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-6 h-6" />
                 </button>
               )}
             </div>
@@ -356,9 +379,18 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
                       </div>
                     );
                   })}
-                  <div className="text-green-400 opacity-75 animate-pulse">
-                    ▋ Processando...
-                  </div>
+                  {/* ✅ MODIFICADO: Só mostrar "Processando..." se não estiver em conclusão */}
+                  {!showCompletion && (
+                    <div className="text-green-400 opacity-75 animate-pulse">
+                      ▋ Processando...
+                    </div>
+                  )}
+                  {/* ✅ ADICIONADO: Indicador de conclusão */}
+                  {showCompletion && (
+                    <div className="text-green-400 font-bold animate-none mt-4 p-2 bg-green-900 bg-opacity-20 rounded">
+                      ✅ Processamento concluído - Todos os logs capturados
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="flex items-center justify-center h-full text-gray-500">
@@ -403,6 +435,62 @@ const EnhancedLoadingScreen: React.FC<EnhancedLoadingProps> = ({
             )}
           </div>
         </div>
+
+        {/* Seção de Conclusão */}
+        {showCompletion && completionData && (
+          <div className="bg-green-50 border-t border-green-200 p-6">
+            <div className="text-center mb-4">
+              <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                <CheckCircle className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-xl font-bold text-green-800 mb-2">
+                ✅ Fluxograma Gerado com Sucesso!
+              </h3>
+              <p className="text-green-700">
+                "{completionData.title}" foi criado e está pronto para uso.
+              </p>
+            </div>
+
+            {/* Relatório Final */}
+            <div className="bg-white rounded-lg p-4 border border-green-200">
+              <h4 className="font-semibold text-gray-800 mb-3">📊 Relatório Final</h4>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-gray-600">Tipo de geração:</span>
+                  <span className="font-medium ml-2">
+                    {completionData.type === 'ai_generated' ? '🤖 IA Avançada' : '⚡ IA Local (Fallback)'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-600">Horário de conclusão:</span>
+                  <span className="font-medium ml-2">{completionData.timestamp.toLocaleTimeString()}</span>
+                </div>
+                {completionData.stats?.nodeCount && (
+                  <div>
+                    <span className="text-gray-600">Nós criados:</span>
+                    <span className="font-medium ml-2">{completionData.stats.nodeCount}</span>
+                  </div>
+                )}
+                {completionData.stats?.aiQualityScore && (
+                  <div>
+                    <span className="text-gray-600">Score de qualidade:</span>
+                    <span className="font-medium ml-2">{completionData.stats.aiQualityScore}/100</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Botão para visualizar */}
+            <div className="text-center mt-4">
+              <button
+                onClick={onCancel}
+                className="px-6 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
+              >
+                Ver Fluxograma Gerado
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Footer com indicadores */}
         <div className="bg-gray-50 px-6 py-4 border-t">

@@ -70,6 +70,12 @@ const App = () => {
     currentSidebarEdgeDataRef
   } = useAppState();
 
+  // =============== ESTADOS PARA CONCLUSÃO ===============
+  const [showCompletionScreen, setShowCompletionScreen] = useState(false);
+  const [completionData, setCompletionData] = useState<any>(null);
+  // ADICIONAR novo estado de transição:
+  const [isTransitioning, setIsTransitioning] = useState(false);
+
   // =============== LÓGICA DE TEMPLATES ===============
 const {
   showTemplateSuccess,
@@ -330,24 +336,43 @@ const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => 
     setAiModalManuallyClosed(true);
   };
 
-  // Handler para geração com IA
-// =============== FUNÇÃO MODIFICADA: handleAIGeneration ===============
+  // =============== NOVO HANDLER PARA FECHAR CONCLUSÃO ===============
+  const handleCloseCompletion = () => {
+    setShowCompletionScreen(false);
+    setCompletionData(null);
+    setShowAIGenerator(false);
+    setAiModalManuallyClosed(false);
+  };
+
+  // =============== FUNÇÃO MODIFICADA: handleAIGeneration ===============
 const handleAIGeneration = async (prompt: string, options: GenerationOptions) => {
   setAiGenerating(true);
+  setIsTransitioning(false); // Reset do estado de transição
+  
   try {
     try {
       const result = await AIFlowchartService.generateFlowchart(prompt, options);
+      
       // Carregar no canvas
       if (loadCanvasDataFuncRef.current) {
         loadCanvasDataFuncRef.current(result.nodes, result.edges);
       }
       setFlowTitle(result.title);
-      setShowAIGenerator(false);
-      setAiModalManuallyClosed(false);
       
-      setTimeout(() => {
-        alert(`🚀 Fluxograma "${result.title}" gerado com IA real!`);
-      }, 500);
+      // ✅ Iniciar transição para conclusão
+      setIsTransitioning(true);
+      
+      // ✅ Aguardar logs finais serem processados
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
+      setCompletionData({
+        success: true,
+        title: result.title,
+        type: 'ai_generated',
+        timestamp: new Date(),
+        stats: result.metadata || {}
+      });
+      setShowCompletionScreen(true);
       
     } catch (apiError) {
       console.warn('⚠️ API falhou, tentando fallback local:', apiError);
@@ -359,36 +384,41 @@ const handleAIGeneration = async (prompt: string, options: GenerationOptions) =>
           loadCanvasDataFuncRef.current(fallbackResult.nodes, fallbackResult.edges);
         }
         setFlowTitle(fallbackResult.title);
-        setShowAIGenerator(false);
-        setAiModalManuallyClosed(false);
         
-        setTimeout(() => {
-          alert(`✨ Fluxograma "${fallbackResult.title}" gerado com fallback!`);
-        }, 500);
+        // ✅ Mesmo processo para fallback
+        setIsTransitioning(true);
+        await new Promise(resolve => setTimeout(resolve, 800));
+        
+        setCompletionData({
+          success: true,
+          title: fallbackResult.title,
+          type: 'fallback_generated',
+          timestamp: new Date(),
+          stats: fallbackResult.metadata || {}
+        });
+        setShowCompletionScreen(true);
         
       } catch (fallbackError) {
         console.error('❌ Fallback também falhou:', fallbackError);
-        
         await simulateBasicFlowchart(prompt, options);
-        
-        setShowAIGenerator(false);
-        setAiModalManuallyClosed(false);
       }
     }
     
   } catch (generalError) {
     console.error('❌ Erro geral na geração:', generalError);
     alert(`❌ Erro ao gerar fluxograma`);
-    
     setShowAIGenerator(false);
   } finally {
-    setAiGenerating(false);
-    // 🔧 ADICIONADO: Cleanup do callback de progresso
-    AIFlowchartService.removeProgressCallback();
+    // ✅ Delay para garantir que conclusão seja mostrada
+    setTimeout(() => {
+      setAiGenerating(false);
+      setIsTransitioning(false);
+    }, 300);
+    // Não remover callback aqui - deixar para o modal
   }
 };
 
-// ============== ADICIONAR função de backup simples ==============
+// ============== MODIFICAR função de backup simples ==============
 
 const simulateBasicFlowchart = async (prompt: string, options: GenerationOptions): Promise<void> => {
 
@@ -537,14 +567,20 @@ await new Promise(resolve => setTimeout(resolve, 8000)); // Simular delay
   }
 
   setFlowTitle(basicTitle);
-  //setShowAIGenerator(false);
-  //setAiModalManuallyClosed(false);
 
-  setTimeout(() => {
-    alert(`🔧 Fluxograma "${basicTitle}" gerado como backup!\n\n` +
-          `⚠️ Sistema de IA temporariamente indisponível.\n\n` +
-          `🎨 Você pode editá-lo e personalizá-lo usando as ferramentas da sidebar.`);
-  }, 500);
+  // ✅ ADICIONAR estas linhas antes de setCompletionData:
+  setIsTransitioning(true);
+  await new Promise(resolve => setTimeout(resolve, 500));
+
+  // ✅ SUBSTITUIR ALERT POR TELA DE CONCLUSÃO
+  setCompletionData({
+    success: true,
+    title: basicTitle,
+    type: 'backup_generated',
+    timestamp: new Date(),
+    stats: { message: 'Sistema de IA temporariamente indisponível. Fluxograma básico gerado como backup.' }
+  });
+  setShowCompletionScreen(true);
 };
 
   // Handlers para edição de fluxos
@@ -702,11 +738,15 @@ const handleCloneFlow = useCallback((clonedFlow: PublishedFlow) => {
               />
             </div>
 
+            {/* =============== MODIFICAÇÃO DO AIGeneratorModal =============== */}
             <AIGeneratorModal
-              isOpen={showAIGenerator || aiGenerating}
+              isOpen={showAIGenerator || aiGenerating || isTransitioning || showCompletionScreen}
               onClose={handleCloseAIGenerator}
-              isLoading={aiGenerating}
+              isLoading={aiGenerating && !isTransitioning}
               onGenerateFlowchart={handleAIGeneration}
+              showCompletionScreen={showCompletionScreen}
+              completionData={completionData}
+              onCloseCompletion={handleCloseCompletion}
             />
           </>
         ) : currentRoute === 'publisher' ? (
