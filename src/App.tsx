@@ -1,13 +1,10 @@
 // App.tsx - Orquestrador Principal
 import type { Node, Edge } from "reactflow";
-import { MarkerType } from "reactflow";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import Criacao from "./pages/Criacao";
 import Publisher from "./pages/Publisher";
 import PublicViewerPage from "./pages/PublicViewerPage";
-import AIGeneratorModal from "./components/AIGeneratorModal";
-import { AIFlowchartService, type GenerationOptions } from './services/aiService';
 
 // Importar os arquivos de conteúdo específico
 import { useAppState } from "./hooks/useAppState";
@@ -49,15 +46,7 @@ const App = () => {
     setCurrentEdges,
     editingFlowId,
     setEditingFlowId,
-    
-    // Estados do AI Generator
-    showAIGenerator,
-    setShowAIGenerator,
-    aiGenerating,
-    setAiGenerating,
-    aiModalManuallyClosed,
-    setAiModalManuallyClosed,
-    
+  
     // Estados do template global
     globalTemplate,
     setGlobalTemplate,
@@ -69,12 +58,6 @@ const App = () => {
     currentSidebarNodeDataRef,
     currentSidebarEdgeDataRef
   } = useAppState();
-
-  // =============== ESTADOS PARA CONCLUSÃO ===============
-  const [showCompletionScreen, setShowCompletionScreen] = useState(false);
-  const [completionData, setCompletionData] = useState<any>(null);
-  // ADICIONAR novo estado de transição:
-  const [isTransitioning, setIsTransitioning] = useState(false);
 
   // =============== LÓGICA DE TEMPLATES ===============
 const {
@@ -114,11 +97,8 @@ const {
     setSelectedEdge,
     setSelectedNodes,
     setSelectedEdges,
-    setShowAIGenerator,
-    setAiModalManuallyClosed,
     currentNodes,
     editingFlowId,
-    aiModalManuallyClosed,
     currentRoute
   });
 
@@ -330,280 +310,6 @@ const setLoadCanvasDataFunc = (func: (nodes: Node[], edges: Edge[]) => void) => 
   }
 }, [pendingFlowData, loadCanvasDataFuncRef.current]);
 
-  // Handler para fechamento do AI Generator
-  const handleCloseAIGenerator = () => {
-    setShowAIGenerator(false);
-    setAiModalManuallyClosed(true);
-  };
-
-  // =============== NOVO HANDLER PARA FECHAR CONCLUSÃO ===============
-  const handleCloseCompletion = () => {
-    setShowCompletionScreen(false);
-    setCompletionData(null);
-    setShowAIGenerator(false);
-    setAiModalManuallyClosed(false);
-  };
-
-  // =============== FUNÇÃO MODIFICADA: handleAIGeneration ===============
-const handleAIGeneration = async (prompt: string, options: GenerationOptions) => {
-  setAiGenerating(true);
-  setIsTransitioning(false); // Reset do estado de transição
-  
-  // ✅ LOGS DE DEBUG PARA VERIFICAR OPTIONS RECEBIDAS
-  console.log('🚀 Iniciando geração AI...', { prompt, options });
-  console.log('📐 [App.tsx] Direção recebida:', options.direction);
-  console.log('📋 [App.tsx] Options completas:', JSON.stringify(options, null, 2));
-  
-  // ✅ VALIDAÇÃO DE OPTIONS
-  if (!options || typeof options !== 'object') {
-    console.error('❌ [App.tsx] Options inválidas recebidas:', options);
-    throw new Error('Opções de geração inválidas');
-  }
-  
-  if (!options.direction) {
-    console.warn('⚠️ [App.tsx] Direction não definida, usando vertical como padrão');
-    options.direction = 'vertical';
-  }
-  
-  try {
-    try {
-      // ✅ LOG ANTES DE ENVIAR PARA AI SERVICE
-      console.log('📤 [App.tsx] Enviando options para AIService (generateFlowchart):', options);
-      
-      const result = await AIFlowchartService.generateFlowchart(prompt, options);
-      
-      // Carregar no canvas
-      if (loadCanvasDataFuncRef.current) {
-        loadCanvasDataFuncRef.current(result.nodes, result.edges);
-      }
-      setFlowTitle(result.title);
-      
-      // ✅ Iniciar transição para conclusão
-      setIsTransitioning(true);
-      
-      // ✅ Aguardar logs finais serem processados
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      setCompletionData({
-        success: true,
-        title: result.title,
-        type: 'ai_generated',
-        timestamp: new Date(),
-        stats: result.metadata || {}
-      });
-      setShowCompletionScreen(true);
-      
-    } catch (apiError) {
-      console.warn('⚠️ API falhou, tentando fallback local:', apiError);
-      
-      try {
-        // ✅ LOG ANTES DE ENVIAR PARA FALLBACK
-        console.log('📤 [App.tsx] Enviando options para AIService (generateFallbackFlowchart):', options);
-        
-        const fallbackResult = await AIFlowchartService.generateFallbackFlowchart(prompt, options);
-        
-        if (loadCanvasDataFuncRef.current) {
-          loadCanvasDataFuncRef.current(fallbackResult.nodes, fallbackResult.edges);
-        }
-        setFlowTitle(fallbackResult.title);
-        
-        // ✅ Mesmo processo para fallback
-        setIsTransitioning(true);
-        await new Promise(resolve => setTimeout(resolve, 800));
-        
-        setCompletionData({
-          success: true,
-          title: fallbackResult.title,
-          type: 'fallback_generated',
-          timestamp: new Date(),
-          stats: fallbackResult.metadata || {}
-        });
-        setShowCompletionScreen(true);
-        
-      } catch (fallbackError) {
-        console.error('❌ Fallback também falhou:', fallbackError);
-        await simulateBasicFlowchart(prompt, options);
-      }
-    }
-    
-  } catch (generalError) {
-    console.error('❌ Erro geral na geração:', generalError);
-    alert(`❌ Erro ao gerar fluxograma`);
-    setShowAIGenerator(false);
-  } finally {
-    // ✅ Delay para garantir que conclusão seja mostrada
-    setTimeout(() => {
-      setAiGenerating(false);
-      setIsTransitioning(false);
-    }, 300);
-    // Não remover callback aqui - deixar para o modal
-  }
-};
-
-// ============== MODIFICAR função de backup simples ==============
-
-const simulateBasicFlowchart = async (prompt: string, options: GenerationOptions): Promise<void> => {
-
-  
-await new Promise(resolve => setTimeout(resolve, 8000)); // Simular delay
-  
-  const basicNodes: Node[] = [
-    {
-      id: `node-${Date.now()}-1`,
-      type: 'custom',
-      position: { x: 400, y: 100 },
-      data: {
-        label: 'ellipse',
-        text: 'Início',
-        backgroundColor: '#10b981',
-        borderColor: '#059669',
-        textColor: '#ffffff',
-        fontSize: 14,
-        fontFamily: 'Inter',
-        textAlign: 'center',
-        isBold: false,
-        isItalic: false,
-        isStrikethrough: false,
-        nodeWidth: 'auto',
-        nodeHeight: 'auto',
-        padding: 16,
-        borderWidth: 2,
-        borderRadius: 50,
-        hasShadow: true,
-        shadowOpacity: 0.1,
-        nodeOpacity: 1,
-        selectedIcon: options.addIcons ? '🚀' : '',
-        isInteractive: false,
-        actionType: 'none',
-        linkedFlowId: '',
-        customContent: {},
-      }
-    },
-    {
-      id: `node-${Date.now()}-2`,
-      type: 'custom',
-      position: { x: 400, y: 350 },
-      data: {
-        label: 'square',
-        text: prompt.includes('login') ? 'Validar Credenciais' : 
-              prompt.includes('pagamento') ? 'Processar Pagamento' :
-              'Processar Dados',
-        backgroundColor: '#3b82f6',
-        borderColor: '#1d4ed8',
-        textColor: '#ffffff',
-        fontSize: 14,
-        fontFamily: 'Inter',
-        textAlign: 'center',
-        isBold: false,
-        isItalic: false,
-        isStrikethrough: false,
-        nodeWidth: 'auto',
-        nodeHeight: 'auto',
-        padding: 16,
-        borderWidth: 2,
-        borderRadius: 8,
-        hasShadow: true,
-        shadowOpacity: 0.1,
-        nodeOpacity: 1,
-        selectedIcon: options.addIcons ? '⚙️' : '',
-        isInteractive: false,
-        actionType: 'none',
-        linkedFlowId: '',
-        customContent: {},
-      }
-    },
-    {
-      id: `node-${Date.now()}-3`,
-      type: 'custom',
-      position: { x: 400, y: 600 },
-      data: {
-        label: 'ellipse',
-        text: 'Concluído',
-        backgroundColor: '#10b981',
-        borderColor: '#059669',
-        textColor: '#ffffff',
-        fontSize: 14,
-        fontFamily: 'Inter',
-        textAlign: 'center',
-        isBold: false,
-        isItalic: false,
-        isStrikethrough: false,
-        nodeWidth: 'auto',
-        nodeHeight: 'auto',
-        padding: 16,
-        borderWidth: 2,
-        borderRadius: 50,
-        hasShadow: true,
-        shadowOpacity: 0.1,
-        nodeOpacity: 1,
-        selectedIcon: options.addIcons ? '✅' : '',
-        isInteractive: false,
-        actionType: 'none',
-        linkedFlowId: '',
-        customContent: {},
-      }
-    }
-  ];
-
-  const basicEdges: Edge[] = [
-    {
-      id: `edge-${Date.now()}-1`,
-      source: basicNodes[0].id,
-      target: basicNodes[1].id,
-      sourceHandle: 'bottom',
-      targetHandle: 'top',
-      type: 'smoothstep',
-      animated: true,
-      style: { stroke: '#374151', strokeWidth: 2, opacity: 1 },
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        width: 20,
-        height: 20,
-        color: '#374151',
-      }
-    },
-    {
-      id: `edge-${Date.now()}-2`,
-      source: basicNodes[1].id,
-      target: basicNodes[2].id,
-      sourceHandle: 'bottom',
-      targetHandle: 'top',
-      type: 'smoothstep',
-      animated: true,
-      style: { stroke: '#374151', strokeWidth: 2, opacity: 1 },
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        width: 20,
-        height: 20,
-        color: '#374151',
-      }
-    }
-  ];
-
-  const basicTitle = prompt.includes('login') ? 'Sistema de Login Básico' :
-                    prompt.includes('pagamento') ? 'Processo de Pagamento Básico' :
-                    'Processo Básico';
-
-  if (loadCanvasDataFuncRef.current) {
-    loadCanvasDataFuncRef.current(basicNodes, basicEdges);
-  }
-
-  setFlowTitle(basicTitle);
-
-  // ✅ ADICIONAR estas linhas antes de setCompletionData:
-  setIsTransitioning(true);
-  await new Promise(resolve => setTimeout(resolve, 500));
-
-  // ✅ SUBSTITUIR ALERT POR TELA DE CONCLUSÃO
-  setCompletionData({
-    success: true,
-    title: basicTitle,
-    type: 'backup_generated',
-    timestamp: new Date(),
-    stats: { message: 'Sistema de IA temporariamente indisponível. Fluxograma básico gerado como backup.' }
-  });
-  setShowCompletionScreen(true);
-};
 
   // Handlers para edição de fluxos
 const handleEditFlow = (flowId: string) => {
@@ -760,16 +466,6 @@ const handleCloneFlow = useCallback((clonedFlow: PublishedFlow) => {
               />
             </div>
 
-            {/* =============== MODIFICAÇÃO DO AIGeneratorModal =============== */}
-            <AIGeneratorModal
-              isOpen={showAIGenerator || aiGenerating || isTransitioning || showCompletionScreen}
-              onClose={handleCloseAIGenerator}
-              isLoading={aiGenerating && !isTransitioning}
-              onGenerateFlowchart={handleAIGeneration}
-              showCompletionScreen={showCompletionScreen}
-              completionData={completionData}
-              onCloseCompletion={handleCloseCompletion}
-            />
           </>
         ) : currentRoute === 'publisher' ? (
           <div style={{ position: 'relative', flex: 1 }}>

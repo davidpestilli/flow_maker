@@ -10,11 +10,8 @@ interface RouteHandlersProps {
   setSelectedEdge: (edge: Edge | null) => void;
   setSelectedNodes: (nodes: Node[]) => void;
   setSelectedEdges: (edges: Edge[]) => void;
-  setShowAIGenerator: (show: boolean) => void;
-  setAiModalManuallyClosed: (closed: boolean) => void;
   currentNodes: Node[];
   editingFlowId: string | null;
-  aiModalManuallyClosed: boolean;
   currentRoute: 'creator' | 'publisher' | 'public-view';
 }
 
@@ -26,11 +23,8 @@ export const useRouteHandlers = ({
   setSelectedEdge,
   setSelectedNodes,
   setSelectedEdges,
-  setShowAIGenerator,
-  setAiModalManuallyClosed,
   currentNodes,
   editingFlowId,
-  aiModalManuallyClosed,
   currentRoute
 }: RouteHandlersProps) => {
 
@@ -57,16 +51,7 @@ export const useRouteHandlers = ({
     setSelectedEdge(null);
     setSelectedNodes([]);
     setSelectedEdges([]);
-
-    // Só mostrar AI Generator se não foi fechado manualmente
-    if (tab === 'creator' && currentNodes.length === 0 && !editingFlowId && !aiModalManuallyClosed) {
-      setShowAIGenerator(true);
-    }
     
-    // Resetar AI modal quando mudar para Publisher
-    if (tab === 'publisher') {
-      setAiModalManuallyClosed(false);
-    }
   }, [
     setActiveTab,
     currentRoute,
@@ -77,8 +62,6 @@ export const useRouteHandlers = ({
     setSelectedEdges,
     currentNodes.length,
     editingFlowId,
-    aiModalManuallyClosed,
-    setShowAIGenerator
   ]);
 
   return {

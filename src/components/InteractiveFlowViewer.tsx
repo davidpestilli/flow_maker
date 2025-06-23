@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useMemo } from 'react'; // ← Adicionar apenas useMemo
 import ReactFlow, {
   ReactFlowProvider,
   Background,
@@ -316,6 +316,7 @@ const normalizeEdgesForViewing = (edges: Edge[]) => {
   });
 };
 
+// ✅ MOVIDO PARA FORA: edgeTypes estático para evitar warnings
 const edgeTypes = {
   draggableStep: DraggableStepEdge,
 };
@@ -340,44 +341,46 @@ const InteractiveFlowViewerContent = ({
   // NOVO: Referência para o wrapper do ReactFlow (para containers)
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
 
-  // Preparar nós com indicadores visuais para interatividade e suporte a containers
-  const interactiveNodes = flow.nodes.map(node => {
-    const isInteractive = node.data.isInteractive && node.data.actionType !== 'none';
-    
-    // NOVO: Determinar o tipo correto do nó (incluindo containers)
-    let nodeType = 'custom';
-    if (ContainerUtils.isContainerType(node.data.label)) {
-      nodeType = node.data.label; // containerSimple, poolHorizontal3, etc.
-    }
-    
-    return {
-      ...node,
-      type: nodeType, // ATUALIZADO: Usar tipo específico para containers
-      data: {
-        ...node.data,
-        // Não modificar o texto do nó - mantém original
-        text: node.data.text || node.data.label,
-        // Adicionar flag para renderização especial no modo interativo
-        _isInteractiveMode: !isEditMode,
-        _isClickable: isInteractive,
-        // NOVO: Garantir que containers tenham Z-index baixo
+  // ✅ MEMOIZAR: Preparar nós com indicadores visuais para interatividade e suporte a containers
+  const interactiveNodes = useMemo(() => {
+    return flow.nodes.map(node => {
+      const isInteractive = node.data.isInteractive && node.data.actionType !== 'none';
+      
+      // NOVO: Determinar o tipo correto do nó (incluindo containers)
+      let nodeType = 'custom';
+      if (ContainerUtils.isContainerType(node.data.label)) {
+        nodeType = node.data.label; // containerSimple, poolHorizontal3, etc.
+      }
+      
+      return {
+        ...node,
+        type: nodeType, // ATUALIZADO: Usar tipo específico para containers
+        data: {
+          ...node.data,
+          // Não modificar o texto do nó - mantém original
+          text: node.data.text || node.data.label,
+          // Adicionar flag para renderização especial no modo interativo
+          _isInteractiveMode: !isEditMode,
+          _isClickable: isInteractive,
+          // NOVO: Garantir que containers tenham Z-index baixo
+          zIndex: ContainerUtils.isContainerType(node.data.label) ? 
+            Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES,
+          // NOVO: Inicializar containerData se for um container
+          containerData: ContainerUtils.isContainerType(node.data.label) ? 
+            (node.data.containerData || ContainerUtils.createDefaultContainerData(node.data.label)) : 
+            undefined
+        },
+        selected: false, // Garantir que não esteja selecionado
+        dragging: false,
+        // NOVO: Containers têm Z-index baixo
         zIndex: ContainerUtils.isContainerType(node.data.label) ? 
-          Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES,
-        // NOVO: Inicializar containerData se for um container
-        containerData: ContainerUtils.isContainerType(node.data.label) ? 
-          (node.data.containerData || ContainerUtils.createDefaultContainerData(node.data.label)) : 
-          undefined
-      },
-      selected: false, // Garantir que não esteja selecionado
-      dragging: false,
-      // NOVO: Containers têm Z-index baixo
-      zIndex: ContainerUtils.isContainerType(node.data.label) ? 
-        Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES
-    };
-  });
+          Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES
+      };
+    });
+  }, [flow.nodes, isEditMode]); // ✅ Dependências corretas
 
-  // Normalizar edges para garantir visibilidade e handles corretos
-  const normalizedEdges = normalizeEdgesForViewing(flow.edges);
+  // ✅ MEMOIZAR: Normalizar edges para garantir visibilidade e handles corretos
+  const normalizedEdges = useMemo(() => normalizeEdgesForViewing(flow.edges), [flow.edges]);
 
   const [nodes, setNodes, onNodesChangeInternal] = useNodesState(interactiveNodes);
   const [edges, setEdges, onEdgesChangeInternal] = useEdgesState(normalizedEdges);
@@ -405,116 +408,133 @@ const InteractiveFlowViewerContent = ({
   }, [setNodes]);
 
   // ✨ NOVA FUNÇÃO: Callback para atualização de dados de containers
-const handleContainerDataUpdate = useCallback((nodeId: string, newContainerData: ContainerData) => {
-  
-  setNodes((currentNodes) =>
-    currentNodes.map((node) =>
-      node.id === nodeId
-        ? {
-            ...node,
-            data: {
-              ...node.data,
-              containerData: newContainerData,
-              // Atualizar também o label/text para consistência
-              label: newContainerData.title,
-              text: newContainerData.title,
-            },
-          }
-        : node
-    )
-  );
-}, [setNodes]);
+  const handleContainerDataUpdate = useCallback((nodeId: string, newContainerData: ContainerData) => {
+    setNodes((currentNodes) =>
+      currentNodes.map((node) =>
+        node.id === nodeId
+          ? {
+              ...node,
+              data: {
+                ...node.data,
+                containerData: newContainerData,
+                // Atualizar também o label/text para consistência
+                label: newContainerData.title,
+                text: newContainerData.title,
+              },
+            }
+          : node
+      )
+    );
+  }, [setNodes]);
 
-  // NOVO: Tipos de nó incluindo containers
-  const nodeTypes = {
+  // ✅ MEMOIZAR: Tipos de nó incluindo containers para evitar warnings
+  const nodeTypes = useMemo(() => ({
     custom: (props: any) => <CustomNode {...props} onTextUpdate={handleNodeTextUpdate} />,
     // NOVOS: Containers
-containerSimple: (props: any) => (
-  <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
-),
-poolHorizontal3: (props: any) => (
-  <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
-),
-poolHorizontalAlt: (props: any) => (
-  <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
-),
-poolVertical3: (props: any) => (
-  <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
-),
-poolVerticalAlt: (props: any) => (
-  <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
-),
-listContainer: (props: any) => (
-  <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
-)
-  };
+    containerSimple: (props: any) => (
+      <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+    ),
+    poolHorizontal3: (props: any) => (
+      <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+    ),
+    poolHorizontalAlt: (props: any) => (
+      <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+    ),
+    poolVertical3: (props: any) => (
+      <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+    ),
+    poolVerticalAlt: (props: any) => (
+      <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+    ),
+    listContainer: (props: any) => (
+      <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+    )
+  }), [handleNodeTextUpdate, handleContainerDataUpdate]); // ✅ Dependências corretas
 
-  // Handler para cliques em nós
+  // ✅ CORREÇÃO PRINCIPAL: Handler para cliques em nós - remover bloqueio de containers
   const handleNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
     event.stopPropagation();
     
-    // NOVO: Não processar cliques em containers ou modo de edição
-    if (isEditMode || ContainerUtils.isContainerType(node.data.label)) {
+    console.log('🖱️ Clique detectado no nó:', {
+      nodeId: node.id,
+      isEditMode,
+      nodeData: node.data
+    });
+    
+    // CORREÇÃO: Não processar cliques apenas no modo de edição (removido bloqueio de containers)
+    if (isEditMode) {
+      console.log('🔧 Modo de edição ativo - clique ignorado');
       return;
     }
     
     const nodeData = node.data;
 
-    
-    // Verificar se o nó é interativo
+    // CORREÇÃO: Verificar se o nó é interativo independente do tipo
     if (!nodeData.isInteractive || nodeData.actionType === 'none') {
-
+      console.log('🔍 Nó não é interativo:', {
+        nodeId: node.id,
+        isInteractive: nodeData.isInteractive,
+        actionType: nodeData.actionType,
+        nodeType: node.type,
+        nodeLabel: nodeData.label
+      });
       return; // Nó não é clicável
     }
 
-
+    console.log('🎯 Clique em nó interativo:', {
+      nodeId: node.id,
+      actionType: nodeData.actionType,
+      isContainer: ContainerUtils.isContainerType(nodeData.label)
+    });
 
     if (nodeData.actionType === 'custom') {
       // Mostrar conteúdo personalizado
       const content = nodeData.customContent || {};
-
+      console.log('📝 Abrindo conteúdo personalizado:', content);
       setModalContent(content);
       setShowContentModal(true);
     } else if (nodeData.actionType === 'subflow') {
       // Mostrar sub-fluxograma
       const linkedFlow = publishedFlows.find(f => f.id === nodeData.linkedFlowId);
-
+      
       if (linkedFlow) {
+        console.log('📊 Abrindo sub-fluxograma:', linkedFlow.title);
         setSelectedSubFlow(linkedFlow);
         setShowSubFlowModal(true);
       } else {
-
+        console.warn('⚠️ Sub-fluxograma não encontrado:', nodeData.linkedFlowId);
+        alert('Sub-fluxograma não encontrado. Verifique se o fluxograma ainda existe.');
       }
     }
-  }, [publishedFlows, isEditMode]);
+  }, [publishedFlows, isEditMode]); // ✅ Dependências corretas
 
-// NOVO: Handler para conexões (apenas no modo de edição)
-const onConnect: OnConnect = useCallback(
-  (params: Edge | Connection) => {
-    if (isEditMode) {
-      // Criar nova edge com zIndex configurado
-      const newEdge = {
-        ...params,
-        id: 'id' in params ? params.id : `edge-${Date.now()}`,
-        type: 'smoothstep',
-        zIndex: 5, // ← ADICIONAR Z-INDEX AQUI
-        style: { 
-          stroke: '#374151', 
-          strokeWidth: 2 
-        },
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-          width: 20,
-          height: 20,
-          color: '#374151',
-        }
-      };
-      
-      setEdges((eds) => addEdge(newEdge, eds));
-    }
-  },
-  [isEditMode, setEdges]
-);
+  // NOVO: Handler para conexões (apenas no modo de edição)
+  const onConnect: OnConnect = useCallback(
+    (params: Edge | Connection) => {
+      if (isEditMode) {
+        // Criar nova edge com zIndex configurado
+        const newEdge = {
+          ...params,
+          id: 'id' in params ? params.id : `edge-${Date.now()}`,
+          type: 'smoothstep',
+          zIndex: 5, // ← ADICIONAR Z-INDEX AQUI
+          style: { 
+            stroke: '#374151', 
+            strokeWidth: 2 
+          },
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            width: 20,
+            height: 20,
+            color: '#374151',
+          }
+        };
+        
+        setEdges((eds) => addEdge(newEdge, eds));
+      }
+    },
+    [isEditMode, setEdges]
+  );
 
   // NOVO: Handler para drop (criação de novos nós, incluindo containers)
   const onDrop = useCallback(
@@ -623,7 +643,6 @@ const onConnect: OnConnect = useCallback(
     }
   }, [edges, isEditMode, onEdgesChange]);
 
-
   return (
     <>
       {/* NOVO: Wrapper com ref para drag and drop de containers */}
@@ -638,8 +657,8 @@ const onConnect: OnConnect = useCallback(
           onNodeDragStop={handleNodeDragStop}
           onDrop={onDrop}
           onDragOver={onDragOver}
-          nodeTypes={nodeTypes} // ATUALIZADO: Inclui containers
-          edgeTypes={edgeTypes}
+          nodeTypes={nodeTypes} // ✅ Agora memoizado
+          edgeTypes={edgeTypes} // ✅ Agora estático
           nodesDraggable={isEditMode} // ATUALIZADO: Baseado no modo
           nodesConnectable={isEditMode} // ATUALIZADO: Baseado no modo
           elementsSelectable={isEditMode} // ATUALIZADO: Baseado no modo
@@ -736,6 +755,10 @@ const onConnect: OnConnect = useCallback(
           <p className="text-xs text-gray-400">
             Containers: {nodes.filter(n => ContainerUtils.isContainerType(n.data?.label)).length}
           </p>
+          {/* ✅ ADICIONADO: Info sobre nós interativos */}
+          <p className="text-xs text-gray-400">
+            Interativos: {nodes.filter(n => n.data.isInteractive && n.data.actionType !== 'none').length}
+          </p>
         </div>
       </div>
     )}
@@ -811,4 +834,3 @@ const InteractiveFlowViewer = (props: InteractiveFlowViewerProps) => {
 };
 
 export default InteractiveFlowViewer;
-
