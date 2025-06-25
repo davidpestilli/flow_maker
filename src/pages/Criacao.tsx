@@ -41,6 +41,59 @@ interface CriacaoCanvasProps {
   setLoadCanvasDataFunc?: (func: (nodes: Node[], edges: Edge[]) => void) => void;
 }
 
+// 🚀 NOVO: Componente de feedback visual para conexões desacopláveis
+const DetachableConnectionsOverlay = ({ 
+  detachableMode, 
+  draggedEdge, 
+  hoveredNode,
+  mousePosition 
+}: {
+  detachableMode: boolean;
+  draggedEdge: string | null;
+  hoveredNode: string | null;
+  mousePosition: { x: number; y: number };
+}) => {
+  if (!detachableMode && !draggedEdge) return null;
+  
+  return (
+    <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 1000 }}>
+      {/* Indicador de modo ativo */}
+      {detachableMode && !draggedEdge && (
+        <div className="absolute top-4 left-4 bg-blue-500 text-white px-3 py-1 rounded-lg text-sm font-medium shadow-lg">
+          🔗 Modo Reconexão Ativo
+        </div>
+      )}
+      
+      {/* Feedback durante drag */}
+      {draggedEdge && (
+        <>
+          {/* Indicador de instrução */}
+          <div className="absolute top-4 left-4 bg-yellow-500 text-white px-3 py-2 rounded-lg text-sm font-medium shadow-lg">
+            🎯 Aproxime de um nó para reconectar • ESC para cancelar
+          </div>
+          
+          {/* Cursor personalizado */}
+          <div 
+            className="absolute w-4 h-4 bg-yellow-500 border-2 border-white rounded-full shadow-lg transform -translate-x-2 -translate-y-2 pointer-events-none"
+            style={{
+              left: mousePosition.x,
+              top: mousePosition.y,
+              transition: 'left 0.1s ease, top 0.1s ease'
+            }}
+          />
+          
+          {/* Indicador de target válido */}
+          {hoveredNode && (
+            <div className="absolute top-16 left-4 bg-green-500 text-white px-3 py-1 rounded-lg text-sm font-medium shadow-lg">
+              ✅ Clique para reconectar aqui
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
 // Componente CriacaoCanvas
 const CriacaoCanvas = ({ 
   selectedNode: _selectedNode,
@@ -57,6 +110,13 @@ const CriacaoCanvas = ({
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const { project } = useReactFlow();
   const [showInstructions, setShowInstructions] = useState(true);
+
+  // 🚀 NOVO: Estado para conexões desacopláveis
+  const [detachableMode, setDetachableMode] = useState(false);
+  const [draggedEdge, setDraggedEdge] = useState<string | null>(null);
+  const [hoveredNode, setHoveredNode] = useState<string | null>(null);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [originalEdge, setOriginalEdge] = useState<Edge | null>(null);
 
 // Callback para atualização de texto inline
 const handleNodeTextUpdate = useCallback((nodeId: string, newText: string) => {
@@ -136,6 +196,53 @@ const nodeTypes = useMemo(() => {
     )
   }; // ✨ Note o ; aqui em vez de })
 }, [handleNodeTextUpdate, handleContainerDataUpdate]);
+
+  // 🚀 NOVO: Eventos globais simples para drag (versão simplificada)
+  useEffect(() => {
+    if (!draggedEdge) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      setMousePosition({
+        x: e.clientX,
+        y: e.clientY
+      });
+    };
+
+    const handleMouseUp = () => {
+      // Auto-cancelar se não conectou em um nó
+      if (draggedEdge && originalEdge && !hoveredNode) {
+        console.log('🚫 Cancelando reconexão - não conectado');
+        setEdges(eds => [...eds, originalEdge]);
+        setDraggedEdge(null);
+        setOriginalEdge(null);
+        setHoveredNode(null);
+      }
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [draggedEdge, originalEdge, hoveredNode, setEdges]);
+
+  // 🚀 NOVO: Handler para teclas (ESC para cancelar)
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && draggedEdge && originalEdge) {
+        console.log('🚫 Cancelando reconexão via ESC');
+        setEdges(eds => [...eds, originalEdge]);
+        setDraggedEdge(null);
+        setOriginalEdge(null);
+        setHoveredNode(null);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [draggedEdge, originalEdge, setEdges]);
 
   // NOVA: Função para carregar dados no canvas
   const loadCanvasData = useCallback((newNodes: Node[], newEdges: Edge[]) => {
@@ -472,6 +579,92 @@ const nodeTypes = useMemo(() => {
   // Handler para cliques em nós
   const handleNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
     event.stopPropagation();
+
+    // 🚀 NOVO: Processar reconexão se estiver em modo de drag
+    if (detachableMode && draggedEdge && originalEdge) {
+      event.preventDefault();
+      
+      // Validar se pode reconectar (não pode conectar nó a ele mesmo)
+      if (node.id === originalEdge.source) {
+        console.log('❌ Não é possível conectar nó a ele mesmo');
+        return;
+      }
+      
+      // Verificar se já existe conexão
+      const existingConnection = edges.find(e => 
+        e.source === originalEdge.source && e.target === node.id
+      );
+      
+      if (existingConnection) {
+        console.log('❌ Já existe uma conexão entre estes nós');
+        return;
+      }
+
+      // 🚀 MELHORADO: Detectar o handle mais próximo do clique
+      const rect = event.currentTarget.getBoundingClientRect();
+      const clickX = event.clientX - rect.left;
+      const clickY = event.clientY - rect.top;
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+      
+      // Determinar qual handle está mais próximo do clique
+      let targetHandle = null;
+      const handleThreshold = 20; // pixels de tolerância
+      
+      // Calcular distâncias para cada handle
+      const handles = {
+        top: { x: centerX, y: 0, id: 'top' },
+        right: { x: rect.width, y: centerY, id: 'right' }, 
+        bottom: { x: centerX, y: rect.height, id: 'bottom' },
+        left: { x: 0, y: centerY, id: 'left' }
+      };
+      
+      let minDistance = Infinity;
+      let closestHandle = null;
+      
+      Object.values(handles).forEach(handle => {
+        const distance = Math.sqrt(
+          Math.pow(clickX - handle.x, 2) + Math.pow(clickY - handle.y, 2)
+        );
+        
+        if (distance < minDistance && distance <= handleThreshold) {
+          minDistance = distance;
+          closestHandle = handle.id;
+        }
+      });
+      
+      // Se não clicou próximo de um handle específico, usar conexão automática
+      if (closestHandle) {
+        targetHandle = closestHandle;
+        console.log(`🎯 Conectando no handle específico: ${targetHandle}`);
+      } else {
+        console.log('🎯 Usando conexão automática (centro do nó)');
+      }
+      
+      // Criar nova edge reconectada
+      const reconnectedEdge: Edge = {
+        ...originalEdge,
+        target: node.id,
+        targetHandle: targetHandle // null = automático, string = handle específico
+      };
+      
+      console.log('✅ Reconectando edge:', {
+        from: originalEdge.source,
+        to: node.id,
+        targetHandle: targetHandle,
+        edgeId: draggedEdge,
+        clickPosition: { x: clickX, y: clickY },
+        detectedHandle: closestHandle
+      });
+      
+      // Adicionar nova edge e limpar estado
+      setEdges(eds => [...eds, reconnectedEdge]);
+      setDraggedEdge(null);
+      setOriginalEdge(null);
+      setHoveredNode(null);
+      
+      return;
+    }
     
     onNodeSelect(node);
     onEdgeSelect(null);
@@ -512,7 +705,23 @@ const nodeTypes = useMemo(() => {
         labelStyle: edge.data?.originalLabelStyle || edge.labelStyle || { fill: '#374151' },
       }))
     );
-  }, [onNodeSelect, onEdgeSelect, setNodes, setEdges]);
+  }, [detachableMode, draggedEdge, originalEdge, edges, setEdges, onNodeSelect, onEdgeSelect, setNodes]);
+
+  // 🚀 NOVO: Handlers para hover em nós (modo desacoplável)
+  const handleNodeMouseEnter = useCallback((event: React.MouseEvent, node: Node) => {
+    if (detachableMode && draggedEdge && originalEdge) {
+      // Validar se é um target válido
+      if (node.id !== originalEdge.source) {
+        setHoveredNode(node.id);
+      }
+    }
+  }, [detachableMode, draggedEdge, originalEdge]);
+
+  const handleNodeMouseLeave = useCallback(() => {
+    if (detachableMode && draggedEdge) {
+      setHoveredNode(null);
+    }
+  }, [detachableMode, draggedEdge]);
 
   // Handler para mudanças nos nós
   const handleNodesChange = useCallback((changes: NodeChange[]) => {
@@ -530,8 +739,38 @@ const nodeTypes = useMemo(() => {
 
   // Handler para cliques em edges
   const handleEdgeClick = useCallback((event: React.MouseEvent, edge: Edge) => {
+    console.log('🔗 Edge clicada - DEBUG:', {
+      edgeId: edge.id,
+      detachableMode,
+      draggedEdge: !!draggedEdge
+    });
+
     event.stopPropagation();
+
+    // 🚀 NOVO: Processar desacoplamento se estiver em modo detachable
+    if (detachableMode && !draggedEdge) {
+      event.preventDefault();
+      
+      console.log('✅ Iniciando desacoplamento da edge:', edge.id);
+      
+      // Remover edge do canvas e iniciar modo de drag
+      setEdges(eds => {
+        console.log('📝 Removendo edge do canvas');
+        return eds.filter(e => e.id !== edge.id);
+      });
+      setDraggedEdge(edge.id);
+      setOriginalEdge(edge);
+      
+      // Capturar posição inicial do mouse
+      setMousePosition({
+        x: event.clientX,
+        y: event.clientY
+      });
+      
+      return;
+    }
     
+    // Lógica original de seleção
     onEdgeSelect(edge);
     onNodeSelect(null);
     
@@ -572,10 +811,20 @@ const nodeTypes = useMemo(() => {
           (e.data?.originalLabelStyle || e.labelStyle || { fill: '#374151' }),
       }))
     );
-  }, [onNodeSelect, onEdgeSelect, setNodes, setEdges]);
+  }, [detachableMode, draggedEdge, setEdges, onNodeSelect, onEdgeSelect, setNodes]);
 
   // Handler para cliques no pano de fundo
   const handlePaneClick = useCallback(() => {
+    // 🚀 NOVO: Cancelar operação de reconexão se houver
+    if (draggedEdge && originalEdge) {
+      console.log('🚫 Cancelando reconexão via clique no canvas');
+      setEdges(eds => [...eds, originalEdge]);
+      setDraggedEdge(null);
+      setOriginalEdge(null);
+      setHoveredNode(null);
+      return;
+    }
+
     // Limpar seleção individual
     onNodeSelect(null);
     onEdgeSelect(null);
@@ -612,7 +861,7 @@ const nodeTypes = useMemo(() => {
         labelStyle: edge.data?.originalLabelStyle || edge.labelStyle || { fill: '#374151' },
       }))
     );
-  }, [onNodeSelect, onEdgeSelect, setNodes, setEdges]);
+  }, [draggedEdge, originalEdge, setEdges, onNodeSelect, onEdgeSelect, setNodes]);
 
   // Handler para mudanças de seleção múltipla
   const handleSelectionChange = useCallback((selectedElements: any) => {
@@ -697,6 +946,9 @@ const nodeTypes = useMemo(() => {
         onNodeClick={handleNodeClick}
         onEdgeClick={handleEdgeClick}
         onSelectionChange={handleSelectionChange}
+        // 🚀 NOVO: Handlers para conexões desacopláveis
+        onNodeMouseEnter={handleNodeMouseEnter}
+        onNodeMouseLeave={handleNodeMouseLeave}
         selectionOnDrag={false}
         panOnDrag={!selectionState.isSelecting}
         nodesDraggable={!selectionState.isSelecting}
@@ -747,23 +999,101 @@ const nodeTypes = useMemo(() => {
           color="#e5e7eb"
         />
 
+        {/* Instruções - Versão Fechada (Ícone) */}
+        {!showInstructions && (
+          <div 
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              console.log('🔍 Abrindo instruções');
+              setShowInstructions(true);
+            }}
+            style={{
+              position: 'absolute',
+              top: '16px',
+              right: '16px',
+              backgroundColor: '#ffffff',
+              padding: '8px',
+              borderRadius: '8px',
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+              border: '1px solid #e5e7eb',
+              cursor: 'pointer',
+              transition: 'all 0.2s',
+              zIndex: 1001,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)';
+              e.currentTarget.style.transform = 'translateY(-1px)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)';
+              e.currentTarget.style.transform = 'translateY(0)';
+            }}
+            title="Clique para abrir instruções"
+          >
+            <span style={{ fontSize: '18px' }}>🎨</span>
+            <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>Instruções</span>
+            {detachableMode && (
+              <span 
+                style={{
+                  width: '8px',
+                  height: '8px',
+                  backgroundColor: '#10b981',
+                  borderRadius: '50%'
+                }}
+                title="Modo reconexão ativo"
+              ></span>
+            )}
+          </div>
+        )}
 
-        
-        {/* Instruções */}
+        {/* Instruções - Versão Expandida */}
         {showInstructions && (
-          <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-md border max-w-xs">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowInstructions(false);
-              }}
-              className="absolute top-1 right-1 w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full text-sm font-bold transition-colors z-10"
-              title="Fechar instruções"
-              style={{ zIndex: 10 }}
-            >
-              ✕
-            </button>
-            <h3 className="font-semibold text-sm mb-2 text-gray-800">🎨 Como usar:</h3>
+          <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-md border max-w-xs" style={{ zIndex: 1001 }}>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="font-semibold text-sm text-gray-800">🎨 Como usar:</h3>
+              <div className="flex items-center space-x-1">
+                {/* Botão Fechar */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    console.log('❌ Fechando instruções');
+                    setShowInstructions(false);
+                  }}
+                  style={{
+                    width: '24px',
+                    height: '24px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: 'transparent',
+                    border: 'none',
+                    borderRadius: '50%',
+                    cursor: 'pointer',
+                    fontSize: '14px',
+                    fontWeight: 'bold',
+                    color: '#9ca3af',
+                    zIndex: 1002,
+                    position: 'relative'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = '#fee2e2';
+                    e.currentTarget.style.color = '#dc2626';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                    e.currentTarget.style.color = '#9ca3af';
+                  }}
+                  title="Fechar instruções"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
             <ul className="text-xs text-gray-600 space-y-1">
               <li>• <strong>Arraste</strong> formas da barra lateral</li>
               <li>• <strong>Clique</strong> para selecionar e editar nós</li>
@@ -775,7 +1105,59 @@ const nodeTypes = useMemo(() => {
               <li>• <strong>Shift+Click</strong> para seleção múltipla</li>
               <li>• <strong>🆕 Arraste em área vazia</strong> para seleção por retângulo</li>
               <li>• <strong>🆕 Clique em área vazia</strong> para limpar seleções</li>
+              {/* 🚀 NOVO: Instrução sobre conexões desacopláveis */}
+              {detachableMode && (
+                <li>• <strong>🔗 Clique em conexões</strong> para desacoplar</li>
+              )}
             </ul>
+            
+            {/* 🚀 NOVO: Toggle para modo de conexões desacopláveis */}
+            <div className="mt-3 pt-2 border-t border-gray-200">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  console.log('🔘 Toggle clicado! Estado atual:', detachableMode);
+                  setDetachableMode(!detachableMode);
+                  // Cancelar operação em andamento se houver
+                  if (draggedEdge && originalEdge) {
+                    setEdges(eds => [...eds, originalEdge]);
+                    setDraggedEdge(null);
+                    setOriginalEdge(null);
+                    setHoveredNode(null);
+                  }
+                }}
+                style={{
+                  width: '100%',
+                  padding: '6px 12px',
+                  borderRadius: '4px',
+                  fontSize: '12px',
+                  fontWeight: '500',
+                  transition: 'all 0.2s',
+                  cursor: 'pointer',
+                  border: 'none',
+                  outline: 'none',
+                  zIndex: 1000,
+                  position: 'relative',
+                  backgroundColor: detachableMode ? '#10b981' : '#e5e7eb',
+                  color: detachableMode ? '#ffffff' : '#374151'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = detachableMode ? '#059669' : '#d1d5db';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = detachableMode ? '#10b981' : '#e5e7eb';
+                }}
+              >
+                🔗 Reconexão {detachableMode ? 'ATIVA' : 'INATIVA'}
+              </button>
+              {detachableMode && (
+                <p className="text-xs text-green-600 mt-1 text-center">
+                  Clique em conexões para desacoplar
+                </p>
+              )}
+            </div>
+
             <div className="mt-2 pt-2 border-t border-gray-200">
               <p className="text-xs text-gray-500">
                 💡 <strong>Dica:</strong> Use a seleção por área para mover múltiplos elementos!
@@ -783,6 +1165,8 @@ const nodeTypes = useMemo(() => {
             </div>
           </div>
         )}
+
+
         
         {/* Componente de seleção visual */}
         <SelectionBox 
@@ -791,6 +1175,14 @@ const nodeTypes = useMemo(() => {
           isVisible={selectionState.isSelecting}
         />
       </ReactFlow>
+
+      {/* 🚀 NOVO: Overlay para feedback de conexões desacopláveis */}
+      <DetachableConnectionsOverlay
+        detachableMode={detachableMode}
+        draggedEdge={draggedEdge}
+        hoveredNode={hoveredNode}
+        mousePosition={mousePosition}
+      />
     </div>
   );
 };
