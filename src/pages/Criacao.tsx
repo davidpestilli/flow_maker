@@ -20,6 +20,7 @@ import { SelectionBox } from '../components/SelectionBox';
 import { useAreaSelection } from '../hooks/useAreaSelection';
 import ContainerNode from '../components/ContainerNode';
 import type { ContainerData } from '../types/containers';
+import { ContainerUtils, Z_INDEX_CONFIG } from '../types/containers';
 
 const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
@@ -412,72 +413,86 @@ const nodeTypes = useMemo(() => {
   );
 
   // Função para drop de elementos
-  const handleDrop = useCallback((event: React.DragEvent) => {
-    event.preventDefault();
-    const type = event.dataTransfer.getData("application/reactflow");
-    if (!type) return;
+const handleDrop = useCallback((event: React.DragEvent) => {
+  event.preventDefault();
+  const type = event.dataTransfer.getData("application/reactflow");
+  if (!type) return;
 
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const position = project({
-      x: event.clientX - bounds.left,
-      y: event.clientY - bounds.top,
-    });
+  const bounds = event.currentTarget.getBoundingClientRect();
+  const position = project({
+    x: event.clientX - bounds.left,
+    y: event.clientY - bounds.top,
+  });
 
-    const newNodeData = { 
-      label: type,
-      text: type,
-      backgroundColor: "#ffffff",
-      borderColor: "#9ca3af",
-      textColor: "#000000",
-      fontSize: 14,
-      fontFamily: "Inter",
-      textAlign: "center",
-      isBold: false,
-      isItalic: false,
-      isStrikethrough: false,
-      nodeWidth: "auto",
-      nodeHeight: "auto",
-      padding: 24,
-      borderWidth: 2,
-      borderRadius: 8,
-      hasShadow: true,
-      shadowOpacity: 0.1,
-      nodeOpacity: 1,
-      selectedIcon: "",
-      isInteractive: false,
-      actionType: 'none',
-      linkedFlowId: '',
-      customContent: {},
+  // ✨ NOVO: Detectar se é container
+  const isContainer = ContainerUtils.isContainerType(type);
+
+  let newNodeData: any = {  // ← MUDANÇA: usar 'any' ou criar tipo mais flexível
+    label: type,
+    text: type,
+    backgroundColor: "#ffffff",
+    borderColor: "#9ca3af",
+    textColor: "#000000",
+    fontSize: 14,
+    fontFamily: "Inter",
+    textAlign: "center",
+    isBold: false,
+    isItalic: false,
+    isStrikethrough: false,
+    nodeWidth: "auto",
+    nodeHeight: "auto",
+    padding: 24,
+    borderWidth: 2,
+    borderRadius: 8,
+    hasShadow: true,
+    shadowOpacity: 0.1,
+    nodeOpacity: 1,
+    selectedIcon: "",
+    isInteractive: false,
+    actionType: 'none',
+    linkedFlowId: '',
+    customContent: {},
+  };
+
+  // ✨ NOVO: Configurações específicas para containers
+  if (isContainer) {
+    const containerData = ContainerUtils.createDefaultContainerData(type);
+    newNodeData = {
+      ...newNodeData,  // ← SPREAD do objeto base
+      containerData,   // ← Adicionar containerData
+      width: containerData.minWidth,   // ← Adicionar width
+      height: containerData.minHeight, // ← Adicionar height
     };
+  }
 
-    // Customizações específicas para post-it
-    if (type === 'postit') {
-      newNodeData.text = "Nova anotação";
-      newNodeData.backgroundColor = "#fbbf24";
-      newNodeData.borderColor = "#f59e0b";
-      newNodeData.textColor = "#1f2937";
-      newNodeData.fontSize = 12;
-      newNodeData.textAlign = "left";
-      newNodeData.nodeWidth = "140";
-      newNodeData.nodeHeight = "120";
-      newNodeData.padding = 12;
-      newNodeData.borderWidth = 1;
-      newNodeData.borderRadius = 4;
-      newNodeData.shadowOpacity = 0.15;
-      newNodeData.nodeOpacity = 0.95;
-      newNodeData.selectedIcon = "📝";
-    }
+  // Customizações específicas para post-it
+  if (type === 'postit') {
+    newNodeData.text = "Nova anotação";
+    newNodeData.backgroundColor = "#fbbf24";
+    newNodeData.borderColor = "#f59e0b";
+    newNodeData.textColor = "#1f2937";
+    newNodeData.fontSize = 12;
+    newNodeData.textAlign = "left";
+    newNodeData.nodeWidth = "140";
+    newNodeData.nodeHeight = "120";
+    newNodeData.padding = 12;
+    newNodeData.borderWidth = 1;
+    newNodeData.borderRadius = 4;
+    newNodeData.shadowOpacity = 0.15;
+    newNodeData.nodeOpacity = 0.95;
+    newNodeData.selectedIcon = "📝";
+  }
 
-    const newNode: Node = {
-      id: `node-${+new Date()}`,
-      type: "custom",
-      position,
-      data: newNodeData,
-    };
+  const newNode: Node = {
+    id: `${type}-${Date.now()}`,
+    type: isContainer ? type : "custom",
+    position,
+    data: newNodeData,
+    zIndex: isContainer ? Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES
+  };
 
-
-    setNodes((nds) => nds.concat(newNode));
-  }, [project, setNodes]);
+  setNodes((nds) => nds.concat(newNode));
+}, [project, setNodes]);
 
   const handleDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -922,6 +937,45 @@ const nodeTypes = useMemo(() => {
       };
     }
   }, [selectionState.isSelecting, updateSelection, endSelection]);
+
+
+// ✨ NOVO: useEffect para manter hierarquia de z-index
+useEffect(() => {
+  const enforceZIndexHierarchy = () => {
+    // Força containers para z-index baixo
+    const containers = document.querySelectorAll(
+      '.react-flow__node[data-id*="poolHorizontal"], .react-flow__node[data-id*="poolVertical"], .react-flow__node[data-id*="container"], .react-flow__node[data-id*="list"]'
+    );
+    
+    containers.forEach(container => {
+      const element = container as HTMLElement;
+      const isSelected = element.classList.contains('selected');
+      element.style.zIndex = isSelected ? '3' : '2';
+    });
+
+    // Força nós normais para z-index alto
+    const normalNodes = document.querySelectorAll(
+      '.react-flow__node[data-id*="square-"], .react-flow__node[data-id*="circle-"], .react-flow__node[data-id*="ellipse-"], .react-flow__node[data-id*="triangle-"], .react-flow__node[data-id*="postit-"]'
+    );
+    
+    normalNodes.forEach(node => {
+      const element = node as HTMLElement;
+      const isSelected = element.classList.contains('selected');
+      element.style.zIndex = isSelected ? '14' : '12';
+    });
+  };
+
+  // Executa após mudanças
+  const timer = setTimeout(enforceZIndexHierarchy, 100);
+  
+  // Monitora mudanças contínuas
+  const interval = setInterval(enforceZIndexHierarchy, 2000);
+
+  return () => {
+    clearTimeout(timer);
+    clearInterval(interval);
+  };
+}, [nodes]);  
 
   // Função personalizada para validar conexões
   const isValidConnection = useCallback(() => {
