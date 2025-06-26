@@ -1,0 +1,128 @@
+// hooks/useNodeHandlers.ts
+import React, { useCallback } from 'react';
+import type { Node } from 'reactflow';
+import { ContainerUtils } from '../types/containers';
+import type { ContainerData } from '../types/containers';
+import type { ModalContent } from '../types/InteractiveFlowViewerTypes';
+
+interface UseNodeHandlersProps {
+  setNodes: React.Dispatch<React.SetStateAction<Node[]>>;
+  publishedFlows: any[];
+  isEditMode: boolean;
+  setModalContent: (content: ModalContent) => void;
+  setShowContentModal: (show: boolean) => void;
+  setSelectedSubFlow: (flow: any) => void;
+  setShowSubFlowModal: (show: boolean) => void;
+}
+
+export const useNodeHandlers = ({
+  setNodes,
+  publishedFlows,
+  isEditMode,
+  setModalContent,
+  setShowContentModal,
+  setSelectedSubFlow,
+  setShowSubFlowModal
+}: UseNodeHandlersProps) => {
+  
+  // Callback para atualização de texto inline no modo visualização
+  const handleNodeTextUpdate = useCallback((nodeId: string, newText: string) => {
+    setNodes((currentNodes) =>
+      currentNodes.map((node) =>
+        node.id === nodeId
+          ? {
+              ...node,
+              data: {
+                ...node.data,
+                text: newText,
+                label: newText, // NOVO: Manter consistência para containers
+              },
+            }
+          : node
+      )
+    );
+  }, [setNodes]);
+
+  // ✨ NOVA FUNÇÃO: Callback para atualização de dados de containers
+  const handleContainerDataUpdate = useCallback((nodeId: string, newContainerData: ContainerData) => {
+    setNodes((currentNodes) =>
+      currentNodes.map((node) =>
+        node.id === nodeId
+          ? {
+              ...node,
+              data: {
+                ...node.data,
+                containerData: newContainerData,
+                // Atualizar também o label/text para consistência
+                label: newContainerData.title,
+                text: newContainerData.title,
+              },
+            }
+          : node
+      )
+    );
+  }, [setNodes]);
+
+  // ✅ CORREÇÃO PRINCIPAL: Handler para cliques em nós - remover bloqueio de containers
+  const handleNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
+    event.stopPropagation();
+    
+    console.log('🖱️ Clique detectado no nó:', {
+      nodeId: node.id,
+      isEditMode,
+      nodeData: node.data
+    });
+    
+    // CORREÇÃO: Não processar cliques apenas no modo de edição (removido bloqueio de containers)
+    if (isEditMode) {
+      console.log('🔧 Modo de edição ativo - clique ignorado');
+      return;
+    }
+    
+    const nodeData = node.data;
+
+    // CORREÇÃO: Verificar se o nó é interativo independente do tipo
+    if (!nodeData.isInteractive || nodeData.actionType === 'none') {
+      console.log('🔍 Nó não é interativo:', {
+        nodeId: node.id,
+        isInteractive: nodeData.isInteractive,
+        actionType: nodeData.actionType,
+        nodeType: node.type,
+        nodeLabel: nodeData.label
+      });
+      return; // Nó não é clicável
+    }
+
+    console.log('🎯 Clique em nó interativo:', {
+      nodeId: node.id,
+      actionType: nodeData.actionType,
+      isContainer: ContainerUtils.isContainerType(nodeData.label)
+    });
+
+    if (nodeData.actionType === 'custom') {
+      // Mostrar conteúdo personalizado
+      const content = nodeData.customContent || {};
+      console.log('📝 Abrindo conteúdo personalizado:', content);
+      setModalContent(content);
+      setShowContentModal(true);
+    } else if (nodeData.actionType === 'subflow') {
+      // Mostrar sub-fluxograma
+      const linkedFlow = publishedFlows.find(f => f.id === nodeData.linkedFlowId);
+      
+      if (linkedFlow) {
+        console.log('📊 Abrindo sub-fluxograma:', linkedFlow.title);
+        setSelectedSubFlow(linkedFlow);
+        setShowSubFlowModal(true);
+      } else {
+        console.warn('⚠️ Sub-fluxograma não encontrado:', nodeData.linkedFlowId);
+        alert('Sub-fluxograma não encontrado. Verifique se o fluxograma ainda existe.');
+      }
+    }
+  }, [publishedFlows, isEditMode, setModalContent, setShowContentModal, setSelectedSubFlow, setShowSubFlowModal]);
+
+  return {
+    handleNodeTextUpdate,
+    handleContainerDataUpdate,
+    handleNodeClick
+  };
+};
