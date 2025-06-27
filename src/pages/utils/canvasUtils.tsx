@@ -1,0 +1,208 @@
+import { useCallback } from "react";
+import type { Node, Edge } from "reactflow";
+import { MarkerType } from "reactflow";
+import { ContainerUtils, Z_INDEX_CONFIG } from '../../types/containers';
+import type { ContainerData } from '../../types/containers';
+
+export const useCanvasUtils = () => {
+  // Função para carregar dados no canvas
+  const loadCanvasData = useCallback((
+    newNodes: Node[], 
+    newEdges: Edge[],
+    setNodes: any,
+    setEdges: any,
+    onNodeSelect: any,
+    onEdgeSelect: any,
+    setShowInstructions: any
+  ) => {
+    if (!newNodes || !newEdges) {
+      console.error('❌ Dados inválidos recebidos');
+      return;
+    }
+
+    // Processar nós para garantir compatibilidade
+    const processedNodes = newNodes.map((node, index) => {
+      const processedNode = {
+        ...node,
+        id: node.id || `node-${Date.now()}-${index}`,
+        type: node.type || 'custom',
+        position: node.position || { x: 100 + index * 200, y: 100 },
+        data: {
+          label: 'Nó',
+          backgroundColor: '#ffffff',
+          borderColor: '#9ca3af',
+          borderWidth: 2,
+          borderRadius: 8,
+          fontSize: 14,
+          fontFamily: 'Inter',
+          textAlign: 'center',
+          textColor: '#000000',
+          nodeWidth: 'auto',
+          nodeHeight: 'auto',
+          padding: 16,
+          hasShadow: true,
+          shadowOpacity: 0.1,
+          nodeOpacity: 1,
+          isBold: false,
+          isItalic: false,
+          isStrikethrough: false,
+          selectedIcon: '',
+          isInteractive: false,
+          actionType: 'none',
+          linkedFlowId: '',
+          customContent: {},
+          ...node.data
+        }
+      };
+      
+      return processedNode;
+    });
+
+    // Processar edges
+    const processedEdges = newEdges.map((edge, index) => {
+      const shouldBeDraggable = edge.type === 'draggableStep' || edge.data?.canBeDragged === true;
+
+      const processedEdge = {
+        ...edge,
+        id: edge.id || `edge-${Date.now()}-${index}`,
+        type: shouldBeDraggable ? 'draggableStep' : (edge.type || 'smoothstep'),
+        style: {
+          stroke: '#b1b1b7',
+          strokeWidth: 2,
+          ...edge.style
+        },
+        markerEnd: edge.markerEnd || {
+          type: MarkerType.ArrowClosed,
+          width: 20,
+          height: 20,
+          color: edge.style?.stroke || '#b1b1b7'
+        },
+        data: {
+          ...edge.data,
+          controlPoints: edge.data?.controlPoints || [],
+          canBeDragged: shouldBeDraggable,
+          isDragging: false,
+          originalStroke: edge.data?.originalStroke || edge.style?.stroke || '#b1b1b7',
+          originalStrokeWidth: edge.data?.originalStrokeWidth || edge.style?.strokeWidth || 2,
+          originalOpacity: edge.data?.originalOpacity || edge.style?.opacity || 1,
+          originalType: edge.data?.originalType || edge.type || 'smoothstep',
+          originalAnimated: edge.data?.originalAnimated !== undefined ? edge.data.originalAnimated : (edge.animated || false),
+          originalMarkerEnd: edge.data?.originalMarkerEnd || edge.markerEnd,
+          originalMarkerStart: edge.data?.originalMarkerStart || edge.markerStart,
+          originalLabelStyle: edge.data?.originalLabelStyle || {}
+        }
+      };
+      
+      return processedEdge;
+    });
+
+    setNodes(processedNodes);
+    setEdges(processedEdges);
+    
+    // Limpar seleções
+    onNodeSelect(null);
+    onEdgeSelect(null);
+    
+    // Esconder instruções se houver conteúdo
+    if (processedNodes.length > 0) {
+      setShowInstructions(false);
+    }
+  }, []);
+
+  // Função para drop de elementos
+  const handleDrop = useCallback((
+    event: React.DragEvent,
+    project: any,
+    setNodes: any
+  ) => {
+    event.preventDefault();
+    const type = event.dataTransfer.getData("application/reactflow");
+    if (!type) return;
+
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const position = project({
+      x: event.clientX - bounds.left,
+      y: event.clientY - bounds.top,
+    });
+
+    // Detectar se é container
+    const isContainer = ContainerUtils.isContainerType(type);
+
+    let newNodeData: any = {
+      label: type,
+      text: type,
+      backgroundColor: "#ffffff",
+      borderColor: "#9ca3af",
+      textColor: "#000000",
+      fontSize: 14,
+      fontFamily: "Inter",
+      textAlign: "center",
+      isBold: false,
+      isItalic: false,
+      isStrikethrough: false,
+      nodeWidth: "auto",
+      nodeHeight: "auto",
+      padding: 24,
+      borderWidth: 2,
+      borderRadius: 8,
+      hasShadow: true,
+      shadowOpacity: 0.1,
+      nodeOpacity: 1,
+      selectedIcon: "",
+      isInteractive: false,
+      actionType: 'none',
+      linkedFlowId: '',
+      customContent: {},
+    };
+
+    // Configurações específicas para containers
+    if (isContainer) {
+      const containerData = ContainerUtils.createDefaultContainerData(type);
+      newNodeData = {
+        ...newNodeData,
+        containerData,
+        width: containerData.minWidth,
+        height: containerData.minHeight,
+      };
+    }
+
+    // Customizações específicas para post-it
+    if (type === 'postit') {
+      newNodeData.text = "Nova anotação";
+      newNodeData.backgroundColor = "#fbbf24";
+      newNodeData.borderColor = "#f59e0b";
+      newNodeData.textColor = "#1f2937";
+      newNodeData.fontSize = 12;
+      newNodeData.textAlign = "left";
+      newNodeData.nodeWidth = "140";
+      newNodeData.nodeHeight = "120";
+      newNodeData.padding = 12;
+      newNodeData.borderWidth = 1;
+      newNodeData.borderRadius = 4;
+      newNodeData.shadowOpacity = 0.15;
+      newNodeData.nodeOpacity = 0.95;
+      newNodeData.selectedIcon = "📝";
+    }
+
+    const newNode: Node = {
+      id: `${type}-${Date.now()}`,
+      type: isContainer ? type : "custom",
+      position,
+      data: newNodeData,
+      zIndex: isContainer ? Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES
+    };
+
+    setNodes((nds: Node[]) => nds.concat(newNode));
+  }, []);
+
+  const handleDragOver = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+  }, []);
+
+  return {
+    loadCanvasData,
+    handleDrop,
+    handleDragOver
+  };
+};

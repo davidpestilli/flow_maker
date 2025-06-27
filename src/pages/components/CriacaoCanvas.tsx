@@ -1,0 +1,249 @@
+import { useState, useCallback, useEffect } from "react";
+import ReactFlow, {
+  MiniMap,
+  Controls,
+  Background,
+  BackgroundVariant,
+  useReactFlow,
+  useNodesState,
+  useEdgesState,
+  ConnectionMode,
+} from "reactflow";
+import type { Node, Edge } from "reactflow";
+
+import { SelectionBox } from '../../components/SelectionBox';
+import { useAreaSelection } from '../../hooks/useAreaSelection';
+
+import { DetachableConnectionsOverlay } from './DetachableConnectionsOverlay';
+import { InstructionsPanel } from './InstructionsPanel';
+
+import { useDetachableConnections } from '../hooks/useDetachableConnections';
+import { useZIndexManagement } from '../hooks/useZIndexManagement';
+import { useCanvasUtils } from '../utils/canvasUtils';
+import { useNodeFactory } from '../utils/nodeFactory';
+import { useEdgeUtils, edgeTypes, initialEdges } from '../utils/edgeUtils';
+import { useCanvasHandlers } from '../hooks/useCanvasHandlers';
+
+import type { CriacaoCanvasProps } from '../types/criacaoTypes';
+
+const initialNodes: Node[] = [];
+
+export const CriacaoCanvas = ({ 
+  selectedNode: _selectedNode,
+  onNodeSelect, 
+  onEdgeSelect, 
+  setUpdateNodeFunc, 
+  setUpdateEdgeFunc,
+  onMultipleNodesSelect,
+  onMultipleEdgesSelect,
+  onCanvasDataUpdate,
+  setLoadCanvasDataFunc
+}: CriacaoCanvasProps) => {
+  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+  const { project } = useReactFlow();
+  const [showInstructions, setShowInstructions] = useState(true);
+
+  // Hook para conexões desacopláveis
+  const {
+    detachableMode,
+    setDetachableMode,
+    draggedEdge,
+    setDraggedEdge,
+    hoveredNode,
+    setHoveredNode,
+    mousePosition,
+    setMousePosition,
+    originalEdge,
+    setOriginalEdge,
+    cancelDetachableOperation
+  } = useDetachableConnections(setEdges);
+
+  // Hook para gerenciar z-index
+  useZIndexManagement(nodes);
+
+  // Utils do canvas
+  const { loadCanvasData, handleDrop, handleDragOver } = useCanvasUtils();
+
+  // Factory de nós
+  const { nodeTypes } = useNodeFactory(
+    useCallback(() => {}, []), // será preenchido pelos handlers
+    useCallback(() => {}, [])  // será preenchido pelos handlers
+  );
+
+  // Utils de edges
+  const { onConnect, isValidConnection } = useEdgeUtils(setEdges);
+
+  // Handlers do canvas
+  const {
+    handleNodeTextUpdate,
+    handleContainerDataUpdate,
+    handleUpdateNode,
+    handleUpdateEdge,
+    handleNodeClick,
+    handleNodeMouseEnter,
+    handleNodeMouseLeave,
+    handleNodesChange,
+    handleEdgeClick,
+    handlePaneClick,
+    handleSelectionChange
+  } = useCanvasHandlers(
+    nodes,
+    edges,
+    setNodes,
+    setEdges,
+    onNodeSelect,
+    onEdgeSelect,
+    onMultipleNodesSelect,
+    onMultipleEdgesSelect,
+    onCanvasDataUpdate,
+    detachableMode,
+    draggedEdge,
+    originalEdge,
+    setDraggedEdge,
+    setOriginalEdge,
+    setHoveredNode,
+    setMousePosition
+  );
+
+  // Atualizar nodeTypes com os handlers corretos
+  const updatedNodeTypes = useNodeFactory(handleNodeTextUpdate, handleContainerDataUpdate).nodeTypes;
+
+  // Registrar funções de atualização
+  useEffect(() => {
+    setUpdateNodeFunc(handleUpdateNode);
+    setUpdateEdgeFunc(handleUpdateEdge); 
+    if (setLoadCanvasDataFunc) {
+      setLoadCanvasDataFunc((newNodes: Node[], newEdges: Edge[]) => 
+        loadCanvasData(newNodes, newEdges, setNodes, setEdges, onNodeSelect, onEdgeSelect, setShowInstructions)
+      );
+    }
+  }, [handleUpdateNode, handleUpdateEdge, setUpdateNodeFunc, setUpdateEdgeFunc, loadCanvasData, setLoadCanvasDataFunc, setNodes, setEdges, onNodeSelect, onEdgeSelect, setShowInstructions]);
+
+  // Hook de área de seleção
+  const {
+    selectionState,
+    startSelection,
+    updateSelection,
+    endSelection,
+    selectionRef
+  } = useAreaSelection(nodes, edges, handleSelectionChange);
+
+  // Event listeners para seleção por área
+  useEffect(() => {
+    const handleMouseMove = (event: MouseEvent) => {
+      updateSelection(event);
+    };
+
+    const handleMouseUp = () => {
+      endSelection();
+    };
+
+    if (selectionState.isSelecting) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+      
+      return () => {
+        document.removeEventListener('mousemove', handleMouseMove);
+        document.removeEventListener('mouseup', handleMouseUp);
+      };
+    }
+  }, [selectionState.isSelecting, updateSelection, endSelection]);
+
+  return (
+    <div 
+      ref={selectionRef}
+      style={{ width: '100%', height: '100%', position: 'relative' }}
+      onMouseDown={startSelection}
+    >
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={handleNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        onDrop={(event) => handleDrop(event, project, setNodes)}
+        onDragOver={handleDragOver}
+        onPaneClick={handlePaneClick}
+        onNodeClick={handleNodeClick}
+        onEdgeClick={handleEdgeClick}
+        onSelectionChange={handleSelectionChange}
+        onNodeMouseEnter={handleNodeMouseEnter}
+        onNodeMouseLeave={handleNodeMouseLeave}
+        selectionOnDrag={false}
+        panOnDrag={!selectionState.isSelecting}
+        nodesDraggable={!selectionState.isSelecting}
+        multiSelectionKeyCode={['Shift']}
+        nodeTypes={updatedNodeTypes}
+        edgeTypes={edgeTypes}
+        connectionMode={ConnectionMode.Loose}
+        connectOnClick={false}
+        elementsSelectable={true}
+        nodesConnectable={true}
+        edgesUpdatable={true}
+        snapToGrid={true}
+        snapGrid={[15, 15]}
+        defaultEdgeOptions={{
+          animated: true,
+          type: 'draggableStep',
+          style: { cursor: 'pointer' },
+        }}
+        selectNodesOnDrag={false}
+        deleteKeyCode="Delete"
+        isValidConnection={isValidConnection}
+        fitView
+        style={{ width: '100%', height: '100%' }}
+      >
+        <MiniMap 
+          nodeColor={(node) => {
+            if (node.data.backgroundColor) {
+              return node.data.backgroundColor;
+            }
+            switch (node.data.label) {
+              case 'rectangle': return '#3b82f6';
+              case 'ellipse': return '#10b981';
+              case 'circle': return '#6366f1';
+              case 'triangle': return '#f59e0b';
+              default: return '#6b7280';
+            }
+          }}
+          nodeStrokeWidth={3}
+          maskColor="rgb(240, 240, 240, 0.6)"
+        />
+        <Controls 
+          showInteractive={false}
+        />
+        <Background 
+          variant={BackgroundVariant.Dots} 
+          gap={12} 
+          size={1} 
+          color="#e5e7eb"
+        />
+
+        {/* Painel de instruções */}
+        <InstructionsPanel
+          showInstructions={showInstructions}
+          setShowInstructions={setShowInstructions}
+          detachableMode={detachableMode}
+          setDetachableMode={setDetachableMode}
+          onCancelDetachableOperation={cancelDetachableOperation}
+        />
+        
+        {/* Componente de seleção visual */}
+        <SelectionBox 
+          startPosition={selectionState.startPosition}
+          currentPosition={selectionState.currentPosition}
+          isVisible={selectionState.isSelecting}
+        />
+      </ReactFlow>
+
+      {/* Overlay para feedback de conexões desacopláveis */}
+      <DetachableConnectionsOverlay
+        detachableMode={detachableMode}
+        draggedEdge={draggedEdge}
+        hoveredNode={hoveredNode}
+        mousePosition={mousePosition}
+      />
+    </div>
+  );
+};
