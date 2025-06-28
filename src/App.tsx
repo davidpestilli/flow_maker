@@ -14,6 +14,8 @@ import { useState, useEffect, useCallback } from "react";
 import { FlowService } from './services/flowService';
 import type { PublishedFlow } from "./hooks/useAppState";
 
+import AIAssistantWindow from './components/AIAssistantWindow';
+
 const App = () => {
   // =============== ESTADO PRINCIPAL ===============
   const {
@@ -412,6 +414,25 @@ const handleCloneFlow = useCallback((clonedFlow: PublishedFlow) => {
     );
   }
 
+const handleCreateFlowchart = (nodes: Node[], edges: Edge[]) => {
+  console.log('🎨 Criando fluxograma com', nodes.length, 'nós e', edges.length, 'conexões');
+  
+  // Carregar no canvas usando a referência existente
+  if (loadCanvasDataFuncRef.current) {
+    loadCanvasDataFuncRef.current(nodes, edges);
+  }
+  
+  // Atualizar os dados atuais
+  setCurrentNodes(nodes);
+  setCurrentEdges(edges);
+  
+  // Garantir que estamos na aba creator
+  if (activeTab !== 'creator') {
+    setActiveTab('creator');
+    setCurrentRoute('creator');
+  }
+};
+
   return (
     <div className="h-screen flex flex-col">
       <Navbar activeTab={activeTab} onTabChange={handleTabChange} />
@@ -480,6 +501,12 @@ const handleCloneFlow = useCallback((clonedFlow: PublishedFlow) => {
           </div>
         ) : null}
       </div>
+
+      {/* Assistente IA - Disponível apenas na aba Creator */}
+      {activeTab === 'creator' && currentRoute === 'creator' && (
+        <AIAssistantWindow onCreateFlowchart={handleCreateFlowchart} />
+      )}
+
     </div>
   );
 };
