@@ -43,5 +43,24 @@ export const criminalTemplates = {
       "Busca e apreensão domiciliar com mandado judicial e execução policial",
       "Interceptação telefônica com autorização judicial e degravação"
     ]
+  },
+  'processo-penal': {
+    name: 'Processo Penal',
+    icon: '🏛️',
+    prompts: [
+      "Ação penal pública desde recebimento da denúncia até sentença com todas as fases do processo",
+      "Ação penal privada com queixa-crime, citação, resposta à acusação e instrução",
+      "Procedimento do júri popular com pronúncia, libelo e sessão plenária",
+      "Procedimento sumaríssimo com transação penal e composição de danos",
+      "Suspensão condicional do processo com proposta, audiência e período de prova",
+      "Habeas corpus com impetrante, paciente, autoridade coatora e julgamento",
+      "Prisão em flagrante delito com auto, comunicação e relaxamento ou conversão",
+      "Liberdade provisória com ou sem fiança, requisitos e medidas cautelares",
+      "Recursos criminais: apelação, recurso em sentido estrito e embargos infringentes",
+      "Execução penal com progressão de regime, livramento condicional e remição",
+      "Revisão criminal com ação rescisória da sentença penal condenatória transitada",
+      "Procedimento de medida de segurança com incidente de insanidade mental",
+      "Processo de extradição com pedido, prisão preventiva e decisão do STF"
+    ]
   }
 };

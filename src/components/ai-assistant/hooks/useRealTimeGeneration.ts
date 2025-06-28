@@ -29,7 +29,8 @@ export const useRealTimeGeneration = (events: GenerationEvents = {}) => {
     error: null,
   });
 
-  const generateFlowchart = useCallback(async (prompt: string) => {
+  // ✅ CORREÇÃO: Adicionar parâmetro direction ao generateFlowchart
+  const generateFlowchart = useCallback(async (prompt: string, direction: 'horizontal' | 'vertical' = 'horizontal') => {
     setState(prev => ({
       ...prev,
       isGenerating: true,
@@ -39,9 +40,9 @@ export const useRealTimeGeneration = (events: GenerationEvents = {}) => {
     }));
 
     try {
-      // TEMPO 1: Gerar esquema
+      // TEMPO 1: Gerar esquema - ✅ PASSAR DIRECTION AQUI
       events.onProgress?.(25, 'Analisando prompt e criando esquema...');
-      const schema = await DeepSeekService.generateFlowSchema(prompt);
+      const schema = await DeepSeekService.generateFlowSchema(prompt, direction);
       
       setState(prev => ({ ...prev, schema, progress: 25 }));
       

@@ -1,4 +1,4 @@
-// ai-assistant/AIAssistantWindowComponent.tsx (versão atualizada)
+// ai-assistant/AIAssistantWindowComponent.tsx
 import React, { useState, useRef, useEffect } from 'react';
 import { Zap, X, ChevronDown, ChevronRight, Copy, Send, Loader } from 'lucide-react';
 import type { Node, Edge } from 'reactflow';
@@ -16,6 +16,7 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [prompt, setPrompt] = useState('');
+  const [direction, setDirection] = useState<'horizontal' | 'vertical'>('horizontal');
   const [activeTemplateType, setActiveTemplateType] = useState<'civil' | 'criminal'>('civil');
   const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
@@ -75,9 +76,11 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
     setShowTemplates(false);
   };
 
+  // ✅ CORREÇÃO: Passar direction para generateFlowchart
   const handleCreateFlowchart = async () => {
     if (prompt.trim() && !isGenerating) {
-      await generateFlowchart(prompt);
+      console.log('🚀 Gerando fluxograma com direção:', direction);
+      await generateFlowchart(prompt, direction); // ✅ Passando direction aqui
     }
   };
 
@@ -184,7 +187,7 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
               />
             </div>
 
-            {/* Templates Section - mesmo código anterior */}
+            {/* Templates Section */}
             {!isGenerating && (
               <div className="mb-4">
                 <div className="flex items-center justify-between mb-3">
@@ -263,6 +266,44 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
                 )}
               </div>
             )}
+
+            {/* Direction Selection */}
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Orientação do Fluxograma:
+              </label>
+              <div className="flex space-x-2">
+                <button
+                  onClick={() => setDirection('horizontal')}
+                  className={`flex-1 p-2 text-sm rounded-lg border transition-colors ${
+                    direction === 'horizontal'
+                      ? 'bg-blue-50 border-blue-500 text-blue-700'
+                      : 'bg-gray-50 border-gray-300 text-gray-600 hover:bg-gray-100'
+                  }`}
+                  disabled={isGenerating}
+                >
+                  ↔️ Horizontal
+                </button>
+                <button
+                  onClick={() => setDirection('vertical')}
+                  className={`flex-1 p-2 text-sm rounded-lg border transition-colors ${
+                    direction === 'vertical'
+                      ? 'bg-blue-50 border-blue-500 text-blue-700'
+                      : 'bg-gray-50 border-gray-300 text-gray-600 hover:bg-gray-100'
+                  }`}
+                  disabled={isGenerating}
+                >
+                  ↕️ Vertical
+                </button>
+              </div>
+              {/* ✅ ADICIONADO: Feedback visual da direção selecionada */}
+              <div className="mt-2 text-xs text-gray-500">
+                {direction === 'horizontal' 
+                  ? '📌 Fluxograma será gerado da esquerda para direita'
+                  : '📌 Fluxograma será gerado de cima para baixo'
+                }
+              </div>
+            </div>
 
             {/* Create Button */}
             <button

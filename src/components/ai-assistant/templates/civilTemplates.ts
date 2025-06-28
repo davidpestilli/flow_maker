@@ -43,5 +43,23 @@ export const civilTemplates = {
       "Processo de adjudicação compulsória com promessa de compra e venda e registro",
       "Ação de divisão de coisa comum com avaliação, partilha e extinção de condomínio"
     ]
+  },
+  'processo-civil': {
+    name: 'Processo Civil',
+    icon: '⚖️',
+    prompts: [
+      "Procedimento comum ordinário desde petição inicial até trânsito em julgado com todas as fases processuais",
+      "Procedimento sumário com audiência de conciliação, instrução e julgamento em ato único",
+      "Tutela de urgência antecipada com pedido liminar, fundamentação e caução",
+      "Processo de execução por quantia certa com citação, penhora, avaliação e hasta pública",
+      "Mandado de segurança com impetrante, autoridade coatora, notificação e julgamento",
+      "Ação monitória com decreto monitório, embargos e conversão em execução",
+      "Procedimento de jurisdição voluntária com requerimento, citações e homologação",
+      "Recursos em processo civil: apelação, agravo de instrumento e recurso especial",
+      "Cumprimento de sentença com liquidação, intimação para pagamento e execução forçada",
+      "Incidente de desconsideração da personalidade jurídica com citação dos sócios e contraditório",
+      "Ação rescisória com fundamentação, prazo decadencial e revisão de decisão transitada",
+      "Processo cautelar com urgência, fumus boni iuris e periculum in mora"
+    ]
   }
 };

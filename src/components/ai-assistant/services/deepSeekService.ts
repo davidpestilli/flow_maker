@@ -1,3 +1,4 @@
+// ai-assistant/services/deepSeekService.ts
 interface DeepSeekResponse {
   choices: Array<{
     message: {
@@ -49,8 +50,8 @@ export class DeepSeekService {
   private static API_KEY = import.meta.env.VITE_DEEPSEEK_API_KEY;
   private static BASE_URL = 'https://api.deepseek.com/chat/completions';
 
-  // TEMPO 1: Gerar esquema textual
-  static async generateFlowSchema(prompt: string): Promise<FlowSchema> {
+  // ✅ CORREÇÃO: Adicionar parâmetro direction ao método generateFlowSchema
+  static async generateFlowSchema(prompt: string, direction: 'horizontal' | 'vertical' = 'horizontal'): Promise<FlowSchema> {
     const systemPrompt = `Você é um especialista em análise de processos e fluxogramas. Sua tarefa é analisar um prompt e criar um esquema estruturado de fluxograma.
 
 FORMAS DISPONÍVEIS (NÃO EXISTE DIAMOND):
@@ -67,16 +68,16 @@ TIPOS DE ETAPAS:
 - subprocess: Subprocesso (square com cor diferente)
 - end: Fim do processo (sempre ellipse)
 
-DIREÇÃO:
-- horizontal: Para processos lineares, sequenciais
-- vertical: Para processos hierárquicos, com muitas etapas
+DIREÇÃO SOLICITADA: ${direction.toUpperCase()}
+- horizontal: Para processos lineares, sequenciais - usar sourceHandle="right", targetHandle="left"
+- vertical: Para processos hierárquicos, com muitas etapas - usar sourceHandle="bottom", targetHandle="top"
 
-IMPORTANTE: Responda APENAS com um JSON válido, sem texto adicional antes ou depois. Use SEMPRE triangle para decisões, NUNCA diamond. O JSON deve seguir exatamente esta estrutura:
+IMPORTANTE: O fluxograma DEVE ser criado na direção "${direction}". Responda APENAS com um JSON válido, sem texto adicional antes ou depois. Use SEMPRE triangle para decisões, NUNCA diamond. O JSON deve seguir exatamente esta estrutura:
 
 {
   "title": "Nome do processo",
   "description": "Breve descrição",
-  "direction": "horizontal",
+  "direction": "${direction}",
   "steps": [
     {
       "id": "step_1",
@@ -192,37 +193,35 @@ IMPORTANTE: Responda APENAS com um JSON válido, sem texto adicional antes ou de
           throw new Error('Estrutura JSON inválida - faltam campos obrigatórios');
         }
         
-        // Garantir que direction seja válido
-        if (!schema.direction || !['horizontal', 'vertical'].includes(schema.direction)) {
-          schema.direction = 'horizontal'; // fallback
-        }
+        // ✅ GARANTIR QUE A DIREÇÃO SEJA A SOLICITADA
+        schema.direction = direction;
         
-        console.log('✅ Schema validado:', schema);
+        console.log('✅ Schema validado com direção:', direction, schema);
         return schema;
         
       } catch (parseError) {
         console.error('❌ Erro ao fazer parse do JSON:', parseError);
         console.error('📝 Conteúdo que falhou:', jsonContent);
         
-        // Fallback: criar schema básico
-        return this.createFallbackSchema(prompt);
+        // Fallback: criar schema básico com a direção correta
+        return this.createFallbackSchema(prompt, direction);
       }
       
     } catch (error) {
       console.error('❌ Erro na requisição:', error);
-      // Fallback: criar schema básico
-      return this.createFallbackSchema(prompt);
+      // Fallback: criar schema básico com a direção correta
+      return this.createFallbackSchema(prompt, direction);
     }
   }
 
-  // Método de fallback para criar schema básico
-  private static createFallbackSchema(prompt: string): FlowSchema {
-    console.log('🔄 Criando schema de fallback para:', prompt);
+  // ✅ CORREÇÃO: Adicionar parâmetro direction ao método de fallback
+  private static createFallbackSchema(prompt: string, direction: 'horizontal' | 'vertical' = 'horizontal'): FlowSchema {
+    console.log('🔄 Criando schema de fallback para:', prompt, 'direção:', direction);
     
     return {
       title: "Processo Básico",
       description: "Fluxograma gerado automaticamente",
-      direction: "horizontal",
+      direction: direction, // ✅ Usar a direção solicitada
       steps: [
         {
           id: "step_1",
@@ -253,11 +252,18 @@ IMPORTANTE: Responda APENAS com um JSON válido, sem texto adicional antes ou de
 
   // TEMPO 2: Gerar fluxograma baseado no esquema
   static async generateFlowchart(schema: FlowSchema): Promise<FlowGenerationResult> {
+    // ✅ USAR A DIREÇÃO DO SCHEMA CORRETAMENTE
+    const isHorizontal = schema.direction === 'horizontal';
+    const handles = isHorizontal 
+      ? 'sourceHandle="right", targetHandle="left"' 
+      : 'sourceHandle="bottom", targetHandle="top"';
+    const spacing = isHorizontal ? '400px horizontal' : '250px vertical';
+
     const systemPrompt = `Você é um especialista em geração de fluxogramas ReactFlow. Receba um esquema e gere nós e conexões.
 
-REGRAS DE POSICIONAMENTO:
-- ${schema.direction === 'horizontal' ? 'Horizontal: sourceHandle="right", targetHandle="left"' : 'Vertical: sourceHandle="bottom", targetHandle="top"'}
-- Espaçamento: ${schema.direction === 'horizontal' ? '400px horizontal' : '250px vertical'}
+REGRAS DE POSICIONAMENTO PARA DIREÇÃO ${schema.direction.toUpperCase()}:
+- ${handles}
+- Espaçamento: ${spacing}
 - Início em posição base: x=200, y=200
 
 CONFIGURAÇÕES PADRÃO DOS NÓS:
@@ -284,7 +290,8 @@ CORES ESPECIAIS:
 - Decisão (triangle): backgroundColor="#f59e0b", textColor="#ffffff"
 - Processo normal: backgroundColor="#3b82f6", textColor="#ffffff"
 
-IMPORTANTE: Responda APENAS com um JSON válido, sem texto adicional. Use SEMPRE "triangle" para decisões, NUNCA "diamond":
+IMPORTANTE: Responda APENAS com um JSON válido, sem texto adicional. Use SEMPRE "triangle" para decisões, NUNCA "diamond". 
+Para direção ${schema.direction}, use ${handles}:
 
 {
   "nodes": [
@@ -306,8 +313,8 @@ IMPORTANTE: Responda APENAS com um JSON válido, sem texto adicional. Use SEMPRE
       "id": "edge-1-2",
       "source": "ellipse-1",
       "target": "square-1",
-      "sourceHandle": "right",
-      "targetHandle": "left",
+      "sourceHandle": "${isHorizontal ? 'right' : 'bottom'}",
+      "targetHandle": "${isHorizontal ? 'left' : 'top'}",
       "type": "smoothstep",
       "animated": false,
       "style": {"stroke": "#374151", "strokeWidth": 2},
@@ -415,8 +422,9 @@ IMPORTANTE: Responda APENAS com um JSON válido, sem texto adicional. Use SEMPRE
 
   // Método de fallback para criar fluxograma básico
   private static createFallbackFlowchart(schema: FlowSchema): FlowGenerationResult {
-    console.log('🔄 Criando fluxograma de fallback para schema:', schema.title);
+    console.log('🔄 Criando fluxograma de fallback para schema:', schema.title, 'direção:', schema.direction);
     
+    // ✅ USAR A DIREÇÃO DO SCHEMA CORRETAMENTE
     const spacing = schema.direction === 'horizontal' ? { x: 400, y: 0 } : { x: 0, y: 250 };
     const baseX = 200;
     const baseY = 200;
@@ -479,13 +487,17 @@ IMPORTANTE: Responda APENAS com um JSON válido, sem texto adicional. Use SEMPRE
       }
     ];
 
+    // ✅ USAR HANDLES CORRETOS BASEADOS NA DIREÇÃO
+    const sourceHandle = schema.direction === 'horizontal' ? "right" : "bottom";
+    const targetHandle = schema.direction === 'horizontal' ? "left" : "top";
+
     const edges = [
       {
         id: "edge-1-2",
         source: "ellipse-1",
         target: "square-1",
-        sourceHandle: schema.direction === 'horizontal' ? "right" : "bottom",
-        targetHandle: schema.direction === 'horizontal' ? "left" : "top",
+        sourceHandle: sourceHandle,
+        targetHandle: targetHandle,
         type: "smoothstep",
         animated: false,
         style: { stroke: "#374151", strokeWidth: 2 },
@@ -495,8 +507,8 @@ IMPORTANTE: Responda APENAS com um JSON válido, sem texto adicional. Use SEMPRE
         id: "edge-2-3",
         source: "square-1",
         target: "ellipse-2",
-        sourceHandle: schema.direction === 'horizontal' ? "right" : "bottom",
-        targetHandle: schema.direction === 'horizontal' ? "left" : "top",
+        sourceHandle: sourceHandle,
+        targetHandle: targetHandle,
         type: "smoothstep",
         animated: false,
         style: { stroke: "#374151", strokeWidth: 2 },
