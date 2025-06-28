@@ -1,8 +1,8 @@
-// ai-assistant/hooks/useRealTimeGeneration.ts
+// ai-assistant/hooks/useRealTimeGeneration.ts - DUAS CHAMADAS + BROWSER OTIMIZADO
 import { useState, useCallback } from 'react';
 import type { Node, Edge } from 'reactflow';
-import { DeepSeekService } from '../services/deepSeekService';
-import type { FlowSchema } from '../services/deepSeekService';
+import { OpenAIService } from '../services/openAIService';
+import type { FlowSchema } from '../services/openAIService';
 
 interface GenerationState {
   isGenerating: boolean;
@@ -29,8 +29,10 @@ export const useRealTimeGeneration = (events: GenerationEvents = {}) => {
     error: null,
   });
 
-  // ✅ CORREÇÃO: Adicionar parâmetro direction ao generateFlowchart
+  // ✅ VOLTA PARA DUAS CHAMADAS (qualidade) + BROWSER OTIMIZADO (velocidade)
   const generateFlowchart = useCallback(async (prompt: string, direction: 'horizontal' | 'vertical' = 'horizontal') => {
+    const startTime = performance.now();
+    
     setState(prev => ({
       ...prev,
       isGenerating: true,
@@ -40,41 +42,55 @@ export const useRealTimeGeneration = (events: GenerationEvents = {}) => {
     }));
 
     try {
-      // TEMPO 1: Gerar esquema - ✅ PASSAR DIRECTION AQUI
-      events.onProgress?.(25, 'Analisando prompt e criando esquema...');
-      const schema = await DeepSeekService.generateFlowSchema(prompt, direction);
+      // ✅ TEMPO 1: Gerar esquema com OpenAI (mantém qualidade)
+      events.onProgress?.(25, '🧠 Analisando com OpenAI GPT-4...');
+      console.log('🚀 Iniciando geração com OpenAI - Direção:', direction);
+      
+      const schemaStartTime = performance.now();
+      const schema = await OpenAIService.generateFlowSchema(prompt, direction);
+      const schemaTime = performance.now() - schemaStartTime;
       
       setState(prev => ({ ...prev, schema, progress: 25 }));
+      console.log(`✅ Schema gerado em ${schemaTime.toFixed(0)}ms com ${schema.steps.length} etapas:`, schema);
       
-      // TEMPO 2: Gerar fluxograma
-      events.onProgress?.(50, 'Gerando fluxograma estruturado...');
+      // ✅ TEMPO 2: Gerar fluxograma com OpenAI (mantém qualidade)
+      events.onProgress?.(50, '⚡ Gerando estrutura completa do fluxograma...');
       setState(prev => ({ ...prev, currentStep: 'flowchart' }));
       
-      const flowchart = await DeepSeekService.generateFlowchart(schema);
+      const flowchartStartTime = performance.now();
+      const flowchart = await OpenAIService.generateFlowchart(schema);
+      const flowchartTime = performance.now() - flowchartStartTime;
+      
       setState(prev => ({ ...prev, progress: 75 }));
+      console.log(`✅ Fluxograma gerado em ${flowchartTime.toFixed(0)}ms com ${flowchart.nodes.length} nós:`, flowchart);
 
-      // TEMPO 3: Renderização em tempo real
-      events.onProgress?.(85, 'Renderizando nós e conexões...');
+      // ✅ TEMPO 3: Renderização OTIMIZADA (velocidade do browser)
+      events.onProgress?.(85, '🎨 Aplicando ao canvas...');
       setState(prev => ({ ...prev, currentStep: 'rendering' }));
 
-      // Adicionar nós progressivamente (simulação de tempo real)
-      for (let i = 0; i < flowchart.nodes.length; i++) {
-        const node = flowchart.nodes[i];
-        events.onNodeAdded?.(node);
-        
-        // Pequeno delay para efeito visual
-        await new Promise(resolve => setTimeout(resolve, 200));
-      }
+      // ✅ OTIMIZAÇÃO: Aplicação em lote com minimal delay para feedback visual
+      await new Promise(resolve => {
+        // Aplicar todos os nós de uma vez após pequeno delay visual
+        setTimeout(() => {
+          console.log(`📊 Aplicando ${flowchart.nodes.length} nós...`);
+          flowchart.nodes.forEach(node => events.onNodeAdded?.(node));
+          
+          events.onProgress?.(90, `Adicionando ${flowchart.nodes.length} nós...`);
+          
+          // Aplicar todas as edges após pequeno delay
+          setTimeout(() => {
+            console.log(`🔗 Aplicando ${flowchart.edges.length} conexões...`);
+            flowchart.edges.forEach(edge => events.onEdgeAdded?.(edge));
+            
+            events.onProgress?.(95, `Conectando ${flowchart.edges.length} edges...`);
+            resolve(void 0);
+          }, 50); // Apenas 50ms entre nós e edges
+          
+        }, 100); // Apenas 100ms inicial para feedback visual
+      });
 
-      // Adicionar edges progressivamente
-      for (let i = 0; i < flowchart.edges.length; i++) {
-        const edge = flowchart.edges[i];
-        events.onEdgeAdded?.(edge);
-        
-        // Pequeno delay para efeito visual
-        await new Promise(resolve => setTimeout(resolve, 150));
-      }
-
+      // ✅ Finalização
+      const totalTime = performance.now() - startTime;
       setState(prev => ({ 
         ...prev, 
         currentStep: 'complete', 
@@ -82,20 +98,29 @@ export const useRealTimeGeneration = (events: GenerationEvents = {}) => {
         isGenerating: false 
       }));
 
+      console.log(`🎉 PROCESSO COMPLETO em ${totalTime.toFixed(0)}ms (${(totalTime/1000).toFixed(1)}s)`);
+      console.log(`📈 Estatísticas: ${flowchart.nodes.length} nós, ${flowchart.edges.length} conexões`);
+      events.onProgress?.(100, `✅ Criado: ${flowchart.nodes.length} nós em ${(totalTime/1000).toFixed(1)}s!`);
       events.onComplete?.(flowchart.nodes, flowchart.edges);
 
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido na geração';
+      const totalTime = performance.now() - startTime;
+      
+      console.error(`❌ Erro após ${totalTime.toFixed(0)}ms:`, error);
+      
       setState(prev => ({
         ...prev,
         error: errorMessage,
         isGenerating: false,
       }));
+      
       events.onError?.(errorMessage);
     }
   }, [events]);
 
   const cancelGeneration = useCallback(() => {
+    console.log('🛑 Cancelando geração...');
     setState(prev => ({
       ...prev,
       isGenerating: false,

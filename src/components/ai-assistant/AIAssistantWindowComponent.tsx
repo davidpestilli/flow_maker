@@ -1,6 +1,6 @@
-// ai-assistant/AIAssistantWindowComponent.tsx
+// ai-assistant/AIAssistantWindowComponent.tsx (versão OpenAI com Timer)
 import React, { useState, useRef, useEffect } from 'react';
-import { Zap, X, ChevronDown, ChevronRight, Copy, Send, Loader } from 'lucide-react';
+import { Zap, X, ChevronDown, ChevronRight, Copy, Send, Loader, Brain, Clock } from 'lucide-react';
 import type { Node, Edge } from 'reactflow';
 
 import { useRealTimeGeneration } from './hooks/useRealTimeGeneration';
@@ -21,9 +21,14 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
   const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
   
+  // ✅ NOVO: Estados para o timer
+  const [startTime, setStartTime] = useState<number | null>(null);
+  const [elapsedTime, setElapsedTime] = useState<number>(0);
+  const [timerInterval, setTimerInterval] = useState<NodeJS.Timeout | null>(null);
+  
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Hook de geração em tempo real
+  // ✅ Hook de geração em tempo real com OpenAI
   const {
     isGenerating,
     currentStep,
@@ -34,26 +39,88 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
     cancelGeneration,
   } = useRealTimeGeneration({
     onNodeAdded: (node) => {
-      console.log('Nó adicionado:', node);
-      // Aqui você pode adicionar animações de entrada dos nós
+      console.log('✅ Nó adicionado:', node);
     },
     onEdgeAdded: (edge) => {
-      console.log('Conexão adicionada:', edge);
-      // Aqui você pode adicionar animações de entrada das conexões
+      console.log('✅ Conexão adicionada:', edge);
     },
     onProgress: (progress, message) => {
-      console.log(`Progresso: ${progress}% - ${message}`);
+      console.log(`📊 Progresso: ${progress}% - ${message}`);
     },
     onComplete: (nodes, edges) => {
+      console.log('🎉 Fluxograma completo gerado!');
+      
+      // ✅ Parar timer quando completar
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        setTimerInterval(null);
+      }
+      
       onCreateFlowchart(nodes, edges);
       setPrompt('');
       setIsOpen(false);
+      
+      // Reset timer
+      setStartTime(null);
+      setElapsedTime(0);
     },
     onError: (errorMessage) => {
-      console.error('Erro na geração:', errorMessage);
-      alert(`Erro: ${errorMessage}`);
+      console.error('❌ Erro na geração:', errorMessage);
+      
+      // ✅ Parar timer em caso de erro
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        setTimerInterval(null);
+      }
+      
+      // ✅ Melhor tratamento de erro
+      let userMessage = 'Erro na geração do fluxograma.';
+      
+      if (errorMessage.includes('API key')) {
+        userMessage = 'Chave da API OpenAI inválida ou não configurada.';
+      } else if (errorMessage.includes('quota')) {
+        userMessage = 'Limite de uso da API OpenAI atingido.';
+      } else if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
+        userMessage = 'Erro de conexão. Verifique sua internet.';
+      }
+      
+      alert(`❌ ${userMessage}\n\nDetalhes técnicos: ${errorMessage}`);
     },
   });
+
+  // ✅ NOVO: Efeito para gerenciar o timer
+  useEffect(() => {
+    if (isGenerating && !startTime) {
+      // Iniciar timer
+      const now = Date.now();
+      setStartTime(now);
+      setElapsedTime(0);
+      
+      const interval = setInterval(() => {
+        setElapsedTime(Date.now() - now);
+      }, 100); // Atualizar a cada 100ms para mais precisão
+      
+      setTimerInterval(interval);
+    } else if (!isGenerating && timerInterval) {
+      // Parar timer
+      clearInterval(timerInterval);
+      setTimerInterval(null);
+    }
+    
+    // Cleanup no unmount
+    return () => {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+      }
+    };
+  }, [isGenerating, startTime]);
+
+  // ✅ NOVO: Função para formatar tempo
+  const formatTime = (milliseconds: number): string => {
+    const seconds = Math.floor(milliseconds / 1000);
+    const ms = Math.floor((milliseconds % 1000) / 100);
+    return `${seconds}.${ms}s`;
+  };
 
   // Auto-resize do textarea
   useEffect(() => {
@@ -76,29 +143,43 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
     setShowTemplates(false);
   };
 
-  // ✅ CORREÇÃO: Passar direction para generateFlowchart
+  // ✅ Geração com OpenAI
   const handleCreateFlowchart = async () => {
     if (prompt.trim() && !isGenerating) {
-      console.log('🚀 Gerando fluxograma com direção:', direction);
-      await generateFlowchart(prompt, direction); // ✅ Passando direction aqui
+      console.log('🚀 Iniciando geração com OpenAI - Direção:', direction);
+      console.log('📝 Prompt:', prompt);
+      
+      await generateFlowchart(prompt, direction);
     }
   };
 
   const handleCancelGeneration = () => {
     cancelGeneration();
+    
+    // ✅ Parar timer ao cancelar
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      setTimerInterval(null);
+    }
+    setStartTime(null);
+    setElapsedTime(0);
   };
 
   const currentTemplates = activeTemplateType === 'civil' ? civilTemplates : criminalTemplates;
 
+  // ✅ Mensagens de progresso melhoradas
   const getStepMessage = () => {
     switch (currentStep) {
-      case 'schema': return 'Analisando prompt e estruturando fluxo...';
-      case 'flowchart': return 'Gerando nós e conexões...';
-      case 'rendering': return 'Renderizando fluxograma em tempo real...';
-      case 'complete': return 'Fluxograma criado com sucesso!';
-      default: return 'Preparando geração...';
+      case 'schema': return '🧠 Analisando com OpenAI GPT-4...';
+      case 'flowchart': return '⚡ Gerando estrutura do fluxograma...';
+      case 'rendering': return '🎨 Renderizando em tempo real...';
+      case 'complete': return '🎉 Fluxograma criado com sucesso!';
+      default: return '⏳ Preparando geração...';
     }
   };
+
+  // ✅ Verificar se API Key está configurada
+  const hasOpenAIKey = Boolean(import.meta.env.VITE_OPENAI_API_KEY);
 
   return (
     <>
@@ -108,12 +189,12 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
           className="fixed bottom-4 right-60 z-50 cursor-pointer group"
           onClick={() => setIsOpen(true)}
         >
-          <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-3 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-110">
-            <Zap size={24} className="group-hover:animate-pulse" />
+          <div className="bg-gradient-to-r from-green-500 to-blue-600 text-white p-3 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-110">
+            <Brain size={24} className="group-hover:animate-pulse" />
           </div>
           <div className="absolute bottom-full right-0 mb-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
             <div className="bg-gray-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap">
-              Assistente IA
+              🤖 Assistente IA (OpenAI)
             </div>
           </div>
         </div>
@@ -123,12 +204,19 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
       {isOpen && (
         <div className="fixed bottom-4 right-4 z-50 w-96 bg-white rounded-lg shadow-2xl border border-gray-200">
           {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-t-lg">
+          <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gradient-to-r from-green-500 to-blue-600 text-white rounded-t-lg">
             <div className="flex items-center space-x-2">
-              <Zap size={20} />
+              <Brain size={20} />
               <h3 className="font-semibold">Assistente IA</h3>
               {isGenerating && (
-                <Loader size={16} className="animate-spin" />
+                <>
+                  <Loader size={16} className="animate-spin" />
+                  {/* ✅ NOVO: Mostrar timer no header */}
+                  <div className="flex items-center space-x-1 text-xs bg-white/20 px-2 py-1 rounded">
+                    <Clock size={12} />
+                    <span>{formatTime(elapsedTime)}</span>
+                  </div>
+                </>
               )}
             </div>
             <button
@@ -142,59 +230,93 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
 
           {/* Content */}
           <div className="p-4 max-h-96 overflow-y-auto">
+            {/* ✅ Verificação da API Key */}
+            {!hasOpenAIKey && (
+              <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <div className="flex items-center space-x-2">
+                  <span className="text-yellow-600">⚠️</span>
+                  <span className="text-sm text-yellow-800">
+                    Configure VITE_OPENAI_API_KEY no arquivo .env
+                  </span>
+                </div>
+              </div>
+            )}
+
             {/* Barra de Progresso (quando gerando) */}
             {isGenerating && (
-              <div className="mb-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <div className="mb-4 p-3 bg-green-50 rounded-lg border border-green-200">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium text-blue-800">
+                  <span className="text-sm font-medium text-green-800">
                     {getStepMessage()}
                   </span>
-                  <span className="text-xs text-blue-600">{progress}%</span>
+                  <div className="flex items-center space-x-2">
+                    <span className="text-xs text-green-600">{progress}%</span>
+                    {/* ✅ NOVO: Timer detalhado na barra de progresso */}
+                    <div className="flex items-center space-x-1 text-xs text-green-600">
+                      <Clock size={10} />
+                      <span>{formatTime(elapsedTime)}</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="w-full bg-blue-200 rounded-full h-2">
+                <div className="w-full bg-green-200 rounded-full h-2">
                   <div 
-                    className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                    className="bg-green-600 h-2 rounded-full transition-all duration-300"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
                 {schema && (
-                  <div className="mt-2 text-xs text-blue-700">
-                    Esquema: {schema.title} ({schema.direction})
+                  <div className="mt-2 text-xs text-green-700">
+                    📋 {schema.title} ({schema.direction})
                   </div>
                 )}
                 <button
                   onClick={handleCancelGeneration}
-                  className="mt-2 text-xs text-red-600 hover:text-red-800"
+                  className="mt-2 text-xs text-red-600 hover:text-red-800 transition-colors"
                 >
-                  Cancelar
+                  🛑 Cancelar
                 </button>
+              </div>
+            )}
+
+            {/* ✅ Exibir erro se houver */}
+            {error && !isGenerating && (
+              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                <div className="flex items-center space-x-2">
+                  <span className="text-red-600">❌</span>
+                  <span className="text-sm text-red-800">
+                    Erro: {error}
+                  </span>
+                </div>
               </div>
             )}
 
             {/* Campo de Texto */}
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Descreva o fluxograma desejado:
+                📝 Descreva o fluxograma desejado:
               </label>
               <textarea
                 ref={textareaRef}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder="Ex: Processo de divórcio consensual com partilha de bens..."
-                className="w-full min-h-[80px] p-3 border border-gray-300 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Ex: Processo de divórcio consensual com partilha de bens e guarda compartilhada..."
+                className="w-full min-h-[80px] p-3 border border-gray-300 rounded-lg resize-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 rows={3}
                 disabled={isGenerating}
               />
+              <div className="mt-1 text-xs text-gray-500">
+                💡 Seja específico sobre as etapas e decisões do processo
+              </div>
             </div>
 
             {/* Templates Section */}
             {!isGenerating && (
               <div className="mb-4">
                 <div className="flex items-center justify-between mb-3">
-                  <h4 className="text-sm font-semibold text-gray-700">Templates Jurídicos</h4>
+                  <h4 className="text-sm font-semibold text-gray-700">📚 Templates Jurídicos</h4>
                   <button
                     onClick={() => setShowTemplates(!showTemplates)}
-                    className="text-blue-600 hover:text-blue-800 transition-colors"
+                    className="text-green-600 hover:text-green-800 transition-colors"
                   >
                     {showTemplates ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                   </button>
@@ -249,7 +371,7 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
                                 <button
                                   key={index}
                                   onClick={() => handlePromptClick(promptText)}
-                                  className="w-full text-left p-2 text-xs text-gray-600 hover:bg-blue-50 hover:text-blue-700 rounded transition-colors group"
+                                  className="w-full text-left p-2 text-xs text-gray-600 hover:bg-green-50 hover:text-green-700 rounded transition-colors group"
                                 >
                                   <div className="flex items-start justify-between">
                                     <span className="flex-1">{promptText}</span>
@@ -270,14 +392,14 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
             {/* Direction Selection */}
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Orientação do Fluxograma:
+                🧭 Orientação do Fluxograma:
               </label>
               <div className="flex space-x-2">
                 <button
                   onClick={() => setDirection('horizontal')}
                   className={`flex-1 p-2 text-sm rounded-lg border transition-colors ${
                     direction === 'horizontal'
-                      ? 'bg-blue-50 border-blue-500 text-blue-700'
+                      ? 'bg-green-50 border-green-500 text-green-700'
                       : 'bg-gray-50 border-gray-300 text-gray-600 hover:bg-gray-100'
                   }`}
                   disabled={isGenerating}
@@ -288,7 +410,7 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
                   onClick={() => setDirection('vertical')}
                   className={`flex-1 p-2 text-sm rounded-lg border transition-colors ${
                     direction === 'vertical'
-                      ? 'bg-blue-50 border-blue-500 text-blue-700'
+                      ? 'bg-green-50 border-green-500 text-green-700'
                       : 'bg-gray-50 border-gray-300 text-gray-600 hover:bg-gray-100'
                   }`}
                   disabled={isGenerating}
@@ -296,11 +418,10 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
                   ↕️ Vertical
                 </button>
               </div>
-              {/* ✅ ADICIONADO: Feedback visual da direção selecionada */}
               <div className="mt-2 text-xs text-gray-500">
                 {direction === 'horizontal' 
-                  ? '📌 Fluxograma será gerado da esquerda para direita'
-                  : '📌 Fluxograma será gerado de cima para baixo'
+                  ? '📌 Fluxograma gerado da esquerda para direita'
+                  : '📌 Fluxograma gerado de cima para baixo'
                 }
               </div>
             </div>
@@ -308,25 +429,34 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
             {/* Create Button */}
             <button
               onClick={handleCreateFlowchart}
-              disabled={!prompt.trim() || isGenerating}
+              disabled={!prompt.trim() || isGenerating || !hasOpenAIKey}
               className={`w-full flex items-center justify-center space-x-2 p-3 rounded-lg font-medium transition-colors ${
-                prompt.trim() && !isGenerating
-                  ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white hover:from-blue-600 hover:to-purple-700'
+                prompt.trim() && !isGenerating && hasOpenAIKey
+                  ? 'bg-gradient-to-r from-green-500 to-blue-600 text-white hover:from-green-600 hover:to-blue-700'
                   : 'bg-gray-300 text-gray-500 cursor-not-allowed'
               }`}
             >
               {isGenerating ? (
                 <>
                   <Loader size={16} className="animate-spin" />
-                  <span>Gerando...</span>
+                  <span>Gerando com OpenAI...</span>
                 </>
               ) : (
                 <>
-                  <Send size={16} />
-                  <span>Criar Fluxograma com IA</span>
+                  <Brain size={16} />
+                  <span>Criar com OpenAI GPT-4</span>
                 </>
               )}
             </button>
+
+            {/* ✅ Informações adicionais */}
+            {!isGenerating && (
+              <div className="mt-3 text-xs text-gray-500 text-center">
+                <div className="flex items-center justify-center space-x-4">
+                  <span>🚀 Powered by OpenAI</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
