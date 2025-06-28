@@ -1,9 +1,9 @@
-// ai-assistant/AIAssistantWindowComponent.tsx
+// ai-assistant/AIAssistantWindowComponent.tsx (versão atualizada)
 import React, { useState, useRef, useEffect } from 'react';
-import { Zap, X, ChevronDown, ChevronRight, Copy, Send } from 'lucide-react';
+import { Zap, X, ChevronDown, ChevronRight, Copy, Send, Loader } from 'lucide-react';
 import type { Node, Edge } from 'reactflow';
 
-import { createDefaultFlowchart } from './utils/flowchartUtils';
+import { useRealTimeGeneration } from './hooks/useRealTimeGeneration';
 import { civilTemplates } from './templates/civilTemplates';
 import { criminalTemplates } from './templates/criminalTemplates';
 
@@ -11,15 +11,48 @@ interface AIAssistantWindowComponentProps {
   onCreateFlowchart: (nodes: Node[], edges: Edge[]) => void;
 }
 
-export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProps> = ({ onCreateFlowchart }) => {
+export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProps> = ({ 
+  onCreateFlowchart 
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const [prompt, setPrompt] = useState('');
-  const [direction, setDirection] = useState<'horizontal' | 'vertical'>('horizontal');
   const [activeTemplateType, setActiveTemplateType] = useState<'civil' | 'criminal'>('civil');
   const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
   
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Hook de geração em tempo real
+  const {
+    isGenerating,
+    currentStep,
+    progress,
+    schema,
+    error,
+    generateFlowchart,
+    cancelGeneration,
+  } = useRealTimeGeneration({
+    onNodeAdded: (node) => {
+      console.log('Nó adicionado:', node);
+      // Aqui você pode adicionar animações de entrada dos nós
+    },
+    onEdgeAdded: (edge) => {
+      console.log('Conexão adicionada:', edge);
+      // Aqui você pode adicionar animações de entrada das conexões
+    },
+    onProgress: (progress, message) => {
+      console.log(`Progresso: ${progress}% - ${message}`);
+    },
+    onComplete: (nodes, edges) => {
+      onCreateFlowchart(nodes, edges);
+      setPrompt('');
+      setIsOpen(false);
+    },
+    onError: (errorMessage) => {
+      console.error('Erro na geração:', errorMessage);
+      alert(`Erro: ${errorMessage}`);
+    },
+  });
 
   // Auto-resize do textarea
   useEffect(() => {
@@ -42,20 +75,27 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
     setShowTemplates(false);
   };
 
-  const handleCreateFlowchart = () => {
-    if (prompt.trim()) {
-      // Criar o fluxograma padrão
-      const { nodes, edges } = createDefaultFlowchart(prompt, direction);
-      
-      // Passar os dados para o componente pai através da prop
-      onCreateFlowchart(nodes, edges);
-      
-      setPrompt('');
-      setIsOpen(false);
+  const handleCreateFlowchart = async () => {
+    if (prompt.trim() && !isGenerating) {
+      await generateFlowchart(prompt);
     }
   };
 
+  const handleCancelGeneration = () => {
+    cancelGeneration();
+  };
+
   const currentTemplates = activeTemplateType === 'civil' ? civilTemplates : criminalTemplates;
+
+  const getStepMessage = () => {
+    switch (currentStep) {
+      case 'schema': return 'Analisando prompt e estruturando fluxo...';
+      case 'flowchart': return 'Gerando nós e conexões...';
+      case 'rendering': return 'Renderizando fluxograma em tempo real...';
+      case 'complete': return 'Fluxograma criado com sucesso!';
+      default: return 'Preparando geração...';
+    }
+  };
 
   return (
     <>
@@ -84,10 +124,14 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
             <div className="flex items-center space-x-2">
               <Zap size={20} />
               <h3 className="font-semibold">Assistente IA</h3>
+              {isGenerating && (
+                <Loader size={16} className="animate-spin" />
+              )}
             </div>
             <button
               onClick={() => setIsOpen(false)}
               className="text-white hover:text-gray-200 transition-colors"
+              disabled={isGenerating}
             >
               <X size={20} />
             </button>
@@ -95,6 +139,35 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
 
           {/* Content */}
           <div className="p-4 max-h-96 overflow-y-auto">
+            {/* Barra de Progresso (quando gerando) */}
+            {isGenerating && (
+              <div className="mb-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium text-blue-800">
+                    {getStepMessage()}
+                  </span>
+                  <span className="text-xs text-blue-600">{progress}%</span>
+                </div>
+                <div className="w-full bg-blue-200 rounded-full h-2">
+                  <div 
+                    className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+                {schema && (
+                  <div className="mt-2 text-xs text-blue-700">
+                    Esquema: {schema.title} ({schema.direction})
+                  </div>
+                )}
+                <button
+                  onClick={handleCancelGeneration}
+                  className="mt-2 text-xs text-red-600 hover:text-red-800"
+                >
+                  Cancelar
+                </button>
+              </div>
+            )}
+
             {/* Campo de Texto */}
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -107,128 +180,111 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
                 placeholder="Ex: Processo de divórcio consensual com partilha de bens..."
                 className="w-full min-h-[80px] p-3 border border-gray-300 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 rows={3}
+                disabled={isGenerating}
               />
             </div>
 
-            {/* Templates Section */}
-            <div className="mb-4">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="text-sm font-semibold text-gray-700">Templates Jurídicos</h4>
-                <button
-                  onClick={() => setShowTemplates(!showTemplates)}
-                  className="text-blue-600 hover:text-blue-800 transition-colors"
-                >
-                  {showTemplates ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                </button>
-              </div>
-
-              {showTemplates && (
-                <div className="space-y-3">
-                  {/* Tabs Civil/Criminal */}
-                  <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
-                    <button
-                      onClick={() => setActiveTemplateType('civil')}
-                      className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                        activeTemplateType === 'civil'
-                          ? 'bg-white text-blue-600 shadow-sm'
-                          : 'text-gray-600 hover:text-gray-800'
-                      }`}
-                    >
-                      ⚖️ Civil
-                    </button>
-                    <button
-                      onClick={() => setActiveTemplateType('criminal')}
-                      className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                        activeTemplateType === 'criminal'
-                          ? 'bg-white text-red-600 shadow-sm'
-                          : 'text-gray-600 hover:text-gray-800'
-                      }`}
-                    >
-                      🔒 Criminal
-                    </button>
-                  </div>
-
-                  {/* Categories */}
-                  <div className="space-y-2 max-h-60 overflow-y-auto">
-                    {Object.entries(currentTemplates).map(([categoryKey, category]) => (
-                      <div key={categoryKey} className="border border-gray-200 rounded-lg">
-                        <button
-                          onClick={() => handleToggleCategory(categoryKey)}
-                          className="w-full flex items-center justify-between p-3 text-left hover:bg-gray-50 transition-colors"
-                        >
-                          <div className="flex items-center space-x-2">
-                            <span>{category.icon}</span>
-                            <span className="text-sm font-medium text-gray-700">{category.name}</span>
-                          </div>
-                          {expandedCategories.includes(categoryKey) ? 
-                            <ChevronDown size={16} /> : <ChevronRight size={16} />
-                          }
-                        </button>
-
-                        {expandedCategories.includes(categoryKey) && (
-                          <div className="border-t border-gray-200 p-2 space-y-1">
-                            {category.prompts.map((promptText, index) => (
-                              <button
-                                key={index}
-                                onClick={() => handlePromptClick(promptText)}
-                                className="w-full text-left p-2 text-xs text-gray-600 hover:bg-blue-50 hover:text-blue-700 rounded transition-colors group"
-                              >
-                                <div className="flex items-start justify-between">
-                                  <span className="flex-1">{promptText}</span>
-                                  <Copy size={12} className="opacity-0 group-hover:opacity-100 ml-2 mt-0.5" />
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+            {/* Templates Section - mesmo código anterior */}
+            {!isGenerating && (
+              <div className="mb-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-sm font-semibold text-gray-700">Templates Jurídicos</h4>
+                  <button
+                    onClick={() => setShowTemplates(!showTemplates)}
+                    className="text-blue-600 hover:text-blue-800 transition-colors"
+                  >
+                    {showTemplates ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                  </button>
                 </div>
-              )}
-            </div>
 
-            {/* Direction Selection */}
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Orientação do Fluxograma:
-              </label>
-              <div className="flex space-x-2">
-                <button
-                  onClick={() => setDirection('horizontal')}
-                  className={`flex-1 p-2 text-sm rounded-lg border transition-colors ${
-                    direction === 'horizontal'
-                      ? 'bg-blue-50 border-blue-500 text-blue-700'
-                      : 'bg-gray-50 border-gray-300 text-gray-600 hover:bg-gray-100'
-                  }`}
-                >
-                  ↔️ Horizontal
-                </button>
-                <button
-                  onClick={() => setDirection('vertical')}
-                  className={`flex-1 p-2 text-sm rounded-lg border transition-colors ${
-                    direction === 'vertical'
-                      ? 'bg-blue-50 border-blue-500 text-blue-700'
-                      : 'bg-gray-50 border-gray-300 text-gray-600 hover:bg-gray-100'
-                  }`}
-                >
-                  ↕️ Vertical
-                </button>
+                {showTemplates && (
+                  <div className="space-y-3">
+                    {/* Tabs Civil/Criminal */}
+                    <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
+                      <button
+                        onClick={() => setActiveTemplateType('civil')}
+                        className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                          activeTemplateType === 'civil'
+                            ? 'bg-white text-blue-600 shadow-sm'
+                            : 'text-gray-600 hover:text-gray-800'
+                        }`}
+                      >
+                        ⚖️ Civil
+                      </button>
+                      <button
+                        onClick={() => setActiveTemplateType('criminal')}
+                        className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                          activeTemplateType === 'criminal'
+                            ? 'bg-white text-red-600 shadow-sm'
+                            : 'text-gray-600 hover:text-gray-800'
+                        }`}
+                      >
+                        🔒 Criminal
+                      </button>
+                    </div>
+
+                    {/* Categories */}
+                    <div className="space-y-2 max-h-60 overflow-y-auto">
+                      {Object.entries(currentTemplates).map(([categoryKey, category]) => (
+                        <div key={categoryKey} className="border border-gray-200 rounded-lg">
+                          <button
+                            onClick={() => handleToggleCategory(categoryKey)}
+                            className="w-full flex items-center justify-between p-3 text-left hover:bg-gray-50 transition-colors"
+                          >
+                            <div className="flex items-center space-x-2">
+                              <span>{category.icon}</span>
+                              <span className="text-sm font-medium text-gray-700">{category.name}</span>
+                            </div>
+                            {expandedCategories.includes(categoryKey) ? 
+                              <ChevronDown size={16} /> : <ChevronRight size={16} />
+                            }
+                          </button>
+
+                          {expandedCategories.includes(categoryKey) && (
+                            <div className="border-t border-gray-200 p-2 space-y-1">
+                              {category.prompts.map((promptText, index) => (
+                                <button
+                                  key={index}
+                                  onClick={() => handlePromptClick(promptText)}
+                                  className="w-full text-left p-2 text-xs text-gray-600 hover:bg-blue-50 hover:text-blue-700 rounded transition-colors group"
+                                >
+                                  <div className="flex items-start justify-between">
+                                    <span className="flex-1">{promptText}</span>
+                                    <Copy size={12} className="opacity-0 group-hover:opacity-100 ml-2 mt-0.5" />
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
+            )}
 
             {/* Create Button */}
             <button
               onClick={handleCreateFlowchart}
-              disabled={!prompt.trim()}
+              disabled={!prompt.trim() || isGenerating}
               className={`w-full flex items-center justify-center space-x-2 p-3 rounded-lg font-medium transition-colors ${
-                prompt.trim()
+                prompt.trim() && !isGenerating
                   ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white hover:from-blue-600 hover:to-purple-700'
                   : 'bg-gray-300 text-gray-500 cursor-not-allowed'
               }`}
             >
-              <Send size={16} />
-              <span>Criar Fluxograma</span>
+              {isGenerating ? (
+                <>
+                  <Loader size={16} className="animate-spin" />
+                  <span>Gerando...</span>
+                </>
+              ) : (
+                <>
+                  <Send size={16} />
+                  <span>Criar Fluxograma com IA</span>
+                </>
+              )}
             </button>
           </div>
         </div>
