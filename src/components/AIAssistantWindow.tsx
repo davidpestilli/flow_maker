@@ -1,3 +1,4 @@
+// Importações necessárias
 import React from 'react';
 import type { Node, Edge } from 'reactflow';
 
