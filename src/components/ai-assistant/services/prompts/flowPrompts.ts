@@ -1,3 +1,4 @@
+// ai-assistant/prompts/flowPrompts.ts - VERSÃO CORRIGIDA PARA BIFURCAÇÕES SIMÉTRICAS
 import type { FlowSchema } from '../types/flowTypes';
 
 export class FlowPrompts {
@@ -147,19 +148,45 @@ CORES POR TIPO:
 - Decisão (triangle): backgroundColor="#f59e0b", textColor="#ffffff"
 - Processo (square): backgroundColor="#3b82f6", textColor="#ffffff"
 
-REGRAS ESPECIAIS:
-- TODAS as edges que saem de decisões (type=decision) devem ter "animated": true
-- Para ações de encerramento prematuro (arquivar, rejeitar, indeferir), use as mesmas cores do fim
-- Posicione nós com espaçamento adequado baseado na direção
-- CRIE FLUXOGRAMAS DETALHADOS com múltiplas etapas, decisões e caminhos
-- Inclua subprocessos, verificações e alternativas quando apropriado para completude
-- **MUITO IMPORTANTE**: Conexões que saem de decisões DEVEM ter texto explicativo:
-  * Use "label": "Sim" ou "label": "Não" nas edges
-  * Use "label": "Positivo" ou "label": "Negativo" quando apropriado
-  * Use "label": "Aprovado" ou "label": "Rejeitado" quando cabível
-  * TODAS as bifurcações precisam ter texto nas conexões explicando a condição
+🚨 REGRAS CRÍTICAS PARA BIFURCAÇÕES SIMÉTRICAS:
+- TODAS as edges que saem de decisões DEVEM usar "type": "smoothstep"
+- TODAS as edges que saem de decisões DEVEM ter "animated": true
+- TODAS as edges que saem de decisões DEVEM ter configurações idênticas, exceto:
+  * "label" (Sim/Não, Aprovado/Rejeitado, etc.)
+  * "style.stroke" (verde para positivo, vermelho para negativo)
+  * "target" (destino da conexão)
+- NUNCA use "type": "straight" ou outros tipos em bifurcações
+- MANTENHA SIMETRIA TOTAL nas configurações das edges de bifurcação
 
-IMPORTANTE: Gere fluxogramas COMPLEXOS e COMPLETOS com 10-15+ nós quando necessário.
+CONFIGURAÇÃO OBRIGATÓRIA PARA BIFURCAÇÕES:
+
+EDGE POSITIVA (Sim/Aprovado):
+{
+  "id": "edge-decision-yes",
+  "source": "triangle-X",
+  "target": "target-node",
+  "sourceHandle": "${isHorizontal ? 'right' : 'bottom'}",
+  "targetHandle": "${isHorizontal ? 'left' : 'top'}",
+  "type": "smoothstep",
+  "animated": true,
+  "label": "Sim",
+  "style": {"stroke": "#059669", "strokeWidth": 2},
+  "markerEnd": {"type": "arrowclosed", "width": 20, "height": 20, "color": "#059669"}
+}
+
+EDGE NEGATIVA (Não/Rejeitado) - CONFIGURAÇÃO IDÊNTICA:
+{
+  "id": "edge-decision-no",
+  "source": "triangle-X",
+  "target": "other-target-node",
+  "sourceHandle": "${isHorizontal ? 'right' : 'bottom'}",
+  "targetHandle": "${isHorizontal ? 'left' : 'top'}",
+  "type": "smoothstep",
+  "animated": true,
+  "label": "Não",
+  "style": {"stroke": "#dc2626", "strokeWidth": 2},
+  "markerEnd": {"type": "arrowclosed", "width": 20, "height": 20, "color": "#dc2626"}
+}
 
 ESTRUTURA JSON OBRIGATÓRIA:
 {
@@ -190,6 +217,7 @@ ESTRUTURA JSON OBRIGATÓRIA:
     }
   ],
   "edges": [
+    // ✅ EDGES NORMAIS (NÃO-BIFURCAÇÃO)
     {
       "id": "edge-1-2",
       "source": "ellipse-1",
@@ -201,6 +229,7 @@ ESTRUTURA JSON OBRIGATÓRIA:
       "style": {"stroke": "#374151", "strokeWidth": 2},
       "markerEnd": {"type": "arrowclosed", "width": 20, "height": 20, "color": "#374151"}
     },
+    // ✅ BIFURCAÇÕES - SEMPRE SIMÉTRICAS
     {
       "id": "edge-decision-yes",
       "source": "triangle-1", 
@@ -228,13 +257,23 @@ ESTRUTURA JSON OBRIGATÓRIA:
   ]
 }
 
+🎯 PONTOS CRÍTICOS PARA SIMETRIA:
+1. SEMPRE use "type": "smoothstep" em TODAS as edges de bifurcação
+2. SEMPRE use "animated": true em TODAS as edges de bifurcação  
+3. SEMPRE use os mesmos sourceHandle/targetHandle em ambas as edges da bifurcação
+4. SEMPRE use as mesmas configurações de markerEnd (apenas cor diferente)
+5. SEMPRE use strokeWidth: 2 em ambas as edges
+6. APENAS mude: target, label, stroke color entre as edges da bifurcação
+
 Gere TODOS os nós e conexões baseados no esquema fornecido. Use IDs sequenciais (ellipse-1, square-1, triangle-1, etc). 
 
-**OBRIGATÓRIO PARA BIFURCAÇÕES:**
-- Conexões que saem de nós de decisão (triangles) DEVEM ter "label" com a resposta
-- Use cores diferentes: Verde (#059669) para "Sim/Positivo", Vermelho (#dc2626) para "Não/Negativo"
-- Exemplo: {"label": "Sim", "style": {"stroke": "#059669"}} ou {"label": "Não", "style": {"stroke": "#dc2626"}}
+OBRIGATÓRIO PARA BIFURCAÇÕES SIMÉTRICAS:
+- Conexões que saem de nós de decisão (triangles) DEVEM ter configurações IDÊNTICAS
+- Use cores diferentes apenas no stroke: Verde (#059669) para "Sim/Positivo", Vermelho (#dc2626) para "Não/Negativo"
+- Exemplo simétrico:
+  {"type": "smoothstep", "animated": true, "label": "Sim", "style": {"stroke": "#059669", "strokeWidth": 2}}
+  {"type": "smoothstep", "animated": true, "label": "Não", "style": {"stroke": "#dc2626", "strokeWidth": 2}}
 
-IMPORTANTE: Crie fluxogramas COMPLEXOS e DETALHADOS que reflitam a riqueza do esquema. Não simplifique - use TODOS os steps do schema para gerar um fluxograma completo e profissional com labels nas bifurcações.`;
+IMPORTANTE: Crie fluxogramas COMPLEXOS e DETALHADOS que reflitam a riqueza do esquema. Use TODOS os steps do schema para gerar um fluxograma completo e profissional com bifurcações perfeitamente simétricas usando smoothstep.`;
   }
 }
