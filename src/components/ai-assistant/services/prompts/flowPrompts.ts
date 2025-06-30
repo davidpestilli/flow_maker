@@ -1,4 +1,4 @@
-// ai-assistant/prompts/flowPrompts.ts - VERSÃO CORRIGIDA PARA BIFURCAÇÕES SIMÉTRICAS
+// ai-assistant/prompts/flowPrompts.ts - VERSÃO CORRIGIDA PARA BIFURCAÇÕES SIMÉTRICAS E CONECTIVIDADE
 import type { FlowSchema } from '../types/flowTypes';
 
 export class FlowPrompts {
@@ -24,6 +24,15 @@ TIPOS DE ETAPAS:
 DIREÇÃO SOLICITADA: ${direction.toUpperCase()}
 - horizontal: Processos lineares, sequenciais
 - vertical: Processos hierárquicos, com muitas etapas
+
+🚨 REGRAS CRÍTICAS DE CONECTIVIDADE:
+1. TODOS os nós devem estar conectados ao fluxo principal
+2. TODO step (exceto 'end') DEVE ter nextStep OU branches definidas
+3. Para decisões (type: "decision"), SEMPRE forneça exatamente 2 branches
+4. TODOS os nextStep referenciados DEVEM existir na lista de steps
+5. NUNCA deixe nós isolados sem conexões
+6. O primeiro step DEVE ser type: "start"
+7. DEVE haver pelo menos um step com type: "end"
 
 REGRAS ESPECIAIS:
 - TODAS as conexões que saem de decisões (bifurcações) devem ter "animated": true
@@ -103,9 +112,21 @@ ESTRUTURA JSON OBRIGATÓRIA:
   ]
 }
 
+🔍 VALIDAÇÃO OBRIGATÓRIA ANTES DE RESPONDER:
+1. Verificar se TODOS os nextStep existem na lista de steps
+2. Verificar se TODAS as branches apontam para steps existentes  
+3. Verificar se existe pelo menos um "start" e um "end"
+4. Verificar se não há steps órfãos (não referenciados)
+5. Verificar se decisões têm exatamente 2 branches
+
 Crie um fluxograma detalhado e profissional baseado no contexto jurídico brasileiro. 
 
-**CRITÍCO**: Todas as conexões que saem de decisões devem ter "animated": true E "label" com a resposta (ex: "Sim", "Não", "Aprovado", "Rejeitado"). Use cores: verde para positivo, vermelho para negativo.`;
+**CRITÍCO**: 
+1. Todas as conexões que saem de decisões devem ter "animated": true E "label" com a resposta (ex: "Sim", "Não", "Aprovado", "Rejeitado"). Use cores: verde para positivo, vermelho para negativo.
+2. GARANTIR CONECTIVIDADE TOTAL: Todo step deve ser alcançável a partir do início e ter pelo menos uma saída (exceto ends).
+3. Para decisões, SEMPRE forneça exatamente 2 branches válidas.
+4. Verificar que todos os nextStep referenciados existem na lista de steps.
+5. NUNCA criar steps que não sejam referenciados por nenhum nextStep ou branch (exceto o step inicial).`;
   }
 
   static generateFlowchartPrompt(schema: FlowSchema): string {
@@ -123,6 +144,14 @@ REGRAS DE POSICIONAMENTO PARA ${schema.direction.toUpperCase()}:
 - ${handles}
 - Espaçamento: ${spacing}
 - Posição inicial: x=200, y=200
+
+🚨 REGRAS CRÍTICAS DE CONECTIVIDADE:
+1. TODOS os nós gerados DEVEM estar conectados por edges
+2. NUNCA criar nós sem edges de entrada ou saída (exceto início e fim)
+3. Para cada step do schema, criar exatamente um nó correspondente
+4. Para cada nextStep e branch, criar exatamente uma edge correspondente
+5. Verificar que source e target de cada edge existem nos nós
+6. Nós triangulares (decisões) DEVEM ter pelo menos 2 edges de saída
 
 CONFIGURAÇÕES PADRÃO DOS NÓS:
 {
@@ -157,6 +186,13 @@ CORES POR TIPO:
   * "target" (destino da conexão)
 - NUNCA use "type": "straight" ou outros tipos em bifurcações
 - MANTENHA SIMETRIA TOTAL nas configurações das edges de bifurcação
+
+ALGORITMO DE GERAÇÃO OBRIGATÓRIO:
+1. Para cada step do schema, criar um nó com ID baseado na shape (ex: "ellipse-1", "square-1", "triangle-1")
+2. Para cada nextStep, criar uma edge normal
+3. Para cada branch de decisão, criar uma edge animada com label
+4. Validar que todas as edges referenciam nós existentes
+5. Posicionar nós sequencialmente baseado na direção
 
 CONFIGURAÇÃO OBRIGATÓRIA PARA BIFURCAÇÕES:
 
@@ -257,23 +293,31 @@ ESTRUTURA JSON OBRIGATÓRIA:
   ]
 }
 
-🎯 PONTOS CRÍTICOS PARA SIMETRIA:
+🔍 VALIDAÇÃO OBRIGATÓRIA ANTES DE RESPONDER:
+1. Verificar se todos os nós do schema foram criados
+2. Verificar se todas as edges referenciam nós existentes
+3. Verificar se nós triangulares têm pelo menos 2 edges de saída
+4. Verificar se não há nós órfãos sem conexões
+5. Verificar simetria das configurações em bifurcações
+
+🎯 PONTOS CRÍTICOS PARA CONECTIVIDADE TOTAL:
 1. SEMPRE use "type": "smoothstep" em TODAS as edges de bifurcação
 2. SEMPRE use "animated": true em TODAS as edges de bifurcação  
 3. SEMPRE use os mesmos sourceHandle/targetHandle em ambas as edges da bifurcação
 4. SEMPRE use as mesmas configurações de markerEnd (apenas cor diferente)
 5. SEMPRE use strokeWidth: 2 em ambas as edges
 6. APENAS mude: target, label, stroke color entre as edges da bifurcação
+7. NUNCA deixe nós sem conexões (a não ser que sejam início ou fim absolutos)
 
 Gere TODOS os nós e conexões baseados no esquema fornecido. Use IDs sequenciais (ellipse-1, square-1, triangle-1, etc). 
 
-OBRIGATÓRIO PARA BIFURCAÇÕES SIMÉTRICAS:
-- Conexões que saem de nós de decisão (triangles) DEVEM ter configurações IDÊNTICAS
-- Use cores diferentes apenas no stroke: Verde (#059669) para "Sim/Positivo", Vermelho (#dc2626) para "Não/Negativo"
-- Exemplo simétrico:
-  {"type": "smoothstep", "animated": true, "label": "Sim", "style": {"stroke": "#059669", "strokeWidth": 2}}
-  {"type": "smoothstep", "animated": true, "label": "Não", "style": {"stroke": "#dc2626", "strokeWidth": 2}}
+OBRIGATÓRIO PARA CONECTIVIDADE TOTAL:
+- Cada step do schema deve gerar exatamente um nó
+- Cada nextStep deve gerar exatamente uma edge
+- Cada branch deve gerar exatamente uma edge animada
+- Todos os source/target devem existir nos nós criados
+- Nenhum nó pode ficar isolado (exceto se for único fim absoluto)
 
-IMPORTANTE: Crie fluxogramas COMPLEXOS e DETALHADOS que reflitam a riqueza do esquema. Use TODOS os steps do schema para gerar um fluxograma completo e profissional com bifurcações perfeitamente simétricas usando smoothstep.`;
+IMPORTANTE: Crie fluxogramas COMPLEXOS e DETALHADOS que reflitam a riqueza do esquema. Use TODOS os steps do schema para gerar um fluxograma completo e profissional com bifurcações perfeitamente simétricas usando smoothstep e conectividade total garantida.`;
   }
 }

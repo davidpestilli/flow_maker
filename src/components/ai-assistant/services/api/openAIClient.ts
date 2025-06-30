@@ -1,6 +1,7 @@
 import { ApiConfig } from '../config/apiConfig';
 import { FlowPrompts } from '../prompts/flowPrompts';
 import { FlowFallbacks } from '../fallbacks/flowFallbacks';
+import { FlowchartValidator } from '../../utils/flowchartValidator';
 import type { OpenAIResponse, FlowSchema, FlowGenerationResult } from '../types/flowTypes';
 
 export class OpenAIClient {
@@ -55,8 +56,23 @@ export class OpenAIClient {
         // ✅ Garantir direção correta
         schema.direction = direction;
         
-        console.log('✅ Schema OpenAI validado:', schema);
-        return schema;
+        // ✅ NOVA VALIDAÇÃO: Verificar e corrigir conectividade
+        console.log('🔍 Validando schema com FlowchartValidator...');
+        const schemaValidation = FlowchartValidator.validateAndFixSchema(schema);
+        
+        if (schemaValidation.warnings.length > 0) {
+          console.warn('⚠️ Avisos no schema:', schemaValidation.warnings);
+        }
+        
+        if (schemaValidation.errors.length > 0) {
+          console.error('❌ Erros no schema:', schemaValidation.errors);
+        }
+        
+        // Usar schema corrigido se houver correções
+        const finalSchema = schemaValidation.correctedSchema || schema;
+        
+        console.log('✅ Schema OpenAI validado e corrigido:', finalSchema);
+        return finalSchema;
         
       } catch (parseError) {
         console.error('❌ Erro ao fazer parse do JSON OpenAI:', parseError);
@@ -130,8 +146,23 @@ export class OpenAIClient {
           }
         }
         
-        console.log('✅ Fluxograma OpenAI validado:', flowchart);
-        return flowchart;
+        // ✅ NOVA VALIDAÇÃO: Verificar e corrigir conectividade do fluxograma
+        console.log('🔍 Validando fluxograma com FlowchartValidator...');
+        const flowchartValidation = FlowchartValidator.validateAndFixFlowchart(flowchart, schema);
+        
+        if (flowchartValidation.warnings.length > 0) {
+          console.warn('⚠️ Avisos no fluxograma:', flowchartValidation.warnings);
+        }
+        
+        if (flowchartValidation.errors.length > 0) {
+          console.error('❌ Erros no fluxograma:', flowchartValidation.errors);
+        }
+        
+        // Usar fluxograma corrigido se houver correções
+        const finalFlowchart = flowchartValidation.correctedFlowchart || flowchart;
+        
+        console.log('✅ Fluxograma OpenAI validado e corrigido:', finalFlowchart);
+        return finalFlowchart;
         
       } catch (parseError) {
         console.error('❌ Erro ao fazer parse do fluxograma OpenAI:', parseError);
