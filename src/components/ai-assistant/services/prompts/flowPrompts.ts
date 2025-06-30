@@ -1,4 +1,4 @@
-// ai-assistant/prompts/flowPrompts.ts - VERSÃO CORRIGIDA PARA BIFURCAÇÕES SIMÉTRICAS E CONECTIVIDADE
+// ai-assistant/prompts/flowPrompts.ts - VERSÃO MELHORADA PARA BIFURCAÇÕES VERTICAIS
 import type { FlowSchema } from '../types/flowTypes';
 
 export class FlowPrompts {
@@ -33,6 +33,13 @@ DIREÇÃO SOLICITADA: ${direction.toUpperCase()}
 5. NUNCA deixe nós isolados sem conexões
 6. O primeiro step DEVE ser type: "start"
 7. DEVE haver pelo menos um step com type: "end"
+8. Para fluxos VERTICAIS, as bifurcações devem ter steps claramente identificados para separação lateral
+
+REGRAS ESPECIAIS PARA FLUXOS VERTICAIS:
+- Em fluxos verticais, bifurcações serão automaticamente detectadas e corrigidas
+- O sistema aplicará offsets horizontais nos nós alvo das branches
+- Primeira branch (geralmente "Sim/Positivo"): offset para esquerda (-300px)
+- Segunda branch (geralmente "Não/Negativo"): offset para direita (+300px)
 
 REGRAS ESPECIAIS:
 - TODAS as conexões que saem de decisões (bifurcações) devem ter "animated": true
@@ -126,7 +133,8 @@ Crie um fluxograma detalhado e profissional baseado no contexto jurídico brasil
 2. GARANTIR CONECTIVIDADE TOTAL: Todo step deve ser alcançável a partir do início e ter pelo menos uma saída (exceto ends).
 3. Para decisões, SEMPRE forneça exatamente 2 branches válidas.
 4. Verificar que todos os nextStep referenciados existem na lista de steps.
-5. NUNCA criar steps que não sejam referenciados por nenhum nextStep ou branch (exceto o step inicial).`;
+5. NUNCA criar steps que não sejam referenciados por nenhum nextStep ou branch (exceto o step inicial).
+6. Para fluxos VERTICAIS, o sistema de correção detectará automaticamente bifurcações e aplicará separação lateral.`;
   }
 
   static generateFlowchartPrompt(schema: FlowSchema): string {
@@ -144,6 +152,19 @@ REGRAS DE POSICIONAMENTO PARA ${schema.direction.toUpperCase()}:
 - ${handles}
 - Espaçamento: ${spacing}
 - Posição inicial: x=200, y=200
+
+🚨 ALGORITMO DE POSICIONAMENTO OBRIGATÓRIO:
+
+PARA FLUXOS VERTICAIS COM BIFURCAÇÕES:
+1. Identificar steps do tipo "decision" no schema
+2. Para cada decision, encontrar suas branches
+3. Aplicar offsets horizontais nos nós alvo das branches:
+   - Primeira branch: X = 200 - 300 = -100px (esquerda)
+   - Segunda branch: X = 200 + 300 = 500px (direita)
+4. Usar cores diferentes nas edges de bifurcação
+
+PARA FLUXOS HORIZONTAIS:
+- Manter posicionamento sequencial normal: X = 200 + (index * 400)
 
 🚨 REGRAS CRÍTICAS DE CONECTIVIDADE:
 1. TODOS os nós gerados DEVEM estar conectados por edges
@@ -177,6 +198,86 @@ CORES POR TIPO:
 - Decisão (triangle): backgroundColor="#f59e0b", textColor="#ffffff"
 - Processo (square): backgroundColor="#3b82f6", textColor="#ffffff"
 
+🚨 ALGORITMO DE GERAÇÃO OBRIGATÓRIO:
+
+\`\`\`javascript
+// Pseudocódigo para geração
+const baseX = 200;
+const baseY = 200;
+const verticalSpacing = 250;
+const horizontalSpacing = 400;
+const offsetAmount = 300;
+
+let nodeIndex = 0;
+let nodes = [];
+let edges = [];
+
+schema.steps.forEach((step, stepIndex) => {
+  let nodeX, nodeY;
+  
+  if (schema.direction === "horizontal") {
+    nodeX = baseX + (stepIndex * horizontalSpacing);
+    nodeY = baseY;
+  } else {
+    nodeX = baseX;
+    nodeY = baseY + (stepIndex * verticalSpacing);
+    
+    // 🚨 APLICAR OFFSET PARA BIFURCAÇÕES VERTICAIS
+    if (isTargetOfDecisionBranch(step, schema)) {
+      const branchIndex = getBranchIndex(step, schema);
+      if (branchIndex === 0) {
+        nodeX = baseX - offsetAmount; // -100px para esquerda
+      } else {
+        nodeX = baseX + offsetAmount; // 500px para direita  
+      }
+    }
+  }
+  
+  // Criar nó com posição calculada
+  const node = createNode(step, nodeX, nodeY);
+  nodes.push(node);
+  
+  // Criar edges baseadas em nextStep e branches
+  if (step.nextStep) {
+    const edge = createEdge(step.id, step.nextStep, schema.direction);
+    edges.push(edge);
+  }
+  
+  if (step.branches) {
+    step.branches.forEach((branch, branchIndex) => {
+      const edge = createDecisionEdge(
+        step.id, 
+        branch.nextStep, 
+        schema.direction,
+        branch.condition,
+        branchIndex === 0 ? "#059669" : "#dc2626" // Verde/Vermelho
+      );
+      edges.push(edge);
+    });
+  }
+});
+\`\`\`
+
+🚨 FUNÇÕES AUXILIARES OBRIGATÓRIAS:
+
+function isTargetOfDecisionBranch(step, schema) {
+  return schema.steps.some(s => 
+    s.type === "decision" && 
+    s.branches && 
+    s.branches.some(b => b.nextStep === step.id)
+  );
+}
+
+function getBranchIndex(targetStep, schema) {
+  for (const step of schema.steps) {
+    if (step.type === "decision" && step.branches) {
+      const index = step.branches.findIndex(b => b.nextStep === targetStep.id);
+      if (index !== -1) return index;
+    }
+  }
+  return 0;
+}
+
 🚨 REGRAS CRÍTICAS PARA BIFURCAÇÕES SIMÉTRICAS:
 - TODAS as edges que saem de decisões DEVEM usar "type": "smoothstep"
 - TODAS as edges que saem de decisões DEVEM ter "animated": true
@@ -185,36 +286,28 @@ CORES POR TIPO:
   * "style.stroke" (verde para positivo, vermelho para negativo)
   * "target" (destino da conexão)
 - NUNCA use "type": "straight" ou outros tipos em bifurcações
-- MANTENHA SIMETRIA TOTAL nas configurações das edges de bifurcação
 
-ALGORITMO DE GERAÇÃO OBRIGATÓRIO:
-1. Para cada step do schema, criar um nó com ID baseado na shape (ex: "ellipse-1", "square-1", "triangle-1")
-2. Para cada nextStep, criar uma edge normal
-3. Para cada branch de decisão, criar uma edge animada com label
-4. Validar que todas as edges referenciam nós existentes
-5. Posicionar nós sequencialmente baseado na direção
+CONFIGURAÇÃO OBRIGATÓRIA PARA BIFURCAÇÕES VERTICAIS:
 
-CONFIGURAÇÃO OBRIGATÓRIA PARA BIFURCAÇÕES:
-
-EDGE POSITIVA (Sim/Aprovado):
+EDGE POSITIVA (Primeira branch - Esquerda):
 {
-  "id": "edge-decision-yes",
+  "id": "edge-decision-left",
   "source": "triangle-X",
-  "target": "target-node",
+  "target": "target-left-node",
   "sourceHandle": "${isHorizontal ? 'right' : 'bottom'}",
   "targetHandle": "${isHorizontal ? 'left' : 'top'}",
   "type": "smoothstep",
   "animated": true,
   "label": "Sim",
-  "style": {"stroke": "#059669", "strokeWidth": 2},
+  "style": {"stroke": "#059669", "strokeWidth": 2, "strokeDasharray": "5,5"},
   "markerEnd": {"type": "arrowclosed", "width": 20, "height": 20, "color": "#059669"}
 }
 
-EDGE NEGATIVA (Não/Rejeitado) - CONFIGURAÇÃO IDÊNTICA:
+EDGE NEGATIVA (Segunda branch - Direita):
 {
-  "id": "edge-decision-no",
+  "id": "edge-decision-right",
   "source": "triangle-X",
-  "target": "other-target-node",
+  "target": "target-right-node",
   "sourceHandle": "${isHorizontal ? 'right' : 'bottom'}",
   "targetHandle": "${isHorizontal ? 'left' : 'top'}",
   "type": "smoothstep",
@@ -264,31 +357,6 @@ ESTRUTURA JSON OBRIGATÓRIA:
       "animated": false,
       "style": {"stroke": "#374151", "strokeWidth": 2},
       "markerEnd": {"type": "arrowclosed", "width": 20, "height": 20, "color": "#374151"}
-    },
-    // ✅ BIFURCAÇÕES - SEMPRE SIMÉTRICAS
-    {
-      "id": "edge-decision-yes",
-      "source": "triangle-1", 
-      "target": "square-2",
-      "sourceHandle": "${isHorizontal ? 'right' : 'bottom'}",
-      "targetHandle": "${isHorizontal ? 'left' : 'top'}",
-      "type": "smoothstep",
-      "animated": true,
-      "label": "Sim",
-      "style": {"stroke": "#059669", "strokeWidth": 2},
-      "markerEnd": {"type": "arrowclosed", "width": 20, "height": 20, "color": "#059669"}
-    },
-    {
-      "id": "edge-decision-no",
-      "source": "triangle-1",
-      "target": "ellipse-2", 
-      "sourceHandle": "${isHorizontal ? 'right' : 'bottom'}",
-      "targetHandle": "${isHorizontal ? 'left' : 'top'}",
-      "type": "smoothstep",
-      "animated": true,
-      "label": "Não",
-      "style": {"stroke": "#dc2626", "strokeWidth": 2},
-      "markerEnd": {"type": "arrowclosed", "width": 20, "height": 20, "color": "#dc2626"}
     }
   ]
 }
@@ -298,26 +366,19 @@ ESTRUTURA JSON OBRIGATÓRIA:
 2. Verificar se todas as edges referenciam nós existentes
 3. Verificar se nós triangulares têm pelo menos 2 edges de saída
 4. Verificar se não há nós órfãos sem conexões
-5. Verificar simetria das configurações em bifurcações
+5. Para fluxos verticais: verificar se offsets foram aplicados automaticamente
+6. Para fluxos verticais: verificar se edges de bifurcação são visualmente distintas
 
-🎯 PONTOS CRÍTICOS PARA CONECTIVIDADE TOTAL:
-1. SEMPRE use "type": "smoothstep" em TODAS as edges de bifurcação
-2. SEMPRE use "animated": true em TODAS as edges de bifurcação  
-3. SEMPRE use os mesmos sourceHandle/targetHandle em ambas as edges da bifurcação
-4. SEMPRE use as mesmas configurações de markerEnd (apenas cor diferente)
-5. SEMPRE use strokeWidth: 2 em ambas as edges
-6. APENAS mude: target, label, stroke color entre as edges da bifurcação
-7. NUNCA deixe nós sem conexões (a não ser que sejam início ou fim absolutos)
+🎯 IMPLEMENTAÇÃO OBRIGATÓRIA PARA FLUXOS VERTICAIS:
+1. Identificar decisões no schema
+2. Para cada target de branch de decisão, aplicar offset horizontal
+3. Primeira branch: X = baseX - 300
+4. Segunda branch: X = baseX + 300  
+5. Usar cores e estilos diferentes nas edges
+6. Garantir que todas as bifurcações sejam visualmente separadas
 
-Gere TODOS os nós e conexões baseados no esquema fornecido. Use IDs sequenciais (ellipse-1, square-1, triangle-1, etc). 
+IMPORTANTE: Para FLUXOS VERTICAIS, o sistema deve automaticamente detectar quando um step é alvo de uma branch de decisão e aplicar o offset horizontal correspondente. Use o algoritmo fornecido para calcular as posições corretas.
 
-OBRIGATÓRIO PARA CONECTIVIDADE TOTAL:
-- Cada step do schema deve gerar exatamente um nó
-- Cada nextStep deve gerar exatamente uma edge
-- Cada branch deve gerar exatamente uma edge animada
-- Todos os source/target devem existir nos nós criados
-- Nenhum nó pode ficar isolado (exceto se for único fim absoluto)
-
-IMPORTANTE: Crie fluxogramas COMPLEXOS e DETALHADOS que reflitam a riqueza do esquema. Use TODOS os steps do schema para gerar um fluxograma completo e profissional com bifurcações perfeitamente simétricas usando smoothstep e conectividade total garantida.`;
+Gere TODOS os nós e conexões baseados no esquema fornecido. Para fluxos verticais, aplique os offsets de bifurcação automaticamente baseado na análise das decisões e branches do schema.`;
   }
 }

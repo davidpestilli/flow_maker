@@ -1,12 +1,14 @@
-// ai-assistant/hooks/useRealTimeGeneration.ts - DUAS CHAMADAS + BROWSER OTIMIZADO
+// ai-assistant/hooks/useRealTimeGeneration.ts - VERSÃO COM CORREÇÃO DE BIFURCAÇÕES HORIZONTAIS E VERTICAIS
 import { useState, useCallback } from 'react';
 import type { Node, Edge } from 'reactflow';
 import { OpenAIService } from '../services/openAIService';
+import { VerticalBifurcationValidator } from '../utils/verticalBifurcationValidator';
+import { HorizontalBifurcationValidator } from '../utils/horizontalBifurcationValidator';
 import type { FlowSchema } from '../services/openAIService';
 
 interface GenerationState {
   isGenerating: boolean;
-  currentStep: 'schema' | 'flowchart' | 'rendering' | 'complete';
+  currentStep: 'schema' | 'flowchart' | 'validating' | 'rendering' | 'complete';
   progress: number;
   schema: FlowSchema | null;
   error: string | null;
@@ -29,7 +31,6 @@ export const useRealTimeGeneration = (events: GenerationEvents = {}) => {
     error: null,
   });
 
-  // ✅ VOLTA PARA DUAS CHAMADAS (qualidade) + BROWSER OTIMIZADO (velocidade)
   const generateFlowchart = useCallback(async (prompt: string, direction: 'horizontal' | 'vertical' = 'horizontal') => {
     const startTime = performance.now();
     
@@ -58,13 +59,57 @@ export const useRealTimeGeneration = (events: GenerationEvents = {}) => {
       setState(prev => ({ ...prev, currentStep: 'flowchart' }));
       
       const flowchartStartTime = performance.now();
-      const flowchart = await OpenAIService.generateFlowchart(schema);
+      const rawFlowchart = await OpenAIService.generateFlowchart(schema);
       const flowchartTime = performance.now() - flowchartStartTime;
       
-      setState(prev => ({ ...prev, progress: 75 }));
-      console.log(`✅ Fluxograma gerado em ${flowchartTime.toFixed(0)}ms com ${flowchart.nodes.length} nós:`, flowchart);
+      setState(prev => ({ ...prev, progress: 65 }));
+      console.log(`✅ Fluxograma bruto gerado em ${flowchartTime.toFixed(0)}ms com ${rawFlowchart.nodes.length} nós:`, rawFlowchart);
 
-      // ✅ TEMPO 3: Renderização OTIMIZADA (velocidade do browser)
+      // ✅ NOVO: TEMPO 3: Validação e correção de bifurcações (ambas as direções)
+      events.onProgress?.(75, `🔧 Corrigindo bifurcações ${direction}s...`);
+      setState(prev => ({ ...prev, currentStep: 'validating' }));
+      
+      console.log(`\n🔧 INICIANDO CORREÇÃO DE BIFURCAÇÕES ${direction.toUpperCase()}S`);
+      console.log(`📊 Direção: ${direction}, Schema steps: ${schema.steps.length}`);
+      
+      const validationStartTime = performance.now();
+      let correctedFlowchart;
+      let fix;
+      
+      if (direction === 'vertical') {
+        console.log(`🔧 Aplicando correção VERTICAL...`);
+        const result = VerticalBifurcationValidator.fixVerticalBifurcations(rawFlowchart, schema);
+        correctedFlowchart = result.correctedFlowchart;
+        fix = result.fix;
+      } else {
+        console.log(`🔧 Aplicando correção HORIZONTAL...`);
+        const result = HorizontalBifurcationValidator.fixHorizontalBifurcations(rawFlowchart, schema);
+        correctedFlowchart = result.correctedFlowchart;
+        fix = result.fix;
+      }
+      
+      const validationTime = performance.now() - validationStartTime;
+      
+      // Exibir logs detalhados da correção
+      console.log(`\n📋 RELATÓRIO DE CORREÇÃO ${direction.toUpperCase()}:`);
+      fix.logs.forEach(log => console.log(log));
+      
+      if (fix.warnings.length > 0) {
+        console.warn(`⚠️ WARNINGS DA CORREÇÃO ${direction.toUpperCase()}:`, fix.warnings);
+      }
+      
+      console.log(`✅ Correção ${direction} concluída em ${validationTime.toFixed(0)}ms`);
+      console.log(`📈 Atualizações: ${fix.nodePositionUpdates.length} posições, ${fix.edgeStyleUpdates.length} estilos`);
+      
+      // Gerar relatório detalhado
+      const report = direction === 'vertical' 
+        ? VerticalBifurcationValidator.generateCorrectionReport(fix)
+        : HorizontalBifurcationValidator.generateCorrectionReport(fix);
+      console.log(`\n${report}`);
+      
+      setState(prev => ({ ...prev, progress: 85 }));
+
+      // ✅ TEMPO 4: Renderização OTIMIZADA (velocidade do browser)
       events.onProgress?.(85, '🎨 Aplicando ao canvas...');
       setState(prev => ({ ...prev, currentStep: 'rendering' }));
 
@@ -72,17 +117,17 @@ export const useRealTimeGeneration = (events: GenerationEvents = {}) => {
       await new Promise(resolve => {
         // Aplicar todos os nós de uma vez após pequeno delay visual
         setTimeout(() => {
-          console.log(`📊 Aplicando ${flowchart.nodes.length} nós...`);
-          flowchart.nodes.forEach(node => events.onNodeAdded?.(node));
+          console.log(`📊 Aplicando ${correctedFlowchart.nodes.length} nós corrigidos...`);
+          correctedFlowchart.nodes.forEach(node => events.onNodeAdded?.(node));
           
-          events.onProgress?.(90, `Adicionando ${flowchart.nodes.length} nós...`);
+          events.onProgress?.(90, `Adicionando ${correctedFlowchart.nodes.length} nós...`);
           
           // Aplicar todas as edges após pequeno delay
           setTimeout(() => {
-            console.log(`🔗 Aplicando ${flowchart.edges.length} conexões...`);
-            flowchart.edges.forEach(edge => events.onEdgeAdded?.(edge));
+            console.log(`🔗 Aplicando ${correctedFlowchart.edges.length} conexões corrigidas...`);
+            correctedFlowchart.edges.forEach(edge => events.onEdgeAdded?.(edge));
             
-            events.onProgress?.(95, `Conectando ${flowchart.edges.length} edges...`);
+            events.onProgress?.(95, `Conectando ${correctedFlowchart.edges.length} edges...`);
             resolve(void 0);
           }, 50); // Apenas 50ms entre nós e edges
           
@@ -99,9 +144,21 @@ export const useRealTimeGeneration = (events: GenerationEvents = {}) => {
       }));
 
       console.log(`🎉 PROCESSO COMPLETO em ${totalTime.toFixed(0)}ms (${(totalTime/1000).toFixed(1)}s)`);
-      console.log(`📈 Estatísticas: ${flowchart.nodes.length} nós, ${flowchart.edges.length} conexões`);
-      events.onProgress?.(100, `✅ Criado: ${flowchart.nodes.length} nós em ${(totalTime/1000).toFixed(1)}s!`);
-      events.onComplete?.(flowchart.nodes, flowchart.edges);
+      console.log(`📈 Estatísticas finais: ${correctedFlowchart.nodes.length} nós, ${correctedFlowchart.edges.length} conexões`);
+      
+      // Estatísticas detalhadas do processo
+      console.log(`\n📊 BREAKDOWN DE TEMPO:`);
+      console.log(`  🧠 Schema OpenAI: ${schemaTime.toFixed(0)}ms (${((schemaTime/totalTime)*100).toFixed(1)}%)`);
+      console.log(`  ⚡ Fluxograma OpenAI: ${flowchartTime.toFixed(0)}ms (${((flowchartTime/totalTime)*100).toFixed(1)}%)`);
+      console.log(`  🔧 Correção bifurcações ${direction}: ${validationTime.toFixed(0)}ms (${((validationTime/totalTime)*100).toFixed(1)}%)`);
+      
+      if (fix.nodePositionUpdates.length > 0) {
+        events.onProgress?.(100, `✅ Criado: ${correctedFlowchart.nodes.length} nós com ${fix.nodePositionUpdates.length} correções ${direction}s!`);
+      } else {
+        events.onProgress?.(100, `✅ Criado: ${correctedFlowchart.nodes.length} nós em ${(totalTime/1000).toFixed(1)}s!`);
+      }
+      
+      events.onComplete?.(correctedFlowchart.nodes, correctedFlowchart.edges);
 
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido na geração';
