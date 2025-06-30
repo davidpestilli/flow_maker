@@ -1,4 +1,4 @@
-// ai-assistant/AIAssistantWindowComponent.tsx (Orquestrador)
+// ai-assistant/AIAssistantWindowComponent.tsx (Orquestrador) - VERSÃO MODAL CENTRALIZADO
 import React, { useState } from 'react';
 import type { Node, Edge } from 'reactflow';
 
@@ -95,69 +95,86 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
     templateState.setShowTemplates(false);
   };
 
+  const handleCloseModal = () => {
+    if (!isGenerating) {
+      setIsOpen(false);
+    }
+  };
+
   const hasOpenAIKey = Boolean(import.meta.env.VITE_OPENAI_API_KEY);
 
   return (
     <>
+      {/* Ícone flutuante (mantém posição original) */}
       <AIAssistantIcon 
         isOpen={isOpen}
         onOpen={() => setIsOpen(true)}
       />
 
+      {/* Modal centralizado (nova implementação) */}
       {isOpen && (
-        <div className="fixed bottom-4 right-4 z-50 w-96 bg-white rounded-lg shadow-2xl border border-gray-200">
-          <AIAssistantHeader
-            isGenerating={isGenerating}
-            elapsedTime={elapsedTime}
-            onClose={() => setIsOpen(false)}
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          {/* Overlay de fundo escuro */}
+          <div 
+            className="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-sm"
+            onClick={handleCloseModal}
           />
-
-          <div className="p-4 max-h-96 overflow-y-auto">
-            <ApiKeyWarning hasOpenAIKey={hasOpenAIKey} />
-
-            <ProgressBar
+          
+          {/* Modal centralizado */}
+          <div className="relative bg-white rounded-lg shadow-2xl border border-gray-200 w-[800px] max-w-[90vw] max-h-[90vh] flex flex-col">
+            <AIAssistantHeader
               isGenerating={isGenerating}
-              progress={progress}
-              currentStep={currentStep}
               elapsedTime={elapsedTime}
-              schema={schema}
-              onCancel={handleCancelGeneration}
+              onClose={handleCloseModal}
             />
 
-            <ErrorAlert error={error} isGenerating={isGenerating} />
+            <div className="p-6 flex-1 overflow-y-auto">
+              <ApiKeyWarning hasOpenAIKey={hasOpenAIKey} />
 
-            <PromptInput
-              prompt={prompt}
-              onPromptChange={setPrompt}
-              isGenerating={isGenerating}
-            />
+              <ProgressBar
+                isGenerating={isGenerating}
+                progress={progress}
+                currentStep={currentStep}
+                elapsedTime={elapsedTime}
+                schema={schema}
+                onCancel={handleCancelGeneration}
+              />
 
-            <TemplateSelector
-              isGenerating={isGenerating}
-              templateState={templateState}
-              onPromptClick={handlePromptClick}
-            />
+              <ErrorAlert error={error} isGenerating={isGenerating} />
 
-            <DirectionSelector
-              direction={direction}
-              onDirectionChange={setDirection}
-              isGenerating={isGenerating}
-            />
+              <PromptInput
+                prompt={prompt}
+                onPromptChange={setPrompt}
+                isGenerating={isGenerating}
+              />
 
-            <CreateButton
-              prompt={prompt}
-              isGenerating={isGenerating}
-              hasOpenAIKey={hasOpenAIKey}
-              onCreateFlowchart={handleCreateFlowchart}
-            />
+              <TemplateSelector
+                isGenerating={isGenerating}
+                templateState={templateState}
+                onPromptClick={handlePromptClick}
+              />
 
-            {!isGenerating && (
-              <div className="mt-3 text-xs text-gray-500 text-center">
-                <div className="flex items-center justify-center space-x-4">
-                  <span>🚀 Powered by OpenAI</span>
+              <DirectionSelector
+                direction={direction}
+                onDirectionChange={setDirection}
+                isGenerating={isGenerating}
+              />
+
+              <CreateButton
+                prompt={prompt}
+                isGenerating={isGenerating}
+                hasOpenAIKey={hasOpenAIKey}
+                onCreateFlowchart={handleCreateFlowchart}
+              />
+
+              {!isGenerating && (
+                <div className="mt-4 text-xs text-gray-500 text-center">
+                  <div className="flex items-center justify-center space-x-4">
+                    <span>🚀 Powered by OpenAI</span>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       )}
