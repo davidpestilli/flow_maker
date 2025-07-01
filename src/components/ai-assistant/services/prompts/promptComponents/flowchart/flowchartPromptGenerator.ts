@@ -35,9 +35,9 @@ ${PositioningAlgorithms.generateMainAlgorithm(schema.direction as PromptDirectio
 
 ${ValidationRules.formatRulesSection(ValidationRules.CONNECTIVITY_RULES, 'REGRAS CRÍTICAS DE CONECTIVIDADE')}
 
-${this.generateNodeConfigSection()}
+${FlowchartPromptGenerator.generateNodeConfigSection()}
 
-${this.generateColorsByTypeSection()}
+${FlowchartPromptGenerator.generateColorsByTypeSection()}
 
 ${PositioningAlgorithms.generateHelperFunctions()}
 
@@ -45,9 +45,9 @@ ${BifurcationRules.generateSymmetricBifurcationRules()}
 
 ${BifurcationRules.generateVerticalBifurcationConfig(schema.direction as PromptDirection)}
 
-${this.generateJsonStructureSection(schema.direction as PromptDirection)}
+${FlowchartPromptGenerator.generateJsonStructureSection(schema.direction as PromptDirection)}
 
-${this.generateValidationSection()}
+${FlowchartPromptGenerator.generateValidationSection()}
 
 ${schema.direction === 'vertical' ? PositioningAlgorithms.generateVerticalImplementation() : ''}`;
   }
@@ -125,7 +125,7 @@ ${schema.direction === 'vertical' ? PositioningAlgorithms.generateVerticalImplem
   /**
    * Gera seção de configurações padrão dos nós
    */
-  private static generateNodeConfigSection(): string {
+  static generateNodeConfigSection(): string {
     const config = BasePromptConfig.DEFAULT_NODE_CONFIG;
     
     return `CONFIGURAÇÕES PADRÃO DOS NÓS:
@@ -150,7 +150,7 @@ ${schema.direction === 'vertical' ? PositioningAlgorithms.generateVerticalImplem
   /**
    * Gera seção de cores por tipo
    */
-  private static generateColorsByTypeSection(): string {
+  static generateColorsByTypeSection(): string {
     const colors = BasePromptConfig.DEFAULT_COLORS;
     
     return `CORES POR TIPO:
@@ -163,7 +163,7 @@ ${schema.direction === 'vertical' ? PositioningAlgorithms.generateVerticalImplem
   /**
    * Gera seção de estrutura JSON obrigatória
    */
-  private static generateJsonStructureSection(direction: PromptDirection): string {
+  static generateJsonStructureSection(direction: PromptDirection): string {
     const config = BasePromptConfig.getFlowchartConfig(direction);
     const colors = BasePromptConfig.DEFAULT_COLORS;
     const nodeConfig = BasePromptConfig.DEFAULT_NODE_CONFIG;
@@ -206,7 +206,7 @@ ${schema.direction === 'vertical' ? PositioningAlgorithms.generateVerticalImplem
   /**
    * Gera seção de validação obrigatória
    */
-  private static generateValidationSection(): string {
+  static generateValidationSection(): string {
     return `🔍 VALIDAÇÃO OBRIGATÓRIA ANTES DE RESPONDER:
 1. Verificar se todos os nós do schema foram criados
 2. Verificar se todas as edges referenciam nós existentes
@@ -214,6 +214,8 @@ ${schema.direction === 'vertical' ? PositioningAlgorithms.generateVerticalImplem
 4. Verificar se não há nós órfãos sem conexões
 5. Para fluxos verticais: verificar se offsets foram aplicados automaticamente
 6. Para fluxos verticais: verificar se edges de bifurcação são visualmente distintas
+7. 🚨 CRÍTICO: Verificar se nós alvo de bifurcações têm posições X diferentes (diferença ≥ 400px)
+8. 🚨 CRÍTICO: Verificar se console.log de offset aparece para cada bifurcação
 
 ${BifurcationRules.generateBifurcationValidation()}`;
   }

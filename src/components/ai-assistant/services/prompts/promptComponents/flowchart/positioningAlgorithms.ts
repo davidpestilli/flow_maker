@@ -42,14 +42,15 @@ schema.steps.forEach((step, stepIndex) => {
     nodeX = baseX;
     nodeY = baseY + (stepIndex * verticalSpacing);
     
-    // 🚨 APLICAR OFFSET PARA BIFURCAÇÕES VERTICAIS
+    // 🚨 APLICAR OFFSET PARA BIFURCAÇÕES VERTICAIS - OBRIGATÓRIO!
     if (isTargetOfDecisionBranch(step, schema)) {
       const branchIndex = getBranchIndex(step, schema);
       if (branchIndex === 0) {
-        nodeX = baseX - offsetAmount; // -100px para esquerda
+        nodeX = baseX - offsetAmount; // ${config.basePosition.x - config.offsetAmount}px para esquerda
       } else {
-        nodeX = baseX + offsetAmount; // 500px para direita  
+        nodeX = baseX + offsetAmount; // ${config.basePosition.x + config.offsetAmount}px para direita  
       }
+      console.log('🔧 OFFSET BIFURCAÇÃO APLICADO:', step.id, 'branchIndex:', branchIndex, 'X final:', nodeX);
     }
   }
   
@@ -82,7 +83,7 @@ schema.steps.forEach((step, stepIndex) => {
   /**
    * Gera algoritmo específico para fluxos verticais
    */
-  private static generateVerticalAlgorithm(): string {
+  static generateVerticalAlgorithm(): string {
     return `PARA FLUXOS VERTICAIS COM BIFURCAÇÕES:
 1. Identificar steps do tipo "decision" no schema
 2. Para cada decision, encontrar suas branches
@@ -95,7 +96,7 @@ schema.steps.forEach((step, stepIndex) => {
   /**
    * Gera algoritmo específico para fluxos horizontais
    */
-  private static generateHorizontalAlgorithm(): string {
+  static generateHorizontalAlgorithm(): string {
     return `PARA FLUXOS HORIZONTAIS:
 - Manter posicionamento sequencial normal: X = 200 + (index * 400)`;
   }
