@@ -1,6 +1,7 @@
 // ContainerStyleTab.tsx - Tab para edição de estilos de containers
 import React, { useState } from 'react';
 import type { ContainerData } from '../types/containers';
+import { useContainerDataUpdate } from '../hooks/useContainerDataUpdate';
 
 interface ContainerStyleTabProps {
   containerData: ContainerData;
@@ -11,6 +12,9 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
   containerData,
   onUpdate
 }) => {
+
+  const safeUpdate = useContainerDataUpdate(containerData, onUpdate);
+
   const [expandedSections, setExpandedSections] = useState({
     general: true,
     title: false,
@@ -75,7 +79,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
                 {colorPalette.map((color) => (
                   <button
                     key={color}
-                    onClick={() => onUpdate({ backgroundColor: color })}
+                    onClick={() => safeUpdate({ backgroundColor: color })}
                     className={`w-6 h-6 rounded border-2 hover:scale-110 transition-transform ${
                       containerData.backgroundColor === color
                         ? 'border-blue-500 shadow-md'
@@ -89,7 +93,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
               <input
                 type="color"
                 value={containerData.backgroundColor || '#ffffff'}
-                onChange={(e) => onUpdate({ backgroundColor: e.target.value })}
+                onChange={(e) => safeUpdate({ backgroundColor: e.target.value })}
                 className="w-full h-8 rounded border border-gray-300"
               />
             </div>
@@ -100,7 +104,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
                 <input
                   type="checkbox"
                   checked={containerData.autoSnap}
-                  onChange={(e) => onUpdate({ autoSnap: e.target.checked })}
+                  onChange={(e) => safeUpdate({ autoSnap: e.target.checked })}
                   className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                 />
                 <span className="text-sm font-medium text-gray-700">
@@ -118,7 +122,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
                     min="10"
                     max="90"
                     value={containerData.snapThreshold}
-                    onChange={(e) => onUpdate({ snapThreshold: parseInt(e.target.value) })}
+                    onChange={(e) => safeUpdate({ snapThreshold: parseInt(e.target.value) })}
                     className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
                   />
                   <div className="flex justify-between text-xs text-gray-500 mt-1">
@@ -154,7 +158,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
               <input
                 type="text"
                 value={containerData.title}
-                onChange={(e) => onUpdate({ title: e.target.value })}
+                onChange={(e) => safeUpdate({ title: e.target.value })}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Digite o título..."
               />
@@ -166,7 +170,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
                 <input
                   type="checkbox"
                   checked={containerData.titleEditable}
-                  onChange={(e) => onUpdate({ titleEditable: e.target.checked })}
+                  onChange={(e) => safeUpdate({ titleEditable: e.target.checked })}
                   className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                 />
                 <span className="text-sm font-medium text-gray-700">
@@ -184,7 +188,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
                 {colorPalette.slice(0, 16).map((color) => (
                   <button
                     key={color}
-                    onClick={() => onUpdate({ titleBackgroundColor: color })}
+                    onClick={() => safeUpdate({ titleBackgroundColor: color })}
                     className={`w-6 h-6 rounded border-2 hover:scale-110 transition-transform ${
                       containerData.titleBackgroundColor === color
                         ? 'border-blue-500 shadow-md'
@@ -198,7 +202,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
               <input
                 type="color"
                 value={containerData.titleBackgroundColor || '#e2e8f0'}
-                onChange={(e) => onUpdate({ titleBackgroundColor: e.target.value })}
+                onChange={(e) => safeUpdate({ titleBackgroundColor: e.target.value })}
                 className="w-full h-8 rounded border border-gray-300"
               />
             </div>
@@ -212,7 +216,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
                 {colorPalette.slice(5, 15).map((color) => (
                   <button
                     key={color}
-                    onClick={() => onUpdate({ titleTextColor: color })}
+                    onClick={() => safeUpdate({ titleTextColor: color })}
                     className={`w-6 h-6 rounded border-2 hover:scale-110 transition-transform ${
                       containerData.titleTextColor === color
                         ? 'border-blue-500 shadow-md'
@@ -226,7 +230,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
               <input
                 type="color"
                 value={containerData.titleTextColor || '#1e293b'}
-                onChange={(e) => onUpdate({ titleTextColor: e.target.value })}
+                onChange={(e) => safeUpdate({ titleTextColor: e.target.value })}
                 className="w-full h-8 rounded border border-gray-300"
               />
             </div>
@@ -257,7 +261,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
                 {colorPalette.slice(4, 20).map((color) => (
                   <button
                     key={color}
-                    onClick={() => onUpdate({ borderColor: color })}
+                    onClick={() => safeUpdate({ borderColor: color })}
                     className={`w-6 h-6 rounded border-2 hover:scale-110 transition-transform ${
                       containerData.borderColor === color
                         ? 'border-blue-500 shadow-md'
@@ -271,7 +275,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
               <input
                 type="color"
                 value={containerData.borderColor || '#64748b'}
-                onChange={(e) => onUpdate({ borderColor: e.target.value })}
+                onChange={(e) => safeUpdate({ borderColor: e.target.value })}
                 className="w-full h-8 rounded border border-gray-300"
               />
             </div>
@@ -286,7 +290,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
                 min="0"
                 max="8"
                 value={containerData.borderWidth || 2}
-                onChange={(e) => onUpdate({ borderWidth: parseInt(e.target.value) })}
+                onChange={(e) => safeUpdate({ borderWidth: parseInt(e.target.value) })}
                 className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
               />
               <div className="flex justify-between text-xs text-gray-500 mt-1">
@@ -304,7 +308,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
                 {borderStyles.map((style) => (
                   <button
                     key={style.value}
-                    onClick={() => onUpdate({ borderStyle: style.value as any })}
+                    onClick={() => safeUpdate({ borderStyle: style.value as any })}
                     className={`p-3 text-center border-2 rounded-lg transition-colors ${
                       containerData.borderStyle === style.value
                         ? 'border-blue-500 bg-blue-50 text-blue-700'
@@ -321,7 +325,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
         )}
       </div>
 
-{/* Seção Dimensões - VERSÃO MELHORADA */}
+{/* Seção Dimensões - VERSÃO CORRIGIDA */}
 <div className="border border-gray-200 rounded-lg">
   <button
     onClick={() => toggleSection('dimensions')}
@@ -352,7 +356,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
               max="2000"
               step="50"
               value={Math.min(containerData.minWidth || 300, 2000)}
-              onChange={(e) => onUpdate({ minWidth: parseInt(e.target.value) })}
+              onChange={(e) => safeUpdate({ minWidth: parseInt(e.target.value) })}
               className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
             />
             <div className="flex justify-between text-xs text-gray-500 mt-1">
@@ -372,7 +376,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
               onChange={(e) => {
                 const value = parseInt(e.target.value) || 300;
                 if (value >= 200) {
-                  onUpdate({ minWidth: value });
+                  safeUpdate({ minWidth: value }); {/* CORRIGIDO */}
                 }
               }}
               className="w-24 px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -382,14 +386,14 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
             {/* Botões de incremento rápido */}
             <div className="flex space-x-1">
               <button
-                onClick={() => onUpdate({ minWidth: (containerData.minWidth || 300) + 100 })}
+                onClick={() => safeUpdate({ minWidth: (containerData.minWidth || 300) + 100 })} 
                 className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs hover:bg-blue-200"
                 title="Aumentar 100px"
               >
                 +100
               </button>
               <button
-                onClick={() => onUpdate({ minWidth: (containerData.minWidth || 300) + 500 })}
+                onClick={() => safeUpdate({ minWidth: (containerData.minWidth || 300) + 500 })}
                 className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs hover:bg-green-200"
                 title="Aumentar 500px"
               >
@@ -416,7 +420,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
               max="1500"
               step="50"
               value={Math.min(containerData.minHeight || 200, 1500)}
-              onChange={(e) => onUpdate({ minHeight: parseInt(e.target.value) })}
+              onChange={(e) => safeUpdate({ minHeight: parseInt(e.target.value) })}
               className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
             />
             <div className="flex justify-between text-xs text-gray-500 mt-1">
@@ -436,7 +440,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
               onChange={(e) => {
                 const value = parseInt(e.target.value) || 200;
                 if (value >= 150) {
-                  onUpdate({ minHeight: value });
+                  safeUpdate({ minHeight: value }); {/* CORRIGIDO */}
                 }
               }}
               className="w-24 px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -446,14 +450,14 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
             {/* Botões de incremento rápido */}
             <div className="flex space-x-1">
               <button
-                onClick={() => onUpdate({ minHeight: (containerData.minHeight || 200) + 100 })}
+                onClick={() => safeUpdate({ minHeight: (containerData.minHeight || 200) + 100 })}
                 className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs hover:bg-blue-200"
                 title="Aumentar 100px"
               >
                 +100
               </button>
               <button
-                onClick={() => onUpdate({ minHeight: (containerData.minHeight || 200) + 500 })}
+                onClick={() => safeUpdate({ minHeight: (containerData.minHeight || 200) + 500 })}
                 className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs hover:bg-green-200"
                 title="Aumentar 500px"
               >
@@ -482,7 +486,7 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
           ].map((preset) => (
             <button
               key={preset.label}
-              onClick={() => onUpdate({ minWidth: preset.width, minHeight: preset.height })}
+              onClick={() => safeUpdate({ minWidth: preset.width, minHeight: preset.height })}
               className="px-3 py-2 text-xs bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition-colors"
               title={`${preset.width}×${preset.height}px`}
             >
@@ -533,6 +537,12 @@ export const ContainerStyleTab: React.FC<ContainerStyleTabProps> = ({
           <li>• <strong>Presets</strong> oferecem tamanhos comuns otimizados</li>
           <li>• Containers muito grandes podem impactar a performance</li>
         </ul>
+      </div>
+
+      {/* DEBUG TEMPORÁRIO - REMOVER DEPOIS */}
+      <div className="bg-yellow-50 border border-yellow-200 rounded p-2 text-xs">
+        <strong>🐛 Debug:</strong> Lanes: {containerData.lanes?.length || 0} | 
+        Dimensões: {containerData.minWidth}×{containerData.minHeight}
       </div>
     </div>
   )}
