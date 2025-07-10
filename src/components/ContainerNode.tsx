@@ -275,7 +275,6 @@ const handleTitleSubmit = useCallback(() => {
           textAlign: 'center',
           pointerEvents: 'none',
         }}>
-          Arraste formas para aqui
         </div>
       </div>
     </div>
