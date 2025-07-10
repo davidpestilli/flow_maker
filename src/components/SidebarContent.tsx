@@ -10,6 +10,7 @@ import { StyleTab } from './sidebar/node-tabs/StyleTab';
 import { TextTab } from './sidebar/node-tabs/TextTab';
 import { LayoutTab } from './sidebar/node-tabs/LayoutTab';
 import { EffectsTab } from './sidebar/node-tabs/EffectsTab';
+import { ContainerStyleTab } from './ContainerStyleTab';
 
 // Imports para containers (comentados até serem implementados)
 // import { ContainerStyleTab } from './ContainerStyleTab';
@@ -185,25 +186,41 @@ const SidebarContent = ({
   };
 
   // Verificar se o nó selecionado é um container (implementação básica)
-  const isContainerType = (label: string): boolean => {
-    const containerTypes = ['container', 'swimlane', 'list', 'kanban', 'frame'];
-    return containerTypes.includes(label);
-  };
+const isContainerType = (nodeData: any): boolean => {
+  // Verificar pelo type do containerData (mais confiável)
+  if (nodeData.containerData?.type) {
+    return ['containerSimple', 'poolHorizontal3', 'poolHorizontalAlt', 
+            'poolVertical3', 'poolVerticalAlt', 'listContainer'].includes(nodeData.containerData.type);
+  }
+  
+  // Fallback para verificação pelo label (compatibilidade)
+  const containerLabels = ['container', 'swimlane', 'list', 'kanban', 'frame'];
+  return containerLabels.includes(nodeData.label);
+};
 
-  const isContainerSelected = selectedNode && isContainerType(selectedNode.data?.label);
+// Corrigir a verificação no componente:
+const isContainerSelected = selectedNode && isContainerType(selectedNode.data);
+
 
   // Função para atualizar dados de container
-  const updateContainerData = (updates: any) => {
-    if (selectedNode && isContainerSelected) {
-      const currentContainerData = selectedNode.data.containerData || {};
-      updateNodeData({
-        containerData: {
-          ...currentContainerData,
-          ...updates
-        }
-      });
-    }
-  };
+const updateContainerData = (updates: any) => {
+  if (selectedNode && isContainerSelected) {
+    const currentContainerData = selectedNode.data.containerData || {};
+    
+    // ✅ IMPORTANTE: Garantir que as dimensões sejam aplicadas ao nó
+    const newContainerData = {
+      ...currentContainerData,
+      ...updates
+    };
+    
+    updateNodeData({
+      containerData: newContainerData,
+      // 🔑 CHAVE: Atualizar também propriedades do nó se necessário
+      ...(updates.minWidth && { width: updates.minWidth }),
+      ...(updates.minHeight && { height: updates.minHeight })
+    });
+  }
+};
 
   return (
     <div className="p-3 space-y-4">
@@ -336,12 +353,23 @@ const SidebarContent = ({
                           </label>
                         </div>
                       </div>
-                      {/* Quando implementado, substituir por:
-                      <ContainerStyleTab
-                        containerData={selectedNode.data.containerData || {}}
-                        onUpdate={updateContainerData}
-                      />
-                      */}
+                      {/* Grupo: Estilo do Container */}
+                      <div>
+                        <SectionHeader
+                          title="Estilo e Aparência"
+                          icon="🎨"
+                          isExpanded={expandedContainerGroups.style}
+                          onClick={() => toggleContainerGroup('style')}
+                        />
+                        {expandedContainerGroups.style && (
+                          <div className="mt-2 pl-2">
+                            <ContainerStyleTab
+                              containerData={selectedNode.data.containerData || {}}
+                              onUpdate={updateContainerData}
+                            />
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>

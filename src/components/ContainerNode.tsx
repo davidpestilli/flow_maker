@@ -392,7 +392,6 @@ const handleTitleSubmit = useCallback(() => {
                 textAlign: 'center',
                 pointerEvents: 'none',
               }}>
-                Drop zone
               </div>
             </div>
           </div>
@@ -512,7 +511,6 @@ const handleTitleSubmit = useCallback(() => {
                 textAlign: 'center',
                 pointerEvents: 'none',
               }}>
-                Drop zone
               </div>
             </div>
           </div>
