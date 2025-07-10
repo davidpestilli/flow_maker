@@ -28,6 +28,8 @@ import { useNodeHandlers } from '../hooks/useNodeHandlers';
 import { useEditHandlers } from '../hooks/useEditHandlers';
 import { edgeTypes, defaultEdgeOptions, reactFlowConfig } from '../config/reactFlowConfig';
 
+import { CustomMiniMap } from './CustomMiniMap';
+
 // Componente principal do visualizador
 export const InteractiveFlowViewerContent = ({ 
   flow, 
@@ -141,23 +143,21 @@ export const InteractiveFlowViewerContent = ({
           <Controls 
             showInteractive={false}
           />
-          <MiniMap 
-            nodeColor={(node) => {
-              // NOVO: Cor específica para containers no minimap
-              if (ContainerUtils.isContainerType(node.data.label)) {
-                return '#e2e8f0';
-              }
-              if (node.data.backgroundColor) {
-                return node.data.backgroundColor;
-              }
-              return '#6b7280';
-            }}
-            nodeStrokeWidth={3}
-            nodeStrokeColor={(node) => {
-              return node.data.borderColor || '#d1d5db';
-            }}
-            maskColor="rgb(240, 240, 240, 0.6)"
-          />
+<CustomMiniMap 
+  nodeColor={(node) => {
+    // NOVO: Cor específica para containers no minimap
+    if (ContainerUtils.isContainerType(node.data.label)) {
+      return '#e2e8f0';
+    }
+    if (node.data.backgroundColor) {
+      return node.data.backgroundColor;
+    }
+    return '#6b7280';
+  }}
+  nodeStrokeWidth={3}
+  maskColor="rgb(240, 240, 240, 0.6)"
+  defaultOpen={true}
+/>
         </ReactFlow>
       </div>
 

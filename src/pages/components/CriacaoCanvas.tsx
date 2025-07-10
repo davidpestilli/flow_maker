@@ -25,6 +25,7 @@ import { useEdgeUtils, edgeTypes, initialEdges } from '../utils/edgeUtils';
 import { useCanvasHandlers } from '../hooks/useCanvasHandlers';
 
 import type { CriacaoCanvasProps } from '../types/criacaoTypes';
+import { CustomMiniMap } from '../../components/CustomMiniMap';
 
 const initialNodes: Node[] = [];
 
@@ -194,22 +195,23 @@ export const CriacaoCanvas = ({
         fitView
         style={{ width: '100%', height: '100%' }}
       >
-        <MiniMap 
-          nodeColor={(node) => {
-            if (node.data.backgroundColor) {
-              return node.data.backgroundColor;
-            }
-            switch (node.data.label) {
-              case 'rectangle': return '#3b82f6';
-              case 'ellipse': return '#10b981';
-              case 'circle': return '#6366f1';
-              case 'triangle': return '#f59e0b';
-              default: return '#6b7280';
-            }
-          }}
-          nodeStrokeWidth={3}
-          maskColor="rgb(240, 240, 240, 0.6)"
-        />
+<CustomMiniMap 
+  nodeColor={(node) => {
+    if (node.data.backgroundColor) {
+      return node.data.backgroundColor;
+    }
+    switch (node.data.label) {
+      case 'rectangle': return '#3b82f6';
+      case 'ellipse': return '#10b981';
+      case 'circle': return '#6366f1';
+      case 'triangle': return '#f59e0b';
+      default: return '#6b7280';
+    }
+  }}
+  nodeStrokeWidth={3}
+  maskColor="rgb(240, 240, 240, 0.6)"
+  defaultOpen={true}
+/>
         <Controls 
           showInteractive={false}
         />
