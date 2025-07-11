@@ -298,7 +298,7 @@ export const ContainerUtils = {
       snapThreshold: 50,
       minWidth: 300,
       minHeight: 200,
-      ...defaultConfig
+      ...defaultConfig,
     } as ContainerData;
   },
 
