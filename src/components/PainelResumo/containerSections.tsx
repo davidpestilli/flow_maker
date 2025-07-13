@@ -1,8 +1,8 @@
 // PainelResumo/containerSections.tsx - Renderização de seções de container
-import React from "react";
 import { SectionHeader } from '../sidebar/SectionHeader';
 import CustomTemplateSystem from '../CustomTemplateSystem';
 import { ContainerStyleTab } from '../ContainerStyleTab';
+import { ContainerLanesTab } from '../ContainerLanesTab';
 
 // Importar interface do arquivo de tipos
 import type { SectionProps } from './types';
@@ -133,41 +133,11 @@ export const renderContainerLanesSection = (props: SectionProps) => {
       />
       {props.expandedContainerGroups.lanes && (
         <div className="mt-2 pl-2">
-          <div className="space-y-3">
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-              <div className="text-sm text-blue-800">
-                🏊‍♀️ Configuração de Lanes em desenvolvimento
-              </div>
-              <div className="text-xs text-blue-600 mt-1">
-                Funcionalidade será adicionada em breve
-              </div>
-            </div>
-
-            {/* Exemplo básico de controle de lanes */}
-            <div className="space-y-2">
-              <button
-                onClick={() => {
-                  const currentLanes = props.selectedNode.data.containerData?.lanes || [];
-                  const newLane = {
-                    id: `lane-${Date.now()}`,
-                    title: `Lane ${currentLanes.length + 1}`,
-                    containedNodes: []
-                  };
-                  props.updateContainerData({ 
-                    lanes: [...currentLanes, newLane] 
-                  });
-                }}
-                className="w-full px-3 py-2 bg-blue-500 text-white text-sm rounded hover:bg-blue-600"
-              >
-                ➕ Adicionar Lane
-              </button>
-              {props.selectedNode.data.containerData?.lanes && (
-                <div className="text-xs text-gray-600">
-                  Lanes atuais: {props.selectedNode.data.containerData.lanes.length}
-                </div>
-              )}
-            </div>
-          </div>
+          {/* ✅ SUBSTITUIR O CONTEÚDO ANTIGO POR ESTE */}
+          <ContainerLanesTab
+            containerData={props.selectedNode.data.containerData || {}}
+            onUpdate={props.updateContainerData}
+          />
         </div>
       )}
     </div>

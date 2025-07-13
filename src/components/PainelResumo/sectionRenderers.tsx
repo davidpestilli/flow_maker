@@ -1,5 +1,4 @@
 // PainelResumo/sectionRenderers.tsx - Renderizadores principais de seções
-import React from "react";
 import {
   renderContainerIndicator,
   renderContainerTemplatesSection,

@@ -8,7 +8,6 @@ import { GeneralStyleSection } from './GeneralStyleSection';
 import { TitleStyleSection } from './TitleStyleSection';
 import { BorderStyleSection } from './BorderStyleSection';
 import { DimensionsSection } from './DimensionsSection';
-import { ContainerInfoSection } from './ContainerInfoSection';
 
 // Importações das constantes
 import { initialExpandedSections } from './ContainerStyleConstants';
@@ -71,8 +70,6 @@ export const ContainerStyleTabView: React.FC<ContainerStyleTabViewProps> = ({
         onToggle={() => toggleSection('dimensions')}
       />
 
-      {/* Informações do Container */}
-      <ContainerInfoSection containerData={containerData} />
     </div>
   );
 };
