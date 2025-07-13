@@ -28,6 +28,8 @@ export interface ContainerData {
   type: ContainerType;
   title: string;
   titleEditable: boolean;
+  width?: number;
+  height?: number;
   
   // Para pools com lanes
   lanes?: LaneData[];

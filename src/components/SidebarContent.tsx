@@ -1,5 +1,5 @@
-// SidebarContent.tsx - Arquivo Orquestrador Corrigido
-import React from "react";
+// SidebarContent.tsx - Arquivo Orquestrador com Sincronização Automática
+import React, { useMemo, useEffect, useState } from "react";
 import type { Node, Edge } from "reactflow";
 
 // Importar componentes externos necessários
@@ -52,6 +52,46 @@ interface SidebarContentProps {
 }
 
 const SidebarContent = (props: SidebarContentProps) => {
+  // ✅ SOLUÇÃO CRÍTICA: Sincronizar selectedNode com array atual de nodes
+  const currentSelectedNode = useMemo(() => {
+    if (!props.selectedNode) return null;
+    
+    // Buscar o nó atual no array de nodes do fileData
+    const updatedNode = props.fileData.nodes.find(node => node.id === props.selectedNode?.id);
+    
+    if (updatedNode) {
+      console.log('🔄 Sincronizando selectedNode:', {
+        originalLanes: props.selectedNode.data.containerData?.lanes?.length || 0,
+        updatedLanes: updatedNode.data.containerData?.lanes?.length || 0,
+        nodeId: updatedNode.id
+      });
+      return updatedNode;
+    }
+    
+    // Fallback para o nó original se não encontrar
+    return props.selectedNode;
+  }, [props.selectedNode, props.fileData.nodes]);
+
+  // ✅ SOLUÇÃO ADICIONAL: Estado local para forçar re-renders
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // ✅ Detectar mudanças no container selecionado e forçar refresh
+  useEffect(() => {
+    if (currentSelectedNode?.data.containerData) {
+      setRefreshKey(prev => prev + 1);
+      console.log('🔄 Container data mudou, forçando refresh:', {
+        nodeId: currentSelectedNode.id,
+        lanes: currentSelectedNode.data.containerData.lanes?.length || 0,
+        refreshKey
+      });
+    }
+  }, [
+    currentSelectedNode?.data.containerData?.lanes?.length,
+    currentSelectedNode?.data.containerData?.width,
+    currentSelectedNode?.data.containerData?.height,
+    currentSelectedNode?.data.containerData?.title
+  ]);
+
   // Usar hooks refatorados para gerenciar estado
   const {
     expandedSections,
@@ -62,18 +102,32 @@ const SidebarContent = (props: SidebarContentProps) => {
     toggleNodeGroup,
     toggleContainerGroup,
     toggleEdgeGroup
-  } = useSidebarState(props.selectedNode, props.selectedEdge);
+  } = useSidebarState(currentSelectedNode, props.selectedEdge);
 
-  // Usar lógica de container refatorada
+  // ✅ ATUALIZADO: Usar container logic com nó sincronizado
   const {
     isContainerSelected,
     updateContainerData,
     onDragStart
-  } = useContainerLogic(props.selectedNode, props.updateNodeData);
+  } = useContainerLogic(currentSelectedNode, props.updateNodeData);
+
+  // ✅ ENHANCED: Wrapper para updateContainerData com callback de sincronização
+  const enhancedUpdateContainerData = React.useCallback((updates: any) => {
+    console.log('📤 Enhanced updateContainerData called:', updates);
+    
+    // Chamar a função original
+    updateContainerData(updates);
+    
+    // Forçar refresh após um pequeno delay para permitir que a atualização seja processada
+    setTimeout(() => {
+      setRefreshKey(prev => prev + 1);
+      console.log('✨ Forçando refresh do sidebar após update');
+    }, 150);
+  }, [updateContainerData]);
 
   // Preparar props comuns para renderização com tipos corretos
-  const commonProps = {
-    selectedNode: props.selectedNode,
+  const commonProps = useMemo(() => ({
+    selectedNode: currentSelectedNode, // ✅ Usar nó sincronizado
     selectedEdge: props.selectedEdge,
     selectedNodes: props.selectedNodes,
     selectedEdges: props.selectedEdges,
@@ -97,13 +151,42 @@ const SidebarContent = (props: SidebarContentProps) => {
     toggleContainerGroup: (group: string) => toggleContainerGroup(group as keyof typeof expandedContainerGroups),
     toggleEdgeGroup: (group: string) => toggleEdgeGroup(group as keyof typeof expandedEdgeGroups),
     isContainerSelected: !!isContainerSelected,
-    updateContainerData,
+    updateContainerData: enhancedUpdateContainerData, // ✅ Usar versão melhorada
     onDragStart,
     publishedFlows: props.publishedFlows
-  };
+  }), [
+    currentSelectedNode,
+    props.selectedEdge,
+    props.selectedNodes,
+    props.selectedEdges,
+    props.nodeData,
+    props.edgeData,
+    props.updateNodeData,
+    props.updateEdgeData,
+    props.globalTemplate,
+    props.showTemplateSuccess,
+    props.onCopyNodeTemplate,
+    props.onCopyEdgeTemplate,
+    props.onApplyNodeTemplate,
+    props.onApplyEdgeTemplate,
+    props.onClearTemplate,
+    expandedSections,
+    expandedNodeGroups,
+    expandedContainerGroups,
+    expandedEdgeGroups,
+    toggleSection,
+    toggleNodeGroup,
+    toggleContainerGroup,
+    toggleEdgeGroup,
+    isContainerSelected,
+    enhancedUpdateContainerData,
+    onDragStart,
+    props.publishedFlows,
+    refreshKey // ✅ Incluir refreshKey nas dependências
+  ]);
 
   return (
-    <div className="p-3 space-y-4">
+    <div className="p-3 space-y-4" key={refreshKey}>
       
       {/* ===== SEÇÃO 1: ARQUIVOS ===== */}
       <FilesSection
@@ -123,7 +206,7 @@ const SidebarContent = (props: SidebarContentProps) => {
       <div>
         <SectionHeader
           title={
-            props.selectedNode 
+            currentSelectedNode 
               ? (isContainerSelected ? "Editar Container" : "Editar Nó")
               : props.selectedEdge 
                 ? "Editar Conexão" 
@@ -132,7 +215,7 @@ const SidebarContent = (props: SidebarContentProps) => {
           icon="✏️"
           isExpanded={expandedSections.editing}
           onClick={() => toggleSection('editing')}
-          badge={props.selectedNode || props.selectedEdge ? "Ativo" : null}
+          badge={currentSelectedNode || props.selectedEdge ? "Ativo" : null}
         />
         
         {expandedSections.editing && (
@@ -142,16 +225,30 @@ const SidebarContent = (props: SidebarContentProps) => {
             {isContainerSelected && renderContainerSection(commonProps)}
 
             {/* ===== NÓ NORMAL SELECIONADO ===== */}
-            {props.selectedNode && !isContainerSelected && renderNodeSection(commonProps)}
+            {currentSelectedNode && !isContainerSelected && renderNodeSection(commonProps)}
 
             {/* ===== CONEXÃO SELECIONADA ===== */}
-            {props.selectedEdge && !props.selectedNode && renderEdgeSection(commonProps)}
+            {props.selectedEdge && !currentSelectedNode && renderEdgeSection(commonProps)}
 
             {/* ===== NENHUM ELEMENTO SELECIONADO ===== */}
-            {!props.selectedNode && !props.selectedEdge && renderEmptySection()}
+            {!currentSelectedNode && !props.selectedEdge && renderEmptySection()}
           </div>
         )}
       </div>
+
+      {/* ✅ DEBUG INFO (remover em produção) */}
+      {process.env.NODE_ENV === 'development' && currentSelectedNode?.data.containerData && (
+        <div className="bg-yellow-50 border border-yellow-200 rounded p-2 text-xs">
+          <div className="font-medium text-yellow-800">🐛 Debug Info:</div>
+          <div className="text-yellow-700 mt-1">
+            • Node ID: {currentSelectedNode.id}<br/>
+            • Lanes: {currentSelectedNode.data.containerData.lanes?.length || 0}<br/>
+            • Width: {currentSelectedNode.data.containerData.width || 'não definida'}<br/>
+            • Height: {currentSelectedNode.data.containerData.height || 'não definida'}<br/>
+            • Refresh Key: {refreshKey}
+          </div>
+        </div>
+      )}
 
     </div>
   );

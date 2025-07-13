@@ -3,7 +3,12 @@ import { useCallback } from "react";
 import type { Node, Edge } from "reactflow";
 import type { ContainerData } from '../../../types/containers';
 
-export const useNodeUpdateHandlers = (setNodes: any, setEdges: any) => {
+export const useNodeUpdateHandlers = (
+  setNodes: any, 
+  setEdges: any,
+  onNodeSelect?: (node: Node) => void // ✅ Callback para re-seleção
+) => {
+  
   // Callback para atualização de texto inline
   const handleNodeTextUpdate = useCallback((nodeId: string, newText: string) => {
     setNodes((nodes: Node[]) =>
@@ -21,40 +26,100 @@ export const useNodeUpdateHandlers = (setNodes: any, setEdges: any) => {
     );
   }, [setNodes]);
 
+  // ✅ VERSÃO CORRIGIDA: handleContainerDataUpdate sem problemas de tipo
   const handleContainerDataUpdate = useCallback((nodeId: string, newContainerData: ContainerData) => {
-    setNodes((nodes: Node[]) =>
-      nodes.map((node) =>
-        node.id === nodeId
-          ? {
-              ...node,
-              data: {
-                ...node.data,
-                containerData: newContainerData,
-                text: newContainerData.title,
-              },
-            }
-          : node
-      )
-    );
-  }, [setNodes]);
-
-  // Função para atualizar nós
-  const handleUpdateNode = useCallback((nodeId: string, updates: any) => {
-    setNodes((nds: Node[]) =>
-      nds.map((node) => {
+    console.log('🔄 handleContainerDataUpdate:', { nodeId, newContainerData });
+    
+    // ✅ Usar closure para capturar o nó atualizado
+    let nodeToReselect: Node | null = null;
+    
+    setNodes((prevNodes: Node[]) => {
+      const updatedNodes = prevNodes.map((node) => {
         if (node.id === nodeId) {
-          const updatedNode = { ...node, data: { ...node.data, ...updates } };
+          const updatedNode: Node = {
+            ...node,
+            data: {
+              ...node.data,
+              // ✅ PRESERVAR estado anterior + aplicar mudanças
+              containerData: {
+                ...(node.data.containerData || {}),
+                ...newContainerData,
+              },
+              // Atualizar texto apenas se title foi fornecido
+              text: newContainerData.title !== undefined ? 
+                newContainerData.title : 
+                node.data.text,
+              // ✅ FORÇAR timestamp para garantir re-render
+              lastUpdate: Date.now(),
+            },
+          };
+          
+          // ✅ Capturar nó para re-seleção posterior
+          nodeToReselect = updatedNode;
+          return updatedNode;
+        }
+        return node;
+      });
+      
+      console.log('✅ Nodes atualizados:', {
+        nodeId,
+        newLanesCount: nodeToReselect?.data.containerData?.lanes?.length || 0,
+        timestamp: new Date().toISOString()
+      });
+      
+      return updatedNodes;
+    });
+
+    // ✅ CRÍTICO: Re-selecionar o nó após atualização
+    if (onNodeSelect && nodeToReselect) {
+      setTimeout(() => {
+        console.log('🎯 Forçando re-seleção do nó:', nodeToReselect?.id);
+        onNodeSelect(nodeToReselect!);
+      }, 50);
+    }
+
+  }, [setNodes, onNodeSelect]);
+
+  // Função para atualizar nós (melhorada com tipos corretos)
+  const handleUpdateNode = useCallback((nodeId: string, updates: any) => {
+    let nodeToReselect: Node | null = null;
+    
+    setNodes((prevNodes: Node[]) =>
+      prevNodes.map((node) => {
+        if (node.id === nodeId) {
+          const updatedNode: Node = { 
+            ...node, 
+            data: { 
+              ...node.data, 
+              ...updates,
+              lastUpdate: Date.now(), // ✅ Forçar re-render
+            } 
+          };
+          
+          // ✅ Capturar para re-seleção se necessário
+          if (updatedNode.data.containerData) {
+            nodeToReselect = updatedNode;
+          }
+          
           return updatedNode;
         }
         return node;
       })
     );
-  }, [setNodes]);
 
-  // Função para atualizar edges
+    // ✅ Re-selecionar se for um container
+    if (onNodeSelect && nodeToReselect) {
+      setTimeout(() => {
+        console.log('🎯 Re-selecionando nó atualizado:', nodeToReselect?.id);
+        onNodeSelect(nodeToReselect!);
+      }, 50);
+    }
+  }, [setNodes, onNodeSelect]);
+
+  // Função para atualizar edges (sem mudanças)
   const handleUpdateEdge = useCallback((edgeId: string, updates: any) => {
-    setEdges((eds: Edge[]) =>
-      eds.map((edge) => {
+    setEdges((prevEdges: Edge[]) =>
+      prevEdges.map((edge) => {
         if (edge.id === edgeId) {
           const updatedEdge = { 
             ...edge, 
@@ -99,6 +164,7 @@ export const useNodeUpdateHandlers = (setNodes: any, setEdges: any) => {
               originalLabelStyle: updates.labelStyle ? 
                 { ...edge.data?.originalLabelStyle, ...updates.labelStyle } :
                 edge.data?.originalLabelStyle,
+              lastUpdate: Date.now(), // ✅ Forçar re-render
             }
           };
 
