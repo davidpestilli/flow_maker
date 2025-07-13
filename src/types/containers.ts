@@ -28,6 +28,8 @@ export interface ContainerData {
   type: ContainerType;
   title: string;
   titleEditable: boolean;
+    laneEditable?: boolean;
+  listEditable?: boolean;
   width?: number;
   height?: number;
   

@@ -71,13 +71,16 @@ const renderHorizontalPool = (baseStyle: React.CSSProperties, containerData: Con
         position: 'absolute',
         left: '-60px',
         top: '50%',
-        transform: 'translateY(-50%) rotate(-90deg)',
-        transformOrigin: 'center',
+        // CORREÇÃO PRINCIPAL: Usar uma abordagem diferente para evitar movimento
+        transform: 'translateY(-50%) rotate( 180deg)',
+        writingMode: 'vertical-rl', // Texto vertical sem rotação
+        textOrientation: 'mixed',
         fontSize: '14px',
         fontWeight: '600',
         color: containerData.titleTextColor || '#1e293b',
         cursor: containerData.titleEditable ? 'text' : 'default',
         whiteSpace: 'nowrap',
+        textAlign: 'center',
       }}
       onDoubleClick={editLogic.handleTitleDoubleClick}
     >
@@ -92,10 +95,13 @@ const renderHorizontalPool = (baseStyle: React.CSSProperties, containerData: Con
             background: 'white',
             border: '1px solid #64748b',
             outline: 'none',
-            padding: '2px 4px',
+            width: '100%',
             fontSize: 'inherit',
             fontWeight: 'inherit',
-            transform: 'rotate(90deg)',
+            color: 'inherit',
+            textAlign: 'center',
+            writingMode: 'vertical-rl', // Manter texto vertical mesmo no input
+            textOrientation: 'mixed',
           }}
         />
       ) : (
