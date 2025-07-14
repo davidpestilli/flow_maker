@@ -63,36 +63,49 @@ export const AppHandlersModule = (appState: any) => {
 
   // =============== FUNÇÃO DE PUBLICAÇÃO ===============
   const handlePublishFlow = async () => {
+    let updatedFlowId: string | null = null;
     let newFlow: typeof appState.publishedFlows[0] | null = null;
     
-    // 1. PRIMEIRO: Publicação local (sempre funciona)
-    if (appState.editingFlowId) {
-      // Se estamos editando, atualizar o fluxo existente
-      appState.setPublishedFlows((prev: any[]) => prev.map(flow => 
-        flow.id === appState.editingFlowId 
-          ? { ...flow, title: appState.flowTitle, nodes: appState.currentNodes, edges: appState.currentEdges }
-          : flow
-      ));
-      appState.setEditingFlowId(null);
-      newFlow = appState.publishedFlows.find((f: any) => f.id === appState.editingFlowId) || null;
-      if (newFlow) {
-        newFlow = { ...newFlow, title: appState.flowTitle, nodes: appState.currentNodes, edges: appState.currentEdges };
-      }
-    } else {
-      // Criar novo fluxo
-      newFlow = {
-        id: `flow-${Date.now()}`,
-        title: appState.flowTitle,
-        nodes: appState.currentNodes,
-        edges: appState.currentEdges,
-        publishedAt: new Date(),
-        description: '',
-        tags: [],
-        category: 'general',
-        isPublic: false
-      };
-      appState.setPublishedFlows((prev: any[]) => [...prev, newFlow!]);
-    }
+// 1. PRIMEIRO: Publicação local (sempre funciona)
+if (appState.editingFlowId) {
+  // Se estamos editando, atualizar o fluxo existente
+  updatedFlowId = appState.editingFlowId;
+  
+  appState.setPublishedFlows((prev: any[]) => {
+    const updatedFlows = prev.map(flow => 
+      flow.id === appState.editingFlowId 
+        ? { ...flow, title: appState.flowTitle, nodes: appState.currentNodes, edges: appState.currentEdges }
+        : flow
+    );
+    
+    // NOVO: Reordenar para colocar o fluxo editado no topo
+    const editedFlow = updatedFlows.find(flow => flow.id === appState.editingFlowId);
+    const otherFlows = updatedFlows.filter(flow => flow.id !== appState.editingFlowId);
+    
+    return editedFlow ? [editedFlow, ...otherFlows] : updatedFlows;
+  });
+  
+  appState.setEditingFlowId(null);
+  newFlow = appState.publishedFlows.find((f: any) => f.id === updatedFlowId) || null;
+  if (newFlow) {
+    newFlow = { ...newFlow, title: appState.flowTitle, nodes: appState.currentNodes, edges: appState.currentEdges };
+  }
+} else {
+  // Criar novo fluxo
+  updatedFlowId = `flow-${Date.now()}`;
+  newFlow = {
+    id: updatedFlowId,
+    title: appState.flowTitle,
+    nodes: appState.currentNodes,
+    edges: appState.currentEdges,
+    publishedAt: new Date(),
+    description: '',
+    tags: [],
+    category: 'general',
+    isPublic: false
+  };
+  appState.setPublishedFlows((prev: any[]) => [newFlow!, ...prev]);
+}
 
     // 2. SEGUNDO: Tentar salvamento automático no Supabase
     if (appState.supabaseConnected && newFlow) {
@@ -134,7 +147,22 @@ export const AppHandlersModule = (appState: any) => {
       appState.setShowPublishSuccess(true);
     }
 
-    // 3. LIMPAR FEEDBACK APÓS 5 SEGUNDOS
+    // 3. NOVO: COMPORTAMENTO APÓS SALVAR - Navegar para Publisher e destacar fluxo
+if (appState.editingFlowId || updatedFlowId) {
+  // Ir para aba Publisher
+  appState.setActiveTab('publisher');
+  appState.setCurrentRoute('publisher');
+  
+  // Destacar o fluxo atualizado
+  appState.setHighlightedFlowId(updatedFlowId);
+  
+  // Remover destaque após 1 segundo
+  setTimeout(() => {
+    appState.setHighlightedFlowId(null);
+  }, 1000);
+}
+
+// 4. LIMPAR FEEDBACK APÓS 5 SEGUNDOS
     setTimeout(() => {
       appState.setShowPublishSuccess(false);
       appState.setPublishMessage("");

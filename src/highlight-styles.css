@@ -1,0 +1,221 @@
+/* highlight-styles.css - Estilos para destacar fluxo atualizado */
+
+.flow-card-container {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 12px;
+}
+
+.flow-card-container.highlighted {
+  position: relative;
+  z-index: 10;
+  animation: highlightSequence 1s ease-in-out forwards;
+}
+
+/* Animação principal de destaque */
+@keyframes highlightSequence {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border: 2px solid transparent;
+  }
+  
+  20% {
+    transform: scale(1.03);
+    box-shadow: 0 0 30px rgba(59, 130, 246, 0.9);
+    border: 2px solid #3b82f6;
+  }
+  
+  40% {
+    transform: scale(1.02);
+    box-shadow: 0 0 25px rgba(59, 130, 246, 0.7);
+  }
+  
+  60% {
+    transform: scale(1.025);
+    box-shadow: 0 0 22px rgba(59, 130, 246, 0.6);
+  }
+  
+  80% {
+    transform: scale(1.02);
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+  }
+  
+  100% {
+    transform: scale(1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border: 2px solid transparent;
+  }
+}
+
+/* Efeito de brilho adicional */
+.flow-card-container.highlighted::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  background: linear-gradient(45deg, 
+    rgba(59, 130, 246, 0.3), 
+    rgba(147, 197, 253, 0.3), 
+    rgba(59, 130, 246, 0.3)
+  );
+  border-radius: 14px;
+  z-index: -1;
+  animation: shimmer 1s ease-in-out;
+}
+
+@keyframes shimmer {
+  0% {
+    opacity: 0;
+    background-position: -200% 0;
+  }
+  50% {
+    opacity: 1;
+    background-position: 200% 0;
+  }
+  100% {
+    opacity: 0;
+    background-position: 400% 0;
+  }
+}
+
+/* Suave transição quando o highlight é removido */
+.flow-card-container:not(.highlighted) {
+  transition: all 0.3s ease-out;
+}
+
+/* Garantir que o card destacado fique acima dos outros */
+.flow-card-container.highlighted {
+  position: relative;
+  z-index: 999;
+}
+
+/* Efeito adicional de pulso sutil para chamar atenção */
+.flow-card-container.highlighted .flow-card {
+  animation: subtlePulse 1s ease-in-out;
+}
+
+@keyframes subtlePulse {
+  0%, 100% {
+    background-color: rgba(255, 255, 255, 1);
+  }
+  50% {
+    background-color: rgba(239, 246, 255, 1);
+  }
+}
+
+/* Suporte para tema escuro */
+@media (prefers-color-scheme: dark) {
+  @keyframes highlightSequence {
+    0% {
+      transform: scale(1);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      border: 2px solid transparent;
+    }
+    
+    20% {
+      transform: scale(1.03);
+      box-shadow: 0 0 30px rgba(96, 165, 250, 0.9);
+      border: 2px solid #60a5fa;
+    }
+    
+    40% {
+      transform: scale(1.02);
+      box-shadow: 0 0 25px rgba(96, 165, 250, 0.7);
+    }
+    
+    60% {
+      transform: scale(1.025);
+      box-shadow: 0 0 22px rgba(96, 165, 250, 0.6);
+    }
+    
+    80% {
+      transform: scale(1.02);
+      box-shadow: 0 0 20px rgba(96, 165, 250, 0.5);
+    }
+    
+    100% {
+      transform: scale(1);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      border: 2px solid transparent;
+    }
+  }
+
+  @keyframes subtlePulse {
+    0%, 100% {
+      background-color: rgba(31, 41, 55, 1);
+    }
+    50% {
+      background-color: rgba(30, 58, 138, 1);
+    }
+  }
+}
+
+/* Responsividade para telas menores */
+@media (max-width: 768px) {
+  .flow-card-container.highlighted {
+    transform: scale(1.01) !important;
+  }
+  
+  @keyframes highlightSequence {
+    0% {
+      transform: scale(1);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    50% {
+      transform: scale(1.01);
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.6);
+    }
+    100% {
+      transform: scale(1);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+  }
+}
+
+/* Suporte para usuários que preferem movimento reduzido */
+@media (prefers-reduced-motion: reduce) {
+  .flow-card-container.highlighted {
+    animation: none;
+    border: 2px solid #3b82f6;
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.6);
+  }
+
+  .flow-card-container.highlighted::before {
+    animation: none;
+    opacity: 0.5;
+  }
+
+  .flow-card-container.highlighted .flow-card {
+    animation: none;
+    background-color: rgba(239, 246, 255, 1);
+  }
+}
+
+/* Efeito de foco para acessibilidade */
+.flow-card-container:focus-within {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+/* Hover suave para cards não destacados */
+.flow-card-container:not(.highlighted):hover {
+  transform: scale(1.005);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Garantir que a animação seja fluida em dispositivos de baixa performance */
+@media (max-resolution: 1dppx) {
+  .flow-card-container.highlighted {
+    will-change: transform, box-shadow;
+  }
+}
+
+/* Melhorar performance em telas de alta resolução */
+@media (min-resolution: 2dppx) {
+  .flow-card-container.highlighted {
+    backface-visibility: hidden;
+    perspective: 1000px;
+  }
+}

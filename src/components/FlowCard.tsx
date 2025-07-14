@@ -24,7 +24,9 @@ const FlowCard = ({
   onDeleteLocal,
   onDeleteSupabase,
   allFlows,
-}: FlowCardProps) => {
+
+isHighlighted = false,
+}: FlowCardProps & { isHighlighted?: boolean }) => {
   const [deleteMenuOpen, setDeleteMenuOpen] = useState(false);
   const [isCloning, setIsCloning] = useState(false);
 
@@ -37,16 +39,46 @@ const FlowCard = ({
   const handleClone = createCloneHandler(onClone, setIsCloning);
 
   return (
-    <div 
-      style={{
-        backgroundColor: 'white',
-        borderRadius: '8px',
-        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-        border: '1px solid #e5e7eb',
-        transition: 'box-shadow 0.2s',
-      }}
-    >
+<div 
+  style={{
+    backgroundColor: 'white',
+    borderRadius: '8px',
+    boxShadow: isHighlighted 
+      ? '0 0 20px rgba(59, 130, 246, 0.6), 0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+      : '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+    border: isHighlighted 
+      ? '2px solid #3b82f6'
+      : '1px solid #e5e7eb',
+    transition: 'all 0.3s ease',
+    transform: isHighlighted ? 'scale(1.02)' : 'scale(1)',
+    position: 'relative',
+  }}
+>
       <div style={{ padding: '24px' }}>
+
+{/* NOVO: Indicador visual de destaque */}
+{isHighlighted && (
+  <div style={{
+    position: 'absolute',
+    top: '8px',
+    right: '8px',
+    backgroundColor: '#3b82f6',
+    color: 'white',
+    padding: '4px 8px',
+    borderRadius: '12px',
+    fontSize: '0.75rem',
+    fontWeight: 'bold',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+    zIndex: 10,
+    animation: 'pulse 1s ease-in-out',
+  }}>
+    <span>✨</span>
+    <span>Atualizado</span>
+  </div>
+)}
+
         {/* Header do Card */}
         <FlowCardHeader
           title={flow.title}
@@ -96,6 +128,22 @@ const FlowCard = ({
           ID: {flow.id}
         </div>
       </div>
+
+{/* NOVO: Estilos CSS inline para animações */}
+<style>{`
+  @keyframes pulse {
+    0%, 100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.8;
+      transform: scale(1.05);
+    }
+  }
+`}</style>
+
+
     </div>
   );
 };

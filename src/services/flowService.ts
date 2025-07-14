@@ -113,6 +113,28 @@ export class FlowService {
     }
   }
 
+   // Added checkConnection method to verify connection status
+  static async checkConnection(): Promise<boolean> {
+    try {
+      // Replace '/api/ping' with your actual connection endpoint if needed
+      const response = await fetch('/api/ping');
+      return response.ok;
+    } catch (error) {
+      console.error('Connection check failed:', error);
+      return false;
+    }
+  }
+
+    static async getAllFlows() {
+    try {
+      const { data, error } = await supabase.from('flows').select('*');
+      if (error) throw error;
+      return { success: true, data };
+    } catch (error: any) {
+      return { success: false, error: error.message };
+    }
+  }
+
   /**
    * Carrega todos os fluxos do usuário (atualizado para containers)
    */

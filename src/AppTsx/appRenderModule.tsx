@@ -95,6 +95,7 @@ export const AppRenderModule = (appState: any, appHandlers: any) => {
               onSyncWithSupabase={appHandlers.handleSyncWithSupabase}
               onUpdateFlowPublicStatus={appHandlers.handleUpdateFlowPublicStatus}
               onCloneFlow={appHandlers.handleCloneFlow}
+              highlightedFlowId={appState.highlightedFlowId} // NOVA propriedade
             />
           </div>
         ) : null}

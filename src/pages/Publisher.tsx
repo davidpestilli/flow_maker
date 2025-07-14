@@ -52,6 +52,7 @@ export interface PublisherProps {
   onSyncWithSupabase?: (flows: PublishedFlow[]) => void;
   onUpdateFlowPublicStatus?: (flowId: string, isPublic: boolean) => void;
   onCloneFlow?: (clonedFlow: PublishedFlow) => void;
+  highlightedFlowId?: string | null; // NOVA propriedade
 }
 
 const Publisher = ({ 
@@ -60,6 +61,7 @@ const Publisher = ({
   onDeleteFlow,
   onSyncWithSupabase,
   onCloneFlow,
+  highlightedFlowId = null, // NOVA propriedade com valor padrão
   onUpdateFlowPublicStatus
 }: PublisherProps) => {
   
@@ -189,6 +191,7 @@ const Publisher = ({
                     onDeleteLocal={handleDeleteLocalFlow}
                     onDeleteSupabase={handleDeleteFromSupabase}
                     allFlows={publishedFlows}
+                    isHighlighted={highlightedFlowId === flow.id} // NOVA propriedade
                   />
                 ))}
               </div>

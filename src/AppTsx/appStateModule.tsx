@@ -38,6 +38,10 @@ export const AppStateModule = () => {
     setCurrentEdges,
     editingFlowId,
     setEditingFlowId,
+
+    // NOVO: Estado para destacar fluxo
+    highlightedFlowId,
+    setHighlightedFlowId,
   
     // Estados do template global
     globalTemplate,
@@ -124,6 +128,10 @@ export const AppStateModule = () => {
     setCurrentEdges,
     editingFlowId,
     setEditingFlowId,
+
+    // NOVO: Estado para destacar fluxo
+    highlightedFlowId,
+    setHighlightedFlowId,
   
     // Estados do template global
     globalTemplate,

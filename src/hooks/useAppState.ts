@@ -47,6 +47,8 @@ export const useAppState = () => {
   const [aiGenerating, setAiGenerating] = useState(false);
   const [aiModalManuallyClosed, setAiModalManuallyClosed] = useState(false);
 
+  const [highlightedFlowId, setHighlightedFlowId] = useState<string | null>(null);
+
   // =============== EFEITOS PARA CONTROLE DE ROTAS ===============
   useEffect(() => {
     const checkRoute = () => {
@@ -195,6 +197,9 @@ export const useAppState = () => {
     setCurrentEdges,
     editingFlowId,
     setEditingFlowId,
+
+    highlightedFlowId,
+    setHighlightedFlowId,
     
     // Estados do AI Generator
     showAIGenerator,

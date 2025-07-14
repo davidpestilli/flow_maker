@@ -26,4 +26,7 @@ export interface FlowCardProps {
   onDeleteLocal: (flowId: string) => void;
   onDeleteSupabase: (flowId: string) => void;
   allFlows: PublishedFlow[];
+isHighlighted?: boolean; // NOVA propriedade para destacar o fluxo
+
+
 }
