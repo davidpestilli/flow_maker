@@ -80,7 +80,14 @@ export const EdgeEditingSection: React.FC<EdgeEditingSectionProps> = ({
           <input
             type="text"
             value={edgeData.label || ''}
-            onChange={(e) => updateEdgeData({ label: e.target.value })}
+            onChange={(e) => {
+              console.log('📝 Alterando texto da conexão:', {
+                novoValor: e.target.value,
+                valorAtual: edgeData.label,
+                tamanho: e.target.value.length
+              });
+              updateEdgeData({ label: e.target.value });
+            }}
             className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             placeholder="Digite o texto..."
           />

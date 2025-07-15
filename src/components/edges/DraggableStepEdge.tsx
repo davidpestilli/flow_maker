@@ -1,6 +1,6 @@
-// src/components/edges/DraggableStepEdge.tsx - VERSÃO COM ARRASTE EM UMA DIREÇÃO
-import React, { useState, useCallback, useEffect } from 'react';
-import { useReactFlow } from 'reactflow';
+// src/components/edges/DraggableStepEdge.tsx - VERSÃO COM ARRASTE EM UMA DIREÇÃO E EDIÇÃO INLINE
+import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { EdgeLabelRenderer, useReactFlow } from 'reactflow';
 import type { EdgeProps } from 'reactflow';
 
 interface DraggableStepEdgeData {
@@ -31,6 +31,11 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [dragDirection, setDragDirection] = useState<'horizontal' | 'vertical' | null>(null);
   const [initialDragPos, setInitialDragPos] = useState({ x: 0, y: 0 });
+  
+  // Estados para edição inline
+  const [isEditing, setIsEditing] = useState(false);
+  const [editingText, setEditingText] = useState(data.label || '');
+  const inputRef = useRef<HTMLInputElement>(null);
   
   // Pontos de controle para o caminho em degraus
   const controlPoints = data.controlPoints || [];
@@ -86,6 +91,55 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
   
   const dragPoint = getDragPoint();
   const edgePath = calculateStepPath();
+  
+  // Handlers para edição inline
+  const handleLabelDoubleClick = useCallback((event: React.MouseEvent) => {
+    event.stopPropagation();
+    event.preventDefault();
+    setIsEditing(true);
+    setEditingText(data.label || '');
+  }, [data.label]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setEditingText(e.target.value);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleSave();
+    } else if (e.key === 'Escape') {
+      setIsEditing(false);
+      setEditingText(data.label || '');
+    }
+  };
+
+  const handleSave = () => {
+    // Atualizar diretamente no ReactFlow
+    setEdges(edges => edges.map(edge => 
+      edge.id === id 
+        ? { 
+            ...edge, 
+            data: { 
+              ...edge.data, 
+              label: editingText
+            } 
+          }
+        : edge
+    ));
+    setIsEditing(false);
+  };
+
+  const handleBlur = () => {
+    handleSave();
+  };
+
+  // Focar no input quando entrar em modo de edição
+  useEffect(() => {
+    if (isEditing && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [isEditing]);
   
   /**
    * Inicia o arraste do ponto de controle
@@ -396,7 +450,7 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
       )}
 
       {/* Renderização do texto da conexão */}
-      {data.label && (
+      {data.label && data.label.length > 0 && !isEditing && (
         <text
           x={dragPoint.x}
           y={dragPoint.y - 15}
@@ -404,10 +458,64 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
           dominantBaseline="middle"
           fontSize={data.labelFontSize || 12}
           fill={data.labelColor || '#374151'}
-          style={{ pointerEvents: 'none', userSelect: 'none' }}
+          style={{ pointerEvents: 'all', userSelect: 'none', cursor: 'pointer' }}
+          onDoubleClick={handleLabelDoubleClick}
         >
           {data.label}
         </text>
+      )}
+
+      {/* Placeholder para adicionar texto quando não há label */}
+      {(!data.label || data.label.length === 0) && !isEditing && selected && (
+        <text
+          x={dragPoint.x}
+          y={dragPoint.y - 15}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fontSize={10}
+          fill="#9CA3AF"
+          style={{ pointerEvents: 'all', userSelect: 'none', cursor: 'pointer' }}
+          onDoubleClick={handleLabelDoubleClick}
+        >
+          Duplo clique para adicionar texto
+        </text>
+      )}
+
+      {/* Renderização da edição inline usando EdgeLabelRenderer */}
+      {isEditing && (
+        <EdgeLabelRenderer>
+          <div
+            style={{
+              position: 'absolute',
+              transform: `translate(-50%, -50%) translate(${dragPoint.x}px, ${dragPoint.y - 15}px)`,
+              zIndex: 1000,
+              pointerEvents: 'all',
+            }}
+          >
+            <input
+              ref={inputRef}
+              type="text"
+              value={editingText}
+              onChange={handleInputChange}
+              onKeyDown={handleKeyDown}
+              onBlur={handleBlur}
+              style={{
+                padding: '4px 8px',
+                fontSize: `${data.labelFontSize || 12}px`,
+                color: data.labelColor || '#374151',
+                backgroundColor: 'white',
+                border: '2px solid #3B82F6',
+                borderRadius: '4px',
+                outline: 'none',
+                minWidth: '100px',
+                textAlign: 'center',
+                fontFamily: 'system-ui, -apple-system, sans-serif',
+                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+              }}
+              placeholder="Digite o texto da conexão..."
+            />
+          </div>
+        </EdgeLabelRenderer>
       )}
 
     </>

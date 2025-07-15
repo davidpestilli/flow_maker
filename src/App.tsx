@@ -130,7 +130,7 @@ const App: React.FC = () => {
           <ReactFlowProvider>
             <>
               {/* SIDEBAR - apenas na aba Creator */}
-              <div className="w-80 flex-shrink-0 bg-white border-r border-gray-300 h-full overflow-y-auto">
+              <div className="w-80 flex-shrink-0 bg-white border-r border-gray-300 h-screen overflow-y-auto">
                 <Sidebar 
                   selectedNode={appState.selectedNode}
                   selectedEdge={appState.selectedEdge}

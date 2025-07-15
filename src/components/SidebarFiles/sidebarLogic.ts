@@ -66,10 +66,39 @@ export const useSidebarStates = (selectedNode: Node | null, selectedEdge: Edge |
 export const useSidebarHandlers = (props: SidebarProps, states: any) => {
   // Função para atualizar dados do nó
   const updateNodeData = (updates: any) => {
-    // Atualizar estados locais
+    // Mapear chaves de updates para setters corretos
+    const keyMapping: { [key: string]: string } = {
+      'text': 'setNodeText',
+      'fontSize': 'setFontSize',
+      'fontFamily': 'setFontFamily', 
+      'textAlign': 'setTextAlign',
+      'isBold': 'setIsBold',
+      'isItalic': 'setIsItalic',
+      'isStrikethrough': 'setIsStrikethrough',
+      'textColor': 'setTextColor',
+      'backgroundColor': 'setBackgroundColor',
+      'borderColor': 'setBorderColor',
+      'borderWidth': 'setBorderWidth',
+      'borderRadius': 'setBorderRadius',
+      'nodeWidth': 'setNodeWidth',
+      'nodeHeight': 'setNodeHeight',
+      'padding': 'setPadding',
+      'hasShadow': 'setHasShadow',
+      'shadowOpacity': 'setShadowOpacity',
+      'nodeOpacity': 'setNodeOpacity',
+      'selectedIcon': 'setSelectedIcon',
+      'isInteractive': 'setIsInteractive',
+      'actionType': 'setActionType',
+      'linkedFlowId': 'setLinkedFlowId',
+      'customContent': 'setCustomContent'
+    };
+
+    // Atualizar estados locais usando o mapeamento correto
     Object.keys(updates).forEach(key => {
-      const setter = states[`set${key.charAt(0).toUpperCase() + key.slice(1)}`];
+      const setterName = keyMapping[key];
+      const setter = states[setterName];
       if (setter && updates[key] !== undefined) {
+        console.log(`🔄 Atualizando estado local do nó: ${key} -> ${setterName}:`, updates[key]);
         setter(updates[key]);
       }
     });
@@ -82,19 +111,48 @@ export const useSidebarHandlers = (props: SidebarProps, states: any) => {
 
   // Função para atualizar dados do edge
   const updateEdgeData = (updates: any) => {
-    // Atualizar estados locais
+    // Mapear chaves de updates para setters corretos
+    const keyMapping: { [key: string]: string } = {
+      'label': 'setEdgeLabel',
+      'color': 'setEdgeColor', 
+      'width': 'setEdgeWidth',
+      'style': 'setEdgeStyle',
+      'opacity': 'setEdgeOpacity',
+      'type': 'setEdgeType',
+      'animated': 'setEdgeAnimated',
+      'labelColor': 'setEdgeLabelColor',
+      'labelBold': 'setEdgeLabelBold',
+      'labelItalic': 'setEdgeLabelItalic',
+      'labelUnderline': 'setEdgeLabelUnderline',
+      'arrowType': 'setArrowType',
+      'arrowSize': 'setArrowSize',
+      'hasStartArrow': 'setHasStartArrow',
+      'labelFontSize': 'setEdgeLabelFontSize'
+    };
+
+    // Atualizar estados locais usando o mapeamento correto
     Object.keys(updates).forEach(key => {
-      const setter = states[`set${key.charAt(0).toUpperCase() + key.slice(1)}`];
+      const setterName = keyMapping[key];
+      const setter = states[setterName];
       if (setter && updates[key] !== undefined) {
+        console.log(`🔄 Atualizando estado local: ${key} -> ${setterName}:`, updates[key]);
         setter(updates[key]);
       }
     });
 
     // Propagar para o ReactFlow (conversão dos dados da sidebar para formato ReactFlow)
     if (props.selectedEdge) {
+      console.log('🚀 Propagando atualização para ReactFlow:', {
+        edgeId: props.selectedEdge.id,
+        updates: updates
+      });
+      
       const edgeUpdates: any = {};
       
-      if (updates.label !== undefined) edgeUpdates.label = updates.label;
+      if (updates.label !== undefined) {
+        console.log('🏷️ Atualizando label da edge:', updates.label);
+        edgeUpdates.label = updates.label;
+      }
       if (updates.type !== undefined) edgeUpdates.type = updates.type;
       if (updates.animated !== undefined) edgeUpdates.animated = updates.animated;
       
@@ -179,6 +237,11 @@ export const useSidebarHandlers = (props: SidebarProps, states: any) => {
         }
       }
 
+      console.log('🔧 Chamando props.onUpdateEdge com:', {
+        edgeId: props.selectedEdge.id,
+        edgeUpdates: edgeUpdates
+      });
+      
       props.onUpdateEdge(props.selectedEdge.id, edgeUpdates);
     }
   };

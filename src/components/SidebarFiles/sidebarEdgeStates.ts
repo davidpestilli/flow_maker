@@ -26,6 +26,11 @@ export const useSidebarEdgeStates = (selectedEdge: Edge | null) => {
   // Sincronizar estados quando um novo edge é selecionado
   useEffect(() => {
     if (selectedEdge) {
+      console.log('🔄 Sincronizando estado edge:', {
+        edgeId: selectedEdge.id,
+        currentLabel: selectedEdge.label,
+        labelType: typeof selectedEdge.label
+      });
       setEdgeLabel(selectedEdge.label ? String(selectedEdge.label) : "");
       setEdgeColor(selectedEdge.style?.stroke || "#374151");
       setEdgeWidth(typeof selectedEdge.style?.strokeWidth === 'number' ? selectedEdge.style.strokeWidth : parseInt(selectedEdge.style?.strokeWidth as string) || 2);
