@@ -55,7 +55,6 @@ const App: React.FC = () => {
       appState.setSupabaseConnected(result.success);
       
       if (result.success) {
-        console.log('✅ Supabase conectado');
         await appState.handleSyncWithSupabase();
       } else {
         console.log('⚠️ Supabase não conectado:', result.error);
@@ -292,30 +291,6 @@ const App: React.FC = () => {
       )}
 
       {/* =============== STATUS DE CONEXÃO SUPABASE =============== */}
-      {appState.supabaseConnected !== null && (
-        <div 
-          className={`fixed bottom-4 right-4 px-3 py-2 rounded-lg text-sm font-medium ${
-            appState.supabaseConnected 
-              ? 'bg-green-100 text-green-800 border border-green-200' 
-              : 'bg-yellow-100 text-yellow-800 border border-yellow-200'
-          }`}
-        >
-          {appState.supabaseConnected ? '🟢 Supabase Conectado' : '🟡 Modo Offline'}
-        </div>
-      )}
-
-      {/* =============== ESTATÍSTICAS RÁPIDAS =============== */}
-      {(appState.publishedFlows.length > 0 || appState.folders.length > 0) && (
-        <div className="fixed bottom-4 left-4 bg-white rounded-lg shadow-lg p-3 border border-gray-200">
-          <div className="text-xs text-gray-500 mb-1">Estatísticas</div>
-          <div className="flex gap-4 text-sm">
-            <span>📄 {appState.publishedFlows.length} fluxos</span>
-            <span>📁 {appState.folders.length} pastas</span>
-            <span>🔷 {appState.currentNodes.length} nós</span>
-          </div>
-        </div>
-      )}
-
       {/* =============== ESTILOS INLINE PARA ANIMAÇÕES =============== */}
       <style>{`
         @keyframes slideInRight {

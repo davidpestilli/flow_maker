@@ -12,7 +12,7 @@ export const AIAssistantIcon: React.FC<AIAssistantIconProps> = ({ isOpen, onOpen
 
   return (
     <div 
-      className="fixed bottom-4 right-60 z-50 cursor-pointer group"
+      className="fixed bottom-4 right-4 z-50 cursor-pointer group"
       onClick={onOpen}
     >
       <div className="bg-gradient-to-r from-green-500 to-blue-600 text-white p-3 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-110">

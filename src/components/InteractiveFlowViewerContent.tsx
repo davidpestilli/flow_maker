@@ -3,7 +3,6 @@ import React, { useState, useRef, useMemo } from 'react';
 import ReactFlow, {
   Background,
   Controls,
-  MiniMap,
   BackgroundVariant,
   useNodesState,
   useEdgesState,
@@ -16,7 +15,6 @@ import ContainerNode from '../components/ContainerNode';
 
 import type { InteractiveFlowViewerProps, ModalContent } from '../types/InteractiveFlowViewerTypes';
 import { useContainerLogic } from '../hooks/useContainerLogic';
-import { ContainerUtils } from '../types/containers';
 
 import { ContentModal } from './ContentModal';
 import { SubFlowModal } from './SubFlowModal';
@@ -27,8 +25,6 @@ import { normalizeEdgesForViewing } from '../utils/edgeNormalization';
 import { useNodeHandlers } from '../hooks/useNodeHandlers';
 import { useEditHandlers } from '../hooks/useEditHandlers';
 import { edgeTypes, defaultEdgeOptions, reactFlowConfig } from '../config/reactFlowConfig';
-
-import { CustomMiniMap } from './CustomMiniMap';
 
 // Componente principal do visualizador
 export const InteractiveFlowViewerContent = ({ 
@@ -143,21 +139,6 @@ export const InteractiveFlowViewerContent = ({
           <Controls 
             showInteractive={false}
           />
-<CustomMiniMap 
-  nodeColor={(node) => {
-    // NOVO: Cor específica para containers no minimap
-    if (ContainerUtils.isContainerType(node.data.label)) {
-      return '#e2e8f0';
-    }
-    if (node.data.backgroundColor) {
-      return node.data.backgroundColor;
-    }
-    return '#6b7280';
-  }}
-  nodeStrokeWidth={3}
-  maskColor="rgb(240, 240, 240, 0.6)"
-  defaultOpen={true}
-/>
         </ReactFlow>
       </div>
 
