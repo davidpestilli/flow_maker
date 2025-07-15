@@ -6,7 +6,7 @@ import type { Node, Edge } from "reactflow";
 import PublisherHeader from '../components/PublisherHeader';
 import SupabasePanel from '../components/SupabasePanel';
 import FlowCard from '../components/FlowCard';
-import EmptyState from '../components/EmptyState';
+import EmptyState from '../components/EmptyStateComponent';
 import FeaturesInfo from '../components/FeaturesInfo';
 import FlowViewerModal from '../components/FlowViewerModal';
 import ShareFlowModal from '../components/ShareFlowModal';
