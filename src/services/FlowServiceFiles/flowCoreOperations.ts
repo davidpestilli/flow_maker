@@ -6,7 +6,7 @@ import { ContainerUtilities } from './containerUtilities'
 
 export class FlowCoreOperations {
   /**
-   * Salva um fluxo no Supabase (atualizado para containers)
+   * Salva um fluxo no Supabase (atualizado para containers + folders)
    */
   static async saveFlow(flowData: FlowData): Promise<FlowSaveResult> {
     try {
@@ -53,7 +53,8 @@ export class FlowCoreOperations {
         published_at: flowData.publishedAt.toISOString(),
         is_public: flowData.isPublic || false,
         tags: flowData.tags || [],
-        category: flowData.category || 'general'
+        category: flowData.category || 'general',
+        folder_id: flowData.folderId || null // 🆕 Incluir folder_id
       }
 
       // Verificar se já existe (update) ou criar novo (insert)
@@ -104,7 +105,7 @@ export class FlowCoreOperations {
   }
 
   /**
-   * Carrega todos os fluxos do usuário (atualizado para containers)
+   * Carrega todos os fluxos do usuário (atualizado para containers + folders)
    */
   static async loadFlows(): Promise<FlowListResult> {
     try {
@@ -136,7 +137,8 @@ export class FlowCoreOperations {
           publishedAt: new Date(migratedRecord.published_at),
           tags: migratedRecord.tags || [],
           category: migratedRecord.category || 'general',
-          isPublic: Boolean(migratedRecord.is_public)
+          isPublic: Boolean(migratedRecord.is_public),
+          folderId: migratedRecord.folder_id || null // 🆕 Incluir folderId
         };
       }) || []
 
@@ -148,7 +150,7 @@ export class FlowCoreOperations {
   }
 
   /**
-   * Carrega um fluxo específico (atualizado para containers)
+   * Carrega um fluxo específico (atualizado para containers + folders)
    */
   static async loadFlow(flowId: string): Promise<FlowLoadResult> {
     try {
@@ -184,7 +186,8 @@ export class FlowCoreOperations {
         publishedAt: new Date(migratedData.published_at),
         tags: migratedData.tags || [],
         category: migratedData.category || 'general',
-        isPublic: migratedData.is_public || false
+        isPublic: migratedData.is_public || false,
+        folderId: migratedData.folder_id || null // 🆕 Incluir folderId
       }
 
       return { success: true, flow }
@@ -232,7 +235,8 @@ export class FlowCoreOperations {
         publishedAt: new Date(migratedData.published_at),
         tags: migratedData.tags || [],
         category: migratedData.category || 'general',
-        isPublic: migratedData.is_public
+        isPublic: migratedData.is_public,
+        folderId: migratedData.folder_id || null // 🆕 Incluir folderId
       }
 
       return { success: true, flow }
@@ -244,9 +248,20 @@ export class FlowCoreOperations {
 
   static async getAllFlows() {
     try {
-      const { data, error } = await supabase.from('flows').select('*');
+      const { data, error } = await supabase
+        .from('flows')
+        .select('*')
+        .order('updated_at', { ascending: false });
+      
       if (error) throw error;
-      return { success: true, data };
+      
+      // Processar dados para incluir folderId
+      const flows = data?.map(record => ({
+        ...record,
+        folderId: record.folder_id || null
+      })) || [];
+      
+      return { success: true, flows };
     } catch (error: any) {
       return { success: false, error: error.message };
     }

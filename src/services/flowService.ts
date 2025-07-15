@@ -1,4 +1,4 @@
-// flowService.ts - Orquestrador dos serviços de fluxo (Refatorado)
+// flowService.ts - Orquestrador dos serviços de fluxo (Refatorado) + Folders
 export type { 
   FlowData, 
   FlowRecord, 
@@ -9,7 +9,14 @@ export type {
   FlowPublicResult, 
   FlowDuplicateResult, 
   FlowAnalytics, 
-  FlowAnalyticsResult 
+  FlowAnalyticsResult,
+  // 🆕 Tipos de Folders
+  FolderData,
+  FolderRecord,
+  FolderResult,
+  FolderListResult,
+  FolderCreateResult,
+  FolderMoveResult
 } from './FlowServiceFiles/flowTypes'
 
 export { ContainerUtilities } from './FlowServiceFiles/containerUtilities'
@@ -17,16 +24,22 @@ export { FlowDataProcessing } from './FlowServiceFiles/flowDataProcessing'
 export { FlowCoreOperations } from './FlowServiceFiles/flowCoreOperations'
 export { FlowPublicOperations } from './FlowServiceFiles/flowPublicOperations'
 export { FlowManagementOperations } from './FlowServiceFiles/flowManagementOperations'
+// 🆕 Export Folder Operations
+export { FolderOperations } from './FlowServiceFiles/folderOperations'
 
 import { FlowCoreOperations } from './FlowServiceFiles/flowCoreOperations'
 import { FlowPublicOperations } from './FlowServiceFiles/flowPublicOperations'
 import { FlowManagementOperations } from './FlowServiceFiles/flowManagementOperations'
+import { FolderOperations } from './FlowServiceFiles/folderOperations'
 
 /**
- * Classe principal FlowService - mantém compatibilidade total
+ * Classe principal FlowService - mantém compatibilidade total + Folders
  */
 export class FlowService {
-  // Operações principais
+  // ===============================================
+  // OPERAÇÕES DE FLOWS (EXISTENTES)
+  // ===============================================
+  
   static async saveFlow(flowData: import('./FlowServiceFiles/flowTypes').FlowData) {
     return FlowCoreOperations.saveFlow(flowData)
   }
@@ -80,4 +93,141 @@ export class FlowService {
   static async testConnection() {
     return FlowManagementOperations.testConnection()
   }
+  
+  // ===============================================
+  // 🆕 OPERAÇÕES DE FOLDERS (NOVAS)
+  // ===============================================
+  
+  /**
+   * Criar nova pasta
+   */
+  static async createFolder(name: string, parentId: string | null = null) {
+    return FolderOperations.createFolder(name, parentId)
+  }
+  
+  /**
+   * Mover flow para pasta
+   */
+  static async moveFlowToFolder(flowId: string, folderId: string | null = null) {
+    return FolderOperations.moveFlowToFolder(flowId, folderId)
+  }
+  
+  /**
+   * Renomear pasta
+   */
+  static async renameFolder(folderId: string, newName: string) {
+    return FolderOperations.renameFolder(folderId, newName)
+  }
+  
+  /**
+   * Deletar pasta (apenas se vazia)
+   */
+  static async deleteFolder(folderId: string) {
+    return FolderOperations.deleteFolder(folderId)
+  }
+  
+  /**
+   * Buscar todas as pastas com hierarquia
+   */
+  static async getAllFolders() {
+    return FolderOperations.getAllFolders()
+  }
+  
+  /**
+   * Buscar estatísticas de pastas
+   */
+  static async getFolderStats() {
+    return FolderOperations.getFolderStats()
+  }
+  
+  /**
+   * Mover pasta para outro pai
+   */
+  static async moveFolderToParent(folderId: string, newParentId: string | null) {
+    return FolderOperations.moveFolderToParent(folderId, newParentId)
+  }
+  
+  /**
+   * Buscar flows de uma pasta específica
+   */
+  static async getFlowsByFolder(folderId: string | null) {
+    return FolderOperations.getFlowsByFolder(folderId)
+  }
+  
+  /**
+   * Obter caminho completo de uma pasta (breadcrumb)
+   */
+  static async getFolderPath(folderId: string) {
+    return FolderOperations.getFolderPath(folderId)
+  }
+  
+  /**
+   * Sincronização completa de folders e flows
+   */
+  static async syncFoldersAndFlows() {
+    return FolderOperations.syncFoldersAndFlows()
+  }
+  
+  /**
+   * Criar pasta com sistema híbrido (com ou sem autenticação)
+   */
+  static async createFolderHybrid(name: string, parentId: string | null = null) {
+    return FolderOperations.createFolderHybrid(name, parentId)
+  }
+  
+  /**
+   * Listar todas as pastas com sistema híbrido (com ou sem autenticação)
+   */
+  static async getAllFoldersHybrid() {
+    return FolderOperations.getAllFoldersHybrid()
+  }
+  
+  /**
+   * Criar pasta anônima (sem autenticação)
+   */
+  static async createFolderAnonymous(name: string, parentId: string | null = null) {
+    return FolderOperations.createFolderAnonymous(name, parentId)
+  }
+  
+  /**
+   * Listar pastas anônimas (sem autenticação)
+   */
+  static async listFoldersAnonymous() {
+    return FolderOperations.listFoldersAnonymous()
+  }
+  
+  // ===============================================
+  // OPERAÇÕES HÍBRIDAS (FLOWS + FOLDERS)
+  // ===============================================
+  
+  /**
+   * Sincronização completa de flows e folders
+   */
+  static async syncAll() {
+    try {
+      console.log('🔄 Sincronizando flows e folders...')
+      
+      const [flowsResult, foldersResult] = await Promise.all([
+        FlowCoreOperations.loadFlows(),
+        FolderOperations.getAllFolders()
+      ])
+      
+      return {
+        success: flowsResult.success && foldersResult.success,
+        flows: flowsResult.flows || [],
+        folders: foldersResult.folders || [],
+        error: flowsResult.error || foldersResult.error
+      }
+      
+    } catch (error: any) {
+      console.error('❌ Erro na sincronização completa:', error)
+      return {
+        success: false,
+        flows: [],
+        folders: [],
+        error: error.message || 'Erro interno do servidor'
+      }
+    }
+  }
+  
 }

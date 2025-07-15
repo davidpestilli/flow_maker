@@ -154,7 +154,7 @@ export const CriacaoCanvas = ({
   return (
     <div 
       ref={selectionRef}
-      style={{ width: '100%', height: '100%', position: 'relative' }}
+      style={{ width: '100%', height: '100vh', position: 'relative' }}
       onMouseDown={startSelection}
     >
       <ReactFlow
@@ -193,7 +193,7 @@ export const CriacaoCanvas = ({
         deleteKeyCode="Delete"
         isValidConnection={isValidConnection}
         fitView
-        style={{ width: '100%', height: '100%' }}
+        style={{ width: '100%', height: '100vh' }}
       >
 <CustomMiniMap 
   nodeColor={(node) => {

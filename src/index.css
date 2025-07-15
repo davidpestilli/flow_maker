@@ -2,9 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Garantir que o html e body tenham altura total */
-html, body, #root {
-  height: 100%;
+/* Garantir que o html e body tenham altura mínima total */
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+#root {
   margin: 0;
   padding: 0;
 }

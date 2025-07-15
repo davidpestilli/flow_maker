@@ -11,6 +11,7 @@ export interface PublishedFlow {
   tags?: string[];
   category?: string;
   isPublic?: boolean;
+  folderId?: string | null; // 🆕 Suporte para folders
 }
 
 export interface FlowCardProps {

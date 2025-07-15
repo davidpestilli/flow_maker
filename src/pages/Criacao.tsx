@@ -18,7 +18,7 @@ const Criacao = ({
   setLoadCanvasDataFunc
 }: CriacaoCanvasProps) => {
   return (
-    <div style={{ width: '100%', height: '100%' }}>
+    <div style={{ width: '100%', height: '100vh', position: 'relative' }}>
       <ReactFlowProvider>
         <CriacaoCanvas 
           selectedNode={selectedNode}

@@ -1,5 +1,50 @@
-// PainelResumo/flowTypes.ts - Tipos e interfaces para flows
+// PainelResumo/flowTypes.ts - Tipos e interfaces para flows e folders
 import type { Node, Edge } from 'reactflow'
+
+// ===============================================
+// TIPOS PARA FOLDERS
+// ===============================================
+
+export interface FolderData {
+  id: string
+  name: string
+  parentId: string | null
+  createdAt: Date
+  updatedAt: Date
+  flowCount?: number
+  level?: number
+  path?: string
+}
+
+export interface FolderRecord {
+  id: string
+  name: string
+  parent_id: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface FolderResult<T = any> {
+  success: boolean
+  error?: string
+  data?: T
+}
+
+export interface FolderListResult extends FolderResult<FolderData[]> {
+  folders?: FolderData[]
+}
+
+export interface FolderCreateResult extends FolderResult {
+  folderId?: string
+}
+
+export interface FolderMoveResult extends FolderResult {
+  message?: string
+}
+
+// ===============================================
+// TIPOS PARA FLOWS (ATUALIZADOS)
+// ===============================================
 
 export interface FlowData {
   id: string
@@ -11,6 +56,7 @@ export interface FlowData {
   tags?: string[]
   category?: string
   isPublic?: boolean
+  folderId?: string | null; // 🆕 Atualizado para incluir folders
 }
 
 export interface FlowRecord {
@@ -25,6 +71,7 @@ export interface FlowRecord {
   is_public: boolean
   tags: string[]
   category: string
+  folder_id?: string | null // 🆕 Adicionado folder_id
   created_at?: string
   updated_at?: string
 }

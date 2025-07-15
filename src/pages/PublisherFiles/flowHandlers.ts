@@ -1,12 +1,15 @@
-// PainelResumo/flowHandlers.ts - Handlers de Fluxos
+// PainelResumo/flowHandlers.ts - Handlers de Fluxos CORRIGIDO
 import { useCallback } from 'react';
-import type { PublishedFlow } from '../Publisher';
+// 🔧 CORRIGIDO - Import correto do PublishedFlow
+import type { PublishedFlow } from '../../hooks/useAppState';
 
 export interface FlowHandlersProps {
   setViewingFlow: (flow: PublishedFlow | null) => void;
   onEditFlow?: (flowId: string) => void;
   onCloneFlow?: (clonedFlow: PublishedFlow) => void;
   onDeleteFlow?: (flowId: string) => void;
+  // 🔧 REMOVIDO publishedFlows para evitar erro
+  onUpdateFlowPublicStatus?: (flowId: string, isPublic: boolean) => void;
 }
 
 export interface FlowHandlersHook {
@@ -14,13 +17,15 @@ export interface FlowHandlersHook {
   handleEditFlow: (flowId: string) => void;
   handleCloneFlow: (originalFlow: PublishedFlow) => Promise<void>;
   handleDeleteLocalFlow: (flowId: string) => void;
+  handleToggleFlowPublic: (flowId: string, isPublic: boolean) => void;
 }
 
 export const useFlowHandlers = ({
   setViewingFlow,
   onEditFlow,
   onCloneFlow,
-  onDeleteFlow
+  onDeleteFlow,
+  onUpdateFlowPublicStatus
 }: FlowHandlersProps): FlowHandlersHook => {
 
   const handleViewFlow = useCallback((flow: PublishedFlow) => {
@@ -82,7 +87,8 @@ export const useFlowHandlers = ({
         nodes: clonedNodes,
         edges: clonedEdges,
         publishedAt: new Date(),
-        isPublic: false // Clones começam como privados
+        isPublic: false, // Clones começam como privados
+        folderId: null // 🆕 Clones vão para Raiz por padrão
       };
 
       console.log('✅ Flow clonado criado:', clonedFlow);
@@ -107,10 +113,17 @@ export const useFlowHandlers = ({
     }
   }, [onDeleteFlow]);
 
+  const handleToggleFlowPublic = useCallback((flowId: string, isPublic: boolean) => {
+    if (onUpdateFlowPublicStatus) {
+      onUpdateFlowPublicStatus(flowId, isPublic);
+    }
+  }, [onUpdateFlowPublicStatus]);
+
   return {
     handleViewFlow,
     handleEditFlow,
     handleCloneFlow,
-    handleDeleteLocalFlow
+    handleDeleteLocalFlow,
+    handleToggleFlowPublic
   };
 };

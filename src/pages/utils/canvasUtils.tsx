@@ -16,7 +16,7 @@ export const useCanvasUtils = () => {
     setShowInstructions: any
   ) => {
     if (!newNodes || !newEdges) {
-      console.error('❌ Dados inválidos recebidos');
+      console.error('❌ Dados inválidos recebidos:', { newNodes, newEdges });
       return;
     }
 
@@ -96,8 +96,17 @@ export const useCanvasUtils = () => {
       return processedEdge;
     });
 
-    setNodes(processedNodes);
-    setEdges(processedEdges);
+    // Forçar limpeza antes de carregar
+    setNodes([]);
+    setEdges([]);
+    
+    // Carregar com delay para garantir que a limpeza seja processada
+    setTimeout(() => {
+      setNodes(processedNodes);
+      setEdges(processedEdges);
+      
+      console.log('📊 Fluxo carregado no canvas:', { nodes: processedNodes.length, edges: processedEdges.length });
+    }, 50);
     
     // Limpar seleções
     onNodeSelect(null);
