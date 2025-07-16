@@ -144,7 +144,7 @@ export const useAppState = () => {
   
   const handlePublishFlow = useCallback(async () => {
     let updatedFlowId: string | null = null;
-    let newFlow: PublishedFlow | null = null;
+    let flowToSave: PublishedFlow | null = null;
     
     // 1. PRIMEIRO: Publicação local (sempre funciona)
     if (editingFlowId) {
@@ -166,10 +166,21 @@ export const useAppState = () => {
       });
       
       setEditingFlowId(null);
+      
+      // 🔧 CORREÇÃO: Buscar o fluxo editado e definir para salvamento no Supabase
+      const existingFlow = publishedFlows.find((f) => f.id === updatedFlowId);
+      if (existingFlow) {
+        flowToSave = { 
+          ...existingFlow, 
+          title: flowTitle, 
+          nodes: currentNodes, 
+          edges: currentEdges 
+        };
+      }
     } else {
       // Criar novo fluxo
       updatedFlowId = `flow-${Date.now()}`;
-      newFlow = {
+      flowToSave = {
         id: updatedFlowId,
         title: flowTitle,
         nodes: currentNodes,
@@ -181,13 +192,13 @@ export const useAppState = () => {
         isPublic: false,
         folderId: currentFolderId // 🆕 Usar pasta atual em vez de sempre null
       };
-      setPublishedFlows((prev) => [newFlow!, ...prev]);
+      setPublishedFlows((prev) => [flowToSave!, ...prev]);
     }
 
     // 2. SEGUNDO: Tentar salvamento automático no Supabase
-    if (supabaseConnected && newFlow) {
+    if (supabaseConnected && flowToSave) {
       try {
-        const result = await FlowService.saveFlow(newFlow);
+        const result = await FlowService.saveFlow(flowToSave);
         
         if (result.success) {
           setPublishMessage("Fluxograma salvo e publicado com sucesso!");
@@ -238,7 +249,7 @@ export const useAppState = () => {
 
     // 5. RESETAR TÍTULO
     setFlowTitle("Novo Fluxograma");
-  }, [editingFlowId, flowTitle, currentNodes, currentEdges, supabaseConnected]);
+  }, [editingFlowId, flowTitle, currentNodes, currentEdges, supabaseConnected, currentFolderId, publishedFlows]);
 
   // =============== HANDLERS DE FLUXOS ===============
   

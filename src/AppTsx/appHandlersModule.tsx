@@ -102,7 +102,8 @@ if (appState.editingFlowId) {
     description: '',
     tags: [],
     category: 'general',
-    isPublic: false
+    isPublic: false,
+    folderId: appState.currentFolderId // 🆕 Usar pasta atual em vez de sempre null
   };
   appState.setPublishedFlows((prev: any[]) => [newFlow!, ...prev]);
 }
