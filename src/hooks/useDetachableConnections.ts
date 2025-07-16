@@ -22,6 +22,7 @@ interface UseDetachableConnectionsReturn {
   updateDragPosition: (mousePosition: Position) => void;
   completeDetaching: (edgeId: string) => boolean;
   startReattaching: (edgeId: string, targetNodeId: string) => boolean;
+  startReattachingWithHandle: (edgeId: string, targetNodeId: string, targetHandle: string) => boolean;
   completeReattaching: (edgeId: string) => boolean;
   cancelOperation: (edgeId: string) => boolean;
   
@@ -100,6 +101,12 @@ export function useDetachableConnections(): UseDetachableConnectionsReturn {
     return managerRef.current.startReattaching(edgeId, targetNodeId);
   }, []);
   
+  // Função para iniciar reconexão com handle específico
+  const startReattachingWithHandle = useCallback((edgeId: string, targetNodeId: string, targetHandle: string): boolean => {
+    if (!managerRef.current) return false;
+    return managerRef.current.startReattachingWithHandle(edgeId, targetNodeId, targetHandle);
+  }, []);
+  
   // Função para completar reconexão
   const completeReattaching = useCallback((edgeId: string): boolean => {
     if (!managerRef.current) return false;
@@ -143,6 +150,7 @@ export function useDetachableConnections(): UseDetachableConnectionsReturn {
     updateDragPosition,
     completeDetaching,
     startReattaching,
+    startReattachingWithHandle,
     completeReattaching,
     cancelOperation,
     

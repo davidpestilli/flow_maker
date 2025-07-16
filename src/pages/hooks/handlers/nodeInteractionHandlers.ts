@@ -50,14 +50,14 @@ export const useNodeInteractionHandlers = (
       
       // Determinar qual handle está mais próximo do clique
       let targetHandle = null;
-      const handleThreshold = 20; // pixels de tolerância
+      const handleThreshold = 50; // Aumentado para melhor detecção
       
-      // Calcular distâncias para cada handle
+      // Calcular distâncias para cada handle (posicionamento baseado no CSS)
       const handles = {
-        top: { x: centerX, y: 0, id: 'top' },
-        right: { x: rect.width, y: centerY, id: 'right' }, 
-        bottom: { x: centerX, y: rect.height, id: 'bottom' },
-        left: { x: 0, y: centerY, id: 'left' }
+        top: { x: centerX, y: -30, id: 'top' },      // Handle posicionado acima do nó
+        right: { x: rect.width + 30, y: centerY, id: 'right' }, // Handle posicionado à direita
+        bottom: { x: centerX, y: rect.height + 30, id: 'bottom' }, // Handle posicionado abaixo
+        left: { x: -30, y: centerY, id: 'left' }     // Handle posicionado à esquerda
       };
       
       let minDistance = Infinity;
@@ -74,19 +74,43 @@ export const useNodeInteractionHandlers = (
         }
       });
       
-      // Se não clicou próximo de um handle específico, usar conexão automática
+      // CORREÇÃO: Sempre permitir escolher qualquer handle, não apenas os próximos
+      // Se não clicou próximo de um handle específico, determinar baseado na região do clique
       if (closestHandle) {
         targetHandle = closestHandle;
         console.log(`🎯 Conectando no handle específico: ${targetHandle}`);
       } else {
-        console.log('🎯 Usando conexão automática (centro do nó)');
+        // Determinar handle baseado na região do clique no nó
+        const relativeX = (clickX - centerX) / centerX; // -1 a 1
+        const relativeY = (clickY - centerY) / centerY; // -1 a 1
+        
+        // Determinar qual região teve o clique
+        const absX = Math.abs(relativeX);
+        const absY = Math.abs(relativeY);
+        
+        if (absX > absY) {
+          // Clique mais horizontal
+          targetHandle = relativeX > 0 ? 'right' : 'left';
+        } else {
+          // Clique mais vertical
+          targetHandle = relativeY > 0 ? 'bottom' : 'top';
+        }
+        
+        console.log(`🎯 Handle detectado pela região do clique: ${targetHandle} (x: ${relativeX.toFixed(2)}, y: ${relativeY.toFixed(2)})`);
+      }
+      
+      // Validar se o handle escolhido é válido para este tipo de nó
+      const validHandles = ['top', 'right', 'bottom', 'left'];
+      if (!validHandles.includes(targetHandle)) {
+        console.warn(`⚠️ Handle inválido: ${targetHandle}, usando 'left' como padrão`);
+        targetHandle = 'left'; // Fallback seguro
       }
       
       // Criar nova edge reconectada
       const reconnectedEdge: Edge = {
         ...originalEdge,
         target: node.id,
-        targetHandle: targetHandle // null = automático, string = handle específico
+        targetHandle: targetHandle // Handle específico escolhido pelo usuário
       };
       
       console.log('✅ Reconectando edge:', {
@@ -95,7 +119,8 @@ export const useNodeInteractionHandlers = (
         targetHandle: targetHandle,
         edgeId: draggedEdge,
         clickPosition: { x: clickX, y: clickY },
-        detectedHandle: closestHandle
+        detectedHandle: closestHandle,
+        originalTargetHandle: originalEdge.targetHandle
       });
       
       // Adicionar nova edge e limpar estado

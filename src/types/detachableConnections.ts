@@ -23,6 +23,10 @@ export interface DetachableEdge {
   originalFrom?: string;
   originalTo?: string;
   
+  // Handles de conexão
+  sourceHandle?: string;
+  targetHandle?: string;
+  
   // Posição quando flutuante
   floatingPosition?: Position;
   cursorOffset?: Position; // Offset do cursor para smoother drag

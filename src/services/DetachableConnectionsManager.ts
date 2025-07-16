@@ -218,6 +218,39 @@ export class DetachableConnectionsManager {
   }
   
   /**
+   * Inicia processo de reconexão com handle específico
+   */
+  startReattachingWithHandle(edgeId: string, targetNodeId: string, targetHandle: string): boolean {
+    const edge = this.detachableEdges.get(edgeId);
+    if (!edge || edge.state !== ConnectionState.FLOATING) {
+      return false;
+    }
+    
+    const validationResult = this.validateConnection(edge, targetNodeId);
+    if (!validationResult.isValid) {
+      console.warn(`❌ Reconexão inválida: ${validationResult.reason}`);
+      return false;
+    }
+    
+    // Validar se o handle é válido
+    const validHandles = ['top', 'right', 'bottom', 'left'];
+    if (!validHandles.includes(targetHandle)) {
+      console.warn(`⚠️ Handle inválido: ${targetHandle}, usando 'left' como padrão`);
+      targetHandle = 'left';
+    }
+    
+    console.log(`🔗 Iniciando reconexão com handle específico: ${edgeId} -> ${targetNodeId} (${targetHandle})`);
+    
+    edge.state = ConnectionState.REATTACHING;
+    edge.to = targetNodeId;
+    // Armazenar o handle específico escolhido
+    edge.targetHandle = targetHandle;
+    
+    this.notifyStateChange();
+    return true;
+  }
+  
+  /**
    * Completa a reconexão
    */
   completeReattaching(edgeId: string): boolean {
@@ -226,7 +259,7 @@ export class DetachableConnectionsManager {
       return false;
     }
     
-    console.log(`✅ Completando reconexão: ${edgeId}`);
+    console.log(`✅ Completando reconexão: ${edgeId}${edge.targetHandle ? ' no handle ' + edge.targetHandle : ''}`);
     
     edge.state = ConnectionState.CONNECTED;
     edge.floatingPosition = undefined;
