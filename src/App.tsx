@@ -35,6 +35,7 @@ const App: React.FC = () => {
   // =============== ESTADO DO SISTEMA DE RECONEXÃO ===============
   const [detachableMode, setDetachableMode] = useState(false);
   const [reconnectionMode, setReconnectionMode] = useState<ReconnectionMode>(ReconnectionMode.TARGET);
+  const [startEdgeDetachingRef, setStartEdgeDetachingRef] = useState<((edgeId: string, mode: ReconnectionMode) => void) | null>(null);
   
   // Função para cancelar operação de reconexão
   const cancelDetachableOperation = () => {
@@ -46,18 +47,20 @@ const App: React.FC = () => {
     setReconnectionMode(mode);
     setDetachableMode(true);
     
-    // Se temos um edgeId, automaticamente simular o clique na edge
-    if (edgeId && appState.selectedEdge) {
+    // Se temos um edgeId e a função de detaching está disponível
+    if (edgeId && appState.selectedEdge && startEdgeDetachingRef) {
       console.log(`🔗 Modo de reconexão ${mode} ativado para edge: ${edgeId}`);
       
-      // Disparar um evento customizado para simular clique na edge
+      // Chamar diretamente a função de detaching
       setTimeout(() => {
-        const event = new CustomEvent('auto-detach-edge', {
-          detail: { edgeId, mode }
-        });
-        window.dispatchEvent(event);
+        startEdgeDetachingRef(edgeId, mode);
       }, 100); // Pequeno delay para garantir que o estado foi atualizado
     }
+  };
+  
+  // Função para registrar a função de detaching do canvas
+  const registerStartEdgeDetaching = (fn: (edgeId: string, mode: ReconnectionMode) => void) => {
+    setStartEdgeDetachingRef(() => fn);
   };
 
   // =============== INICIALIZAÇÃO DA APLICAÇÃO ===============
@@ -197,6 +200,7 @@ const App: React.FC = () => {
                   onCancelDetachableOperation={cancelDetachableOperation}
                   activateReconnectionMode={activateReconnectionMode}
                   reconnectionMode={reconnectionMode}
+                  startEdgeDetaching={registerStartEdgeDetaching}
                 />
               </div>
               
@@ -218,6 +222,7 @@ const App: React.FC = () => {
                   onCancelDetachableOperation={cancelDetachableOperation}
                   activateReconnectionMode={activateReconnectionMode}
                   reconnectionMode={reconnectionMode}
+                  startEdgeDetaching={registerStartEdgeDetaching}
                 />
               </div>
             </>

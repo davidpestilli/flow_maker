@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
+import { ReconnectionMode } from '../../types/detachableConnections';
 import ReactFlow, {
   Controls,
   Background,
@@ -41,7 +42,8 @@ export const CriacaoCanvas = ({
   setDetachableMode: propSetDetachableMode,
   onCancelDetachableOperation: propOnCancelDetachableOperation,
   activateReconnectionMode: propActivateReconnectionMode,
-  reconnectionMode: propReconnectionMode
+  reconnectionMode: propReconnectionMode,
+  startEdgeDetaching: propStartEdgeDetaching
 }: CriacaoCanvasProps) => {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
@@ -117,6 +119,29 @@ export const CriacaoCanvas = ({
     setMousePosition
   );
 
+  // Função para iniciar detaching diretamente
+  const startEdgeDetaching = useCallback((edgeId: string, mode: ReconnectionMode) => {
+    console.log('🎯 startEdgeDetaching chamado:', { edgeId, mode });
+    
+    // Encontrar a edge pelo ID
+    const targetEdge = edges.find(e => e.id === edgeId);
+    if (targetEdge && detachableMode) {
+      console.log('✅ Executando detaching direto para edge:', edgeId);
+      
+      // Simular evento de clique na edge
+      const fakeEvent = {
+        preventDefault: () => {},
+        stopPropagation: () => {},
+        clientX: window.innerWidth / 2,
+        clientY: window.innerHeight / 2
+      } as any;
+      
+      handleEdgeClick(fakeEvent, targetEdge);
+    } else {
+      console.warn('❌ Não foi possível executar detaching:', { targetEdge: !!targetEdge, detachableMode });
+    }
+  }, [edges, detachableMode, handleEdgeClick]);
+
   // Atualizar nodeTypes com os handlers corretos
   const updatedNodeTypes = useNodeFactory(handleNodeTextUpdate, handleContainerDataUpdate).nodeTypes;
 
@@ -129,7 +154,12 @@ export const CriacaoCanvas = ({
         loadCanvasData(newNodes, newEdges, setNodes, setEdges, onNodeSelect, onEdgeSelect, setShowInstructions)
       );
     }
-  }, [handleUpdateNode, handleUpdateEdge, setUpdateNodeFunc, setUpdateEdgeFunc, loadCanvasData, setLoadCanvasDataFunc, setNodes, setEdges, onNodeSelect, onEdgeSelect, setShowInstructions]);
+    // Registrar função de detaching se fornecida
+    if (propStartEdgeDetaching) {
+      propStartEdgeDetaching(startEdgeDetaching);
+      console.log('🔧 startEdgeDetaching registrada');
+    }
+  }, [handleUpdateNode, handleUpdateEdge, setUpdateNodeFunc, setUpdateEdgeFunc, loadCanvasData, setLoadCanvasDataFunc, setNodes, setEdges, onNodeSelect, onEdgeSelect, setShowInstructions, propStartEdgeDetaching, startEdgeDetaching]);
 
   // Hook de área de seleção
   const {

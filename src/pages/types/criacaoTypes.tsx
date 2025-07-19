@@ -18,6 +18,7 @@ export interface CriacaoCanvasProps {
   onCancelDetachableOperation?: () => void;
   activateReconnectionMode?: (mode: ReconnectionMode, edgeId?: string) => void;
   reconnectionMode?: ReconnectionMode;
+  startEdgeDetaching?: (fn: (edgeId: string, mode: ReconnectionMode) => void) => void;
 }
 
 export interface DetachableConnectionsState {
