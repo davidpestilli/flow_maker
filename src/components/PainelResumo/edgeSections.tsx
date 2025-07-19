@@ -325,13 +325,6 @@ export const renderEdgeActionsSection = (props: SectionProps) => (
             🔗 Reconexão {props.detachableMode ? 'ATIVA' : 'INATIVA'}
           </button>
         )}
-
-        <button className="w-full px-3 py-2 bg-red-500 text-white text-sm rounded hover:bg-red-600">
-          🗑️ Excluir Conexão
-        </button>
-        <button className="w-full px-3 py-2 bg-blue-500 text-white text-sm rounded hover:bg-blue-600">
-          📋 Duplicar Conexão
-        </button>
       </div>
     )}
   </div>
