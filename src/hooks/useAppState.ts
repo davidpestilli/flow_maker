@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import type { Node, Edge } from "reactflow";
 import { FlowService } from '../services/flowService';
 import type { Folder } from '../types/folderTypes';
+import { useTemplateLogic } from './useTemplateLogic';
 // import { useSupabaseFolderSync } from './useSupabaseFolderSync'; // Comentado temporariamente
 
 export interface PublishedFlow {
@@ -450,41 +451,32 @@ export const useAppState = () => {
     window.history.pushState({}, '', window.location.origin + window.location.pathname);
   }, []);
 
+  // =============== TEMPLATES LOGIC ===============
+  
+  const {
+    showTemplateSuccess,
+    copyNodeTemplate,
+    copyEdgeTemplate,
+    applyNodeTemplate,
+    applyEdgeTemplate,
+    clearTemplate: templateClearTemplate,
+    updateCurrentSidebarData
+  } = useTemplateLogic({
+    selectedNode,
+    selectedEdge,
+    currentSidebarNodeDataRef,
+    currentSidebarEdgeDataRef,
+    updateNodeFuncRef,
+    updateEdgeFuncRef,
+    globalTemplate,
+    setGlobalTemplate
+  });
+
   // =============== HANDLERS DE TEMPLATES ===============
   
   const handleClearTemplate = useCallback(() => {
     setGlobalTemplate(null);
   }, []);
-
-  const copyNodeTemplate = useCallback(() => {
-    if (selectedNode && currentSidebarNodeDataRef.current) {
-      setGlobalTemplate({
-        type: 'node',
-        data: currentSidebarNodeDataRef.current
-      });
-    }
-  }, [selectedNode]);
-
-  const copyEdgeTemplate = useCallback(() => {
-    if (selectedEdge && currentSidebarEdgeDataRef.current) {
-      setGlobalTemplate({
-        type: 'edge',
-        data: currentSidebarEdgeDataRef.current
-      });
-    }
-  }, [selectedEdge]);
-
-  const applyNodeTemplate = useCallback(() => {
-    if (globalTemplate?.type === 'node' && selectedNode && updateNodeFuncRef.current) {
-      updateNodeFuncRef.current(selectedNode.id, globalTemplate.data);
-    }
-  }, [globalTemplate, selectedNode]);
-
-  const applyEdgeTemplate = useCallback(() => {
-    if (globalTemplate?.type === 'edge' && selectedEdge && updateEdgeFuncRef.current) {
-      updateEdgeFuncRef.current(selectedEdge.id, globalTemplate.data);
-    }
-  }, [globalTemplate, selectedEdge]);
 
   const clearTemplate = useCallback(() => {
     setGlobalTemplate(null);
@@ -754,6 +746,7 @@ export const useAppState = () => {
     setSupabaseConnected,
     pendingFlowData,
     setPendingFlowData,
+    showTemplateSuccess,
     
     // Referências
     updateNodeFuncRef,

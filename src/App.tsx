@@ -155,13 +155,10 @@ const App: React.FC = () => {
                   publishedFlows={appState.publishedFlows}
                   editingFlowId={appState.editingFlowId}
                   onCancelEdit={handleCancelEdit}
-                  onUpdateCurrentData={(type: 'node' | 'edge', data: any) => {
+                  onUpdateCurrentData={(nodeData: any, edgeData: any) => {
                     // Atualizar referências do sidebar
-                    if (type === 'node') {
-                      appState.currentSidebarNodeDataRef.current = data;
-                    } else {
-                      appState.currentSidebarEdgeDataRef.current = data;
-                    }
+                    appState.currentSidebarNodeDataRef.current = nodeData;
+                    appState.currentSidebarEdgeDataRef.current = edgeData;
                   }}
                   fileData={fileData}
                 />

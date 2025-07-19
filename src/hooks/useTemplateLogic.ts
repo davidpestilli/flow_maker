@@ -29,6 +29,12 @@ export const useTemplateLogic = ({
 
   // =============== FUNÇÃO PARA COPIAR TEMPLATE DE NÓ ===============
   const copyNodeTemplate = useCallback(() => {
+    console.log('🎨 copyNodeTemplate called!', {
+      hasSelectedNode: !!selectedNode,
+      selectedNodeId: selectedNode?.id,
+      sidebarData: currentSidebarNodeDataRef.current
+    });
+    
     if (!selectedNode) {
       console.warn('No node selected for template copying');
       return;

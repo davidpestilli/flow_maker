@@ -37,6 +37,7 @@ import type { PublishedFlow } from '../hooks/useAppState';
 export interface PublisherProps {
   publishedFlows: PublishedFlow[];
   onEditFlow?: (flowId: string) => void;
+  onDeleteFlow?: (flowId: string) => void;
   onSyncWithSupabase?: (flows: PublishedFlow[]) => void;
   onUpdateFlowPublicStatus?: (flowId: string, isPublic: boolean) => void;
   onCloneFlow?: (clonedFlow: PublishedFlow) => void;
