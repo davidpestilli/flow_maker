@@ -1,18 +1,13 @@
-
 interface InstructionsPanelProps {
   showInstructions: boolean;
   setShowInstructions: (show: boolean) => void;
   detachableMode: boolean;
-  setDetachableMode: (mode: boolean) => void;
-  onCancelDetachableOperation: () => void;
 }
 
-export const InstructionsPanel = ({
-  showInstructions,
-  setShowInstructions,
-  detachableMode,
-  setDetachableMode,
-  onCancelDetachableOperation
+const InstructionsPanel = ({ 
+  showInstructions, 
+  setShowInstructions, 
+  detachableMode
 }: InstructionsPanelProps) => {
   return (
     <>
@@ -127,48 +122,6 @@ export const InstructionsPanel = ({
               <li>• <strong>🔗 Clique em conexões</strong> para desacoplar</li>
             )}
           </ul>
-          
-          {/* 🚀 NOVO: Toggle para modo de conexões desacopláveis */}
-          <div className="mt-3 pt-2 border-t border-gray-200">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                console.log('🔘 Toggle clicado! Estado atual:', detachableMode);
-                setDetachableMode(!detachableMode);
-                // Cancelar operação em andamento se houver
-                onCancelDetachableOperation();
-              }}
-              style={{
-                width: '100%',
-                padding: '6px 12px',
-                borderRadius: '4px',
-                fontSize: '12px',
-                fontWeight: '500',
-                transition: 'all 0.2s',
-                cursor: 'pointer',
-                border: 'none',
-                outline: 'none',
-                zIndex: 1000,
-                position: 'relative',
-                backgroundColor: detachableMode ? '#10b981' : '#e5e7eb',
-                color: detachableMode ? '#ffffff' : '#374151'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = detachableMode ? '#059669' : '#d1d5db';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = detachableMode ? '#10b981' : '#e5e7eb';
-              }}
-            >
-              🔗 Reconexão {detachableMode ? 'ATIVA' : 'INATIVA'}
-            </button>
-            {detachableMode && (
-              <p className="text-xs text-green-600 mt-1 text-center">
-                Clique em conexões para desacoplar
-              </p>
-            )}
-          </div>
 
           <div className="mt-2 pt-2 border-t border-gray-200">
             <p className="text-xs text-gray-500">
@@ -180,3 +133,5 @@ export const InstructionsPanel = ({
     </>
   );
 };
+
+export default InstructionsPanel;

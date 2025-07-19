@@ -11,6 +11,10 @@ export interface CriacaoCanvasProps {
   onMultipleEdgesSelect?: (edges: Edge[]) => void;
   onCanvasDataUpdate?: (nodes: Node[], edges: Edge[]) => void;
   setLoadCanvasDataFunc?: (func: (nodes: Node[], edges: Edge[]) => void) => void;
+  // Props para o sistema de reconexão (para o sidebar)
+  detachableMode?: boolean;
+  setDetachableMode?: (mode: boolean) => void;
+  onCancelDetachableOperation?: () => void;
 }
 
 export interface DetachableConnectionsState {

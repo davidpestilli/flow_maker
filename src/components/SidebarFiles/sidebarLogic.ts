@@ -47,6 +47,10 @@ export interface SidebarProps {
     nodes: Node[];
     edges: Edge[];
   };
+  // Props para o botão de reconexão
+  detachableMode?: boolean;
+  setDetachableMode?: (mode: boolean) => void;
+  onCancelDetachableOperation?: () => void;
 }
 
 // Hook para estados centralizados

@@ -29,7 +29,6 @@ export interface ExpandedEdgeGroups {
   templates: boolean;
   text: boolean;
   appearance: boolean;
-  behavior: boolean;
   actions: boolean;
 }
 
@@ -65,7 +64,6 @@ export const useSidebarState = (selectedNode: Node | null, selectedEdge: Edge | 
     templates: false,
     text: false,
     appearance: false,
-    behavior: false,
     actions: false
   });
 
@@ -138,7 +136,6 @@ export const useSidebarState = (selectedNode: Node | null, selectedEdge: Edge | 
         templates: false,
         text: false,
         appearance: false,
-        behavior: false,
         actions: false
       });
     }

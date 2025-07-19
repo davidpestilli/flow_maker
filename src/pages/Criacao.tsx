@@ -15,7 +15,10 @@ const Criacao = ({
   onMultipleNodesSelect,
   onMultipleEdgesSelect,
   onCanvasDataUpdate,
-  setLoadCanvasDataFunc
+  setLoadCanvasDataFunc,
+  detachableMode,
+  setDetachableMode,
+  onCancelDetachableOperation
 }: CriacaoCanvasProps) => {
   return (
     <div style={{ width: '100%', height: '100vh', position: 'relative' }}>
@@ -31,6 +34,9 @@ const Criacao = ({
           onMultipleEdgesSelect={onMultipleEdgesSelect}
           onCanvasDataUpdate={onCanvasDataUpdate}
           setLoadCanvasDataFunc={setLoadCanvasDataFunc}
+          detachableMode={detachableMode}
+          setDetachableMode={setDetachableMode}
+          onCancelDetachableOperation={onCancelDetachableOperation}
         />
       </ReactFlowProvider>
     </div>

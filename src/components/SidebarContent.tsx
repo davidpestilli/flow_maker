@@ -49,6 +49,10 @@ interface SidebarContentProps {
     edges: Edge[];
     publishedAt: Date;
   }>;
+  // Props para o sistema de reconexão
+  detachableMode?: boolean;
+  setDetachableMode?: (mode: boolean) => void;
+  onCancelDetachableOperation?: () => void;
 }
 
 const SidebarContent = (props: SidebarContentProps) => {
@@ -153,7 +157,11 @@ const SidebarContent = (props: SidebarContentProps) => {
     isContainerSelected: !!isContainerSelected,
     updateContainerData: enhancedUpdateContainerData, // ✅ Usar versão melhorada
     onDragStart,
-    publishedFlows: props.publishedFlows
+    publishedFlows: props.publishedFlows,
+    // Props para o sistema de reconexão
+    detachableMode: props.detachableMode,
+    setDetachableMode: props.setDetachableMode,
+    onCancelDetachableOperation: props.onCancelDetachableOperation
   }), [
     currentSelectedNode,
     props.selectedEdge,
@@ -182,6 +190,9 @@ const SidebarContent = (props: SidebarContentProps) => {
     enhancedUpdateContainerData,
     onDragStart,
     props.publishedFlows,
+    props.detachableMode,
+    props.setDetachableMode,
+    props.onCancelDetachableOperation,
     refreshKey // ✅ Incluir refreshKey nas dependências
   ]);
 

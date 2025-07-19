@@ -14,7 +14,7 @@ import { SelectionBox } from '../../components/SelectionBox';
 import { useAreaSelection } from '../../hooks/useAreaSelection';
 
 import { DetachableConnectionsOverlay } from './DetachableConnectionsOverlay';
-import { InstructionsPanel } from './InstructionsPanel';
+import InstructionsPanel from './InstructionsPanel';
 
 import { useDetachableConnections } from '../hooks/useDetachableConnections';
 import { useZIndexManagement } from '../hooks/useZIndexManagement';
@@ -36,7 +36,10 @@ export const CriacaoCanvas = ({
   onMultipleNodesSelect,
   onMultipleEdgesSelect,
   onCanvasDataUpdate,
-  setLoadCanvasDataFunc
+  setLoadCanvasDataFunc,
+  detachableMode: propDetachableMode,
+  setDetachableMode: propSetDetachableMode,
+  onCancelDetachableOperation: propOnCancelDetachableOperation
 }: CriacaoCanvasProps) => {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
@@ -44,9 +47,15 @@ export const CriacaoCanvas = ({
   const [showInstructions, setShowInstructions] = useState(true);
 
   // Hook para conexões desacopláveis
+  const detachableHook = useDetachableConnections(setEdges);
+  
+  // Usar as props se disponíveis, senão usar o hook local
+  const detachableMode = propDetachableMode !== undefined ? propDetachableMode : detachableHook.detachableMode;
+  const setDetachableMode = propSetDetachableMode || detachableHook.setDetachableMode;
+  const onCancelDetachableOperation = propOnCancelDetachableOperation || detachableHook.cancelDetachableOperation;
+  
+  // Outras propriedades do hook
   const {
-    detachableMode,
-    setDetachableMode,
     draggedEdge,
     setDraggedEdge,
     hoveredNode,
@@ -54,9 +63,8 @@ export const CriacaoCanvas = ({
     mousePosition,
     setMousePosition,
     originalEdge,
-    setOriginalEdge,
-    cancelDetachableOperation
-  } = useDetachableConnections(setEdges);
+    setOriginalEdge
+  } = detachableHook;
 
   // Hook para gerenciar z-index
   useZIndexManagement(nodes);
@@ -208,8 +216,6 @@ export const CriacaoCanvas = ({
           showInstructions={showInstructions}
           setShowInstructions={setShowInstructions}
           detachableMode={detachableMode}
-          setDetachableMode={setDetachableMode}
-          onCancelDetachableOperation={cancelDetachableOperation}
         />
         
         {/* Componente de seleção visual */}

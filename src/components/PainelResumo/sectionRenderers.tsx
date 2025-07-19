@@ -19,7 +19,6 @@ import {
   renderEdgeTemplatesSection,
   renderEdgeTextSection,
   renderEdgeAppearanceSection,
-  renderEdgeBehaviorSection,
   renderEdgeActionsSection
 } from './edgeSections';
 
@@ -83,9 +82,6 @@ export const renderEdgeSection = (props: SectionProps) => (
 
     {/* Grupo: Aparência da Conexão */}
     {renderEdgeAppearanceSection(props)}
-
-    {/* Grupo: Comportamento */}
-    {renderEdgeBehaviorSection(props)}
 
     {/* Grupo: Ações */}
     {renderEdgeActionsSection(props)}

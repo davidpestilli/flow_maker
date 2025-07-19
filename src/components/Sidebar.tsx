@@ -88,6 +88,9 @@ const Sidebar = (props: SidebarProps) => {
           onClearTemplate={props.onClearTemplate}
           fileData={fileData}
           publishedFlows={props.publishedFlows || []}
+          detachableMode={props.detachableMode}
+          setDetachableMode={props.setDetachableMode}
+          onCancelDetachableOperation={props.onCancelDetachableOperation}
         />
       </div>
     </div>

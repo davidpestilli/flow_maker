@@ -1,5 +1,4 @@
 // PainelResumo/edgeSections.tsx - Renderização de seções de conexões
-import React from "react";
 import { SectionHeader } from '../sidebar/SectionHeader';
 import CustomTemplateSystem from '../CustomTemplateSystem';
 
@@ -276,55 +275,6 @@ export const renderEdgeAppearanceSection = (props: SectionProps) => (
   </div>
 );
 
-// Renderizar seção de comportamento
-export const renderEdgeBehaviorSection = (props: SectionProps) => (
-  <div>
-    <SectionHeader
-      title="Comportamento"
-      icon="⚙️"
-      isExpanded={props.expandedEdgeGroups.behavior}
-      onClick={() => props.toggleEdgeGroup('behavior')}
-    />
-    {props.expandedEdgeGroups.behavior && (
-      <div className="mt-2 pl-2 space-y-4">
-        {/* Controles de Comportamento */}
-        {props.edgeData.type !== "draggableStep" ? (
-          <button
-            onClick={() => props.updateEdgeData({ type: "draggableStep" })}
-            className="w-full px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 mb-2"
-          >
-            ⚡ Tornar Arrastável
-          </button>
-        ) : (
-          <div className="space-y-2">
-            <button
-              onClick={() => props.updateEdgeData({ type: "smoothstep" })}
-              className="w-full px-3 py-1 bg-gray-500 text-white text-sm rounded hover:bg-gray-600"
-            >
-              📌 Tornar Estática
-            </button>
-            <div className="text-xs text-green-600 font-medium">
-              ✅ Conexão arrastável ativa
-            </div>
-          </div>
-        )}
-
-        {/* Informações da Conexão */}
-        <div>
-          <h5 className="text-xs font-semibold text-gray-600 mb-2 uppercase tracking-wide">
-            ℹ️ Informações
-          </h5>
-          <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded space-y-1">
-            <p><strong>ID:</strong> {props.selectedEdge.id}</p>
-            <p><strong>De:</strong> {props.selectedEdge.source} → <strong>Para:</strong> {props.selectedEdge.target}</p>
-            <p><strong>Tipo:</strong> {props.edgeData.type || "smoothstep"}</p>
-          </div>
-        </div>
-      </div>
-    )}
-  </div>
-);
-
 // Renderizar seção de ações
 export const renderEdgeActionsSection = (props: SectionProps) => (
   <div>
@@ -336,6 +286,46 @@ export const renderEdgeActionsSection = (props: SectionProps) => (
     />
     {props.expandedEdgeGroups.actions && (
       <div className="mt-2 pl-2 space-y-2">
+        {/* Controles de Arrastar */}
+        {props.edgeData.type !== "draggableStep" ? (
+          <button
+            onClick={() => props.updateEdgeData({ type: "draggableStep" })}
+            className="w-full px-3 py-2 bg-blue-500 text-white text-sm rounded hover:bg-blue-600"
+          >
+            ⚡ Tornar Arrastável
+          </button>
+        ) : (
+          <button
+            onClick={() => props.updateEdgeData({ type: "smoothstep" })}
+            className="w-full px-3 py-2 bg-gray-500 text-white text-sm rounded hover:bg-gray-600"
+          >
+            📌 Tornar Estática
+          </button>
+        )}
+
+        {/* Botão de Reconexão */}
+        {props.setDetachableMode && (
+          <button
+            onClick={() => {
+              if (props.detachableMode) {
+                props.setDetachableMode!(false);
+                if (props.onCancelDetachableOperation) {
+                  props.onCancelDetachableOperation();
+                }
+              } else {
+                props.setDetachableMode!(true);
+              }
+            }}
+            className={`w-full px-3 py-2 text-white text-sm rounded ${
+              props.detachableMode 
+                ? 'bg-green-500 hover:bg-green-600' 
+                : 'bg-orange-500 hover:bg-orange-600'
+            }`}
+          >
+            🔗 Reconexão {props.detachableMode ? 'ATIVA' : 'INATIVA'}
+          </button>
+        )}
+
         <button className="w-full px-3 py-2 bg-red-500 text-white text-sm rounded hover:bg-red-600">
           🗑️ Excluir Conexão
         </button>

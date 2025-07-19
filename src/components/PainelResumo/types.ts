@@ -62,7 +62,6 @@ export interface ExpandedEdgeGroups {
   templates: boolean;
   text: boolean;
   appearance: boolean;
-  behavior: boolean;
   actions: boolean;
 }
 
@@ -115,6 +114,10 @@ export interface SectionProps {
   updateContainerData: (updates: any) => void;
   onDragStart: (event: React.DragEvent, nodeType: string) => void;
   publishedFlows?: any[];
+  // Props para o sistema de reconexão
+  detachableMode?: boolean;
+  setDetachableMode?: (mode: boolean) => void;
+  onCancelDetachableOperation?: () => void;
 }
 
 // Interface para lógica de container

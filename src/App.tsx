@@ -1,5 +1,5 @@
 // App.tsx - Aplicação Principal Completa com Sistema de Folders INTEGRADO - CORRIGIDO
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ReactFlowProvider } from 'reactflow';
 import 'reactflow/dist/style.css';
 
@@ -28,6 +28,14 @@ const App: React.FC = () => {
   
   // =============== ESTADO PRINCIPAL DA APLICAÇÃO ===============
   const appState = useAppState();
+  
+  // =============== ESTADO DO SISTEMA DE RECONEXÃO ===============
+  const [detachableMode, setDetachableMode] = useState(false);
+  
+  // Função para cancelar operação de reconexão
+  const cancelDetachableOperation = () => {
+    setDetachableMode(false);
+  };
 
   // =============== INICIALIZAÇÃO DA APLICAÇÃO ===============
   
@@ -161,6 +169,9 @@ const App: React.FC = () => {
                     appState.currentSidebarEdgeDataRef.current = edgeData;
                   }}
                   fileData={fileData}
+                  detachableMode={detachableMode}
+                  setDetachableMode={setDetachableMode}
+                  onCancelDetachableOperation={cancelDetachableOperation}
                 />
               </div>
               
@@ -177,6 +188,9 @@ const App: React.FC = () => {
                   onMultipleEdgesSelect={appState.handleMultipleEdgesSelect}
                   onCanvasDataUpdate={appState.handleCanvasDataUpdate}
                   setLoadCanvasDataFunc={appState.setLoadCanvasDataFunc}
+                  detachableMode={detachableMode}
+                  setDetachableMode={setDetachableMode}
+                  onCancelDetachableOperation={cancelDetachableOperation}
                 />
               </div>
             </>
