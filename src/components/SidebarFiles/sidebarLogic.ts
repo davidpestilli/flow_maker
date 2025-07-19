@@ -52,7 +52,7 @@ export interface SidebarProps {
   detachableMode?: boolean;
   setDetachableMode?: (mode: boolean) => void;
   onCancelDetachableOperation?: () => void;
-  activateReconnectionMode?: (mode: ReconnectionMode) => void;
+  activateReconnectionMode?: (mode: ReconnectionMode, edgeId?: string) => void;
   reconnectionMode?: ReconnectionMode;
 }
 

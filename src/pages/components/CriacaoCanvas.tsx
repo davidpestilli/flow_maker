@@ -39,7 +39,9 @@ export const CriacaoCanvas = ({
   setLoadCanvasDataFunc,
   detachableMode: propDetachableMode,
   setDetachableMode: propSetDetachableMode,
-  onCancelDetachableOperation: propOnCancelDetachableOperation
+  onCancelDetachableOperation: propOnCancelDetachableOperation,
+  activateReconnectionMode: propActivateReconnectionMode,
+  reconnectionMode: propReconnectionMode
 }: CriacaoCanvasProps) => {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
@@ -52,6 +54,7 @@ export const CriacaoCanvas = ({
   // Usar as props se disponíveis, senão usar o hook local
   const detachableMode = propDetachableMode !== undefined ? propDetachableMode : detachableHook.detachableMode;
   const setDetachableMode = propSetDetachableMode || detachableHook.setDetachableMode;
+  const reconnectionMode = propReconnectionMode || 'target'; // Default para target se não especificado
   const onCancelDetachableOperation = propOnCancelDetachableOperation || detachableHook.cancelDetachableOperation;
   
   // Outras propriedades do hook
@@ -105,6 +108,7 @@ export const CriacaoCanvas = ({
     onMultipleEdgesSelect,
     onCanvasDataUpdate,
     detachableMode,
+    reconnectionMode,
     draggedEdge,
     originalEdge,
     setDraggedEdge,

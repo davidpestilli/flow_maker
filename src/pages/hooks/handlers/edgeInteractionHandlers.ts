@@ -1,6 +1,7 @@
 // handlers/edgeInteractionHandlers.ts - Responsável por todas as interações com edges (cliques, seleção, desacoplamento)
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import type { Node, Edge } from "reactflow";
+import { ReconnectionMode } from '../../../types/detachableConnections';
 
 export const useEdgeInteractionHandlers = (
   setNodes: any,
@@ -8,6 +9,7 @@ export const useEdgeInteractionHandlers = (
   onNodeSelect: any,
   onEdgeSelect: any,
   detachableMode: boolean,
+  reconnectionMode: ReconnectionMode,
   draggedEdge: string | null,
   setDraggedEdge: any,
   setOriginalEdge: any,
@@ -18,6 +20,7 @@ export const useEdgeInteractionHandlers = (
     console.log('🔗 Edge clicada - DEBUG:', {
       edgeId: edge.id,
       detachableMode,
+      reconnectionMode,
       draggedEdge: !!draggedEdge
     });
 
@@ -27,7 +30,7 @@ export const useEdgeInteractionHandlers = (
     if (detachableMode && !draggedEdge) {
       event.preventDefault();
       
-      console.log('✅ Iniciando desacoplamento da edge:', edge.id);
+      console.log('✅ Iniciando desacoplamento da edge:', edge.id, 'modo:', reconnectionMode);
       
       // Remover edge do canvas e iniciar modo de drag
       setEdges((eds: Edge[]) => {
@@ -88,6 +91,39 @@ export const useEdgeInteractionHandlers = (
       }))
     );
   }, [detachableMode, draggedEdge, setEdges, onNodeSelect, onEdgeSelect, setNodes, setDraggedEdge, setOriginalEdge, setMousePosition]);
+
+  // Listener para auto-detach evento
+  useEffect(() => {
+    const handleAutoDetach = (event: CustomEvent) => {
+      const { edgeId, mode } = event.detail;
+      console.log('🎯 Auto-detach disparado:', { edgeId, mode });
+      
+      // Encontrar a edge pelo ID
+      setEdges((currentEdges: Edge[]) => {
+        const targetEdge = currentEdges.find(e => e.id === edgeId);
+        if (targetEdge && detachableMode) {
+          console.log('✅ Executando auto-detach para edge:', edgeId);
+          
+          // Simular o clique na edge
+          const fakeEvent = {
+            preventDefault: () => {},
+            stopPropagation: () => {},
+            clientX: window.innerWidth / 2,
+            clientY: window.innerHeight / 2
+          } as any;
+          
+          handleEdgeClick(fakeEvent, targetEdge);
+        }
+        return currentEdges;
+      });
+    };
+
+    window.addEventListener('auto-detach-edge', handleAutoDetach as EventListener);
+    
+    return () => {
+      window.removeEventListener('auto-detach-edge', handleAutoDetach as EventListener);
+    };
+  }, [detachableMode, handleEdgeClick, setEdges]);
 
   return {
     handleEdgeClick

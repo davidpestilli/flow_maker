@@ -314,8 +314,8 @@ export const renderEdgeActionsSection = (props: SectionProps) => (
                   if (props.onCancelDetachableOperation) {
                     props.onCancelDetachableOperation();
                   }
-                } else if (props.activateReconnectionMode) {
-                  props.activateReconnectionMode(ReconnectionMode.SOURCE);
+                } else if (props.activateReconnectionMode && props.selectedEdge) {
+                  props.activateReconnectionMode(ReconnectionMode.SOURCE, props.selectedEdge.id);
                 }
               }}
               className={`w-full px-3 py-2 text-white text-sm rounded ${
@@ -333,8 +333,8 @@ export const renderEdgeActionsSection = (props: SectionProps) => (
                   if (props.onCancelDetachableOperation) {
                     props.onCancelDetachableOperation();
                   }
-                } else if (props.activateReconnectionMode) {
-                  props.activateReconnectionMode(ReconnectionMode.TARGET);
+                } else if (props.activateReconnectionMode && props.selectedEdge) {
+                  props.activateReconnectionMode(ReconnectionMode.TARGET, props.selectedEdge.id);
                 }
               }}
               className={`w-full px-3 py-2 text-white text-sm rounded ${

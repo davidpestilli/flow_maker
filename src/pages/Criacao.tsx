@@ -18,7 +18,9 @@ const Criacao = ({
   setLoadCanvasDataFunc,
   detachableMode,
   setDetachableMode,
-  onCancelDetachableOperation
+  onCancelDetachableOperation,
+  activateReconnectionMode,
+  reconnectionMode
 }: CriacaoCanvasProps) => {
   return (
     <div style={{ width: '100%', height: '100vh', position: 'relative' }}>
@@ -37,6 +39,8 @@ const Criacao = ({
           detachableMode={detachableMode}
           setDetachableMode={setDetachableMode}
           onCancelDetachableOperation={onCancelDetachableOperation}
+          activateReconnectionMode={activateReconnectionMode}
+          reconnectionMode={reconnectionMode}
         />
       </ReactFlowProvider>
     </div>

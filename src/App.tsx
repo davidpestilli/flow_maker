@@ -42,9 +42,22 @@ const App: React.FC = () => {
   };
   
   // Função para ativar reconexão com modo específico
-  const activateReconnectionMode = (mode: ReconnectionMode) => {
+  const activateReconnectionMode = (mode: ReconnectionMode, edgeId?: string) => {
     setReconnectionMode(mode);
     setDetachableMode(true);
+    
+    // Se temos um edgeId, automaticamente simular o clique na edge
+    if (edgeId && appState.selectedEdge) {
+      console.log(`🔗 Modo de reconexão ${mode} ativado para edge: ${edgeId}`);
+      
+      // Disparar um evento customizado para simular clique na edge
+      setTimeout(() => {
+        const event = new CustomEvent('auto-detach-edge', {
+          detail: { edgeId, mode }
+        });
+        window.dispatchEvent(event);
+      }, 100); // Pequeno delay para garantir que o estado foi atualizado
+    }
   };
 
   // =============== INICIALIZAÇÃO DA APLICAÇÃO ===============

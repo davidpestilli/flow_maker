@@ -1,4 +1,5 @@
 import type { Edge, Node } from "reactflow";
+import { ReconnectionMode } from '../../types/detachableConnections';
 
 export interface CriacaoCanvasProps {
   selectedNode: Node | null;
@@ -15,6 +16,8 @@ export interface CriacaoCanvasProps {
   detachableMode?: boolean;
   setDetachableMode?: (mode: boolean) => void;
   onCancelDetachableOperation?: () => void;
+  activateReconnectionMode?: (mode: ReconnectionMode, edgeId?: string) => void;
+  reconnectionMode?: ReconnectionMode;
 }
 
 export interface DetachableConnectionsState {
