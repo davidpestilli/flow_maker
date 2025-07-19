@@ -6,7 +6,13 @@ export const ConnectionState = {
   REATTACHING: 'reattaching'
 } as const;
 
+export const ReconnectionMode = {
+  SOURCE: 'source',
+  TARGET: 'target'
+} as const;
+
 export type ConnectionState = typeof ConnectionState[keyof typeof ConnectionState];
+export type ReconnectionMode = typeof ReconnectionMode[keyof typeof ReconnectionMode];
 
 export interface Position {
   x: number;
@@ -22,6 +28,9 @@ export interface DetachableEdge {
   // Dados originais para restauração
   originalFrom?: string;
   originalTo?: string;
+  
+  // Modo de reconexão ativo
+  reconnectionMode?: ReconnectionMode;
   
   // Handles de conexão
   sourceHandle?: string;

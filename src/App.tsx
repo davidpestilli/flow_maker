@@ -6,6 +6,9 @@ import 'reactflow/dist/style.css';
 // Importar o useAppState completo
 import { useAppState } from './hooks/useAppState';
 
+// Importar tipos de reconexão
+import { ReconnectionMode } from './types/detachableConnections';
+
 // Importar componentes principais
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
@@ -31,10 +34,17 @@ const App: React.FC = () => {
   
   // =============== ESTADO DO SISTEMA DE RECONEXÃO ===============
   const [detachableMode, setDetachableMode] = useState(false);
+  const [reconnectionMode, setReconnectionMode] = useState<ReconnectionMode>(ReconnectionMode.TARGET);
   
   // Função para cancelar operação de reconexão
   const cancelDetachableOperation = () => {
     setDetachableMode(false);
+  };
+  
+  // Função para ativar reconexão com modo específico
+  const activateReconnectionMode = (mode: ReconnectionMode) => {
+    setReconnectionMode(mode);
+    setDetachableMode(true);
   };
 
   // =============== INICIALIZAÇÃO DA APLICAÇÃO ===============
@@ -172,6 +182,8 @@ const App: React.FC = () => {
                   detachableMode={detachableMode}
                   setDetachableMode={setDetachableMode}
                   onCancelDetachableOperation={cancelDetachableOperation}
+                  activateReconnectionMode={activateReconnectionMode}
+                  reconnectionMode={reconnectionMode}
                 />
               </div>
               
@@ -191,6 +203,8 @@ const App: React.FC = () => {
                   detachableMode={detachableMode}
                   setDetachableMode={setDetachableMode}
                   onCancelDetachableOperation={cancelDetachableOperation}
+                  activateReconnectionMode={activateReconnectionMode}
+                  reconnectionMode={reconnectionMode}
                 />
               </div>
             </>

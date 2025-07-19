@@ -6,7 +6,8 @@ import type {
   DragState, 
   ConnectionValidationResult,
   Position,
-  NodeWithHandles 
+  NodeWithHandles,
+  ReconnectionMode
 } from '../types/detachableConnections';
 
 interface UseDetachableConnectionsReturn {
@@ -18,7 +19,7 @@ interface UseDetachableConnectionsReturn {
   
   // Ações
   initialize: (edges: any[], nodes: NodeWithHandles[]) => void;
-  startDetaching: (edgeId: string, mousePosition: Position) => boolean;
+  startDetaching: (edgeId: string, mousePosition: Position, mode?: ReconnectionMode) => boolean;
   updateDragPosition: (mousePosition: Position) => void;
   completeDetaching: (edgeId: string) => boolean;
   startReattaching: (edgeId: string, targetNodeId: string) => boolean;
@@ -78,9 +79,9 @@ export function useDetachableConnections(): UseDetachableConnectionsReturn {
   }, []);
   
   // Função para iniciar desacoplamento
-  const startDetaching = useCallback((edgeId: string, mousePosition: Position): boolean => {
+  const startDetaching = useCallback((edgeId: string, mousePosition: Position, mode?: ReconnectionMode): boolean => {
     if (!managerRef.current) return false;
-    return managerRef.current.startDetaching(edgeId, mousePosition);
+    return managerRef.current.startDetaching(edgeId, mousePosition, mode);
   }, []);
   
   // Função para atualizar posição do drag

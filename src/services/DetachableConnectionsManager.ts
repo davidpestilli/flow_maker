@@ -1,6 +1,7 @@
 // services/DetachableConnectionsManager.ts
 import { 
-  ConnectionState
+  ConnectionState,
+  ReconnectionMode
 } from '../types/detachableConnections';
 import type { DetachableEdge } from '../types/detachableConnections';
 import type { ConnectionHandle } from '../types/detachableConnections';
@@ -100,26 +101,27 @@ export class DetachableConnectionsManager {
   /**
    * Inicia o processo de desacoplamento de uma conexão
    */
-  startDetaching(edgeId: string, mousePosition: Position): boolean {
+  startDetaching(edgeId: string, mousePosition: Position, mode: ReconnectionMode = ReconnectionMode.TARGET): boolean {
     const edge = this.detachableEdges.get(edgeId);
     if (!edge || edge.state !== ConnectionState.CONNECTED) {
       return false;
     }
     
-    console.log(`🔓 Iniciando desacoplamento da conexão: ${edgeId}`);
+    console.log(`🔓 Iniciando desacoplamento da conexão: ${edgeId} (modo: ${mode})`);
     
     // Atualizar estado da edge
     edge.state = ConnectionState.DETACHING;
+    edge.reconnectionMode = mode;
     edge.detachTimestamp = Date.now();
     edge.floatingPosition = mousePosition;
     edge.cursorOffset = { x: 0, y: 0 };
     
-    // Atualizar estado de drag
+    // Atualizar estado de drag baseado no modo
     this.dragState = {
       isDragging: true,
       draggedEdgeId: edgeId,
-      validTargets: this.calculateValidTargets(edge),
-      invalidTargets: this.calculateInvalidTargets(edge),
+      validTargets: this.calculateValidTargets(edge, mode),
+      invalidTargets: this.calculateInvalidTargets(edge, mode),
       mousePosition
     };
     
@@ -208,10 +210,16 @@ export class DetachableConnectionsManager {
       return false;
     }
     
-    console.log(`🔗 Iniciando reconexão: ${edgeId} -> ${targetNodeId}`);
+    console.log(`🔗 Iniciando reconexão: ${edgeId} -> ${targetNodeId} (modo: ${edge.reconnectionMode})`);
     
     edge.state = ConnectionState.REATTACHING;
-    edge.to = targetNodeId;
+    
+    // Atualizar conexão baseado no modo
+    if (edge.reconnectionMode === ReconnectionMode.SOURCE) {
+      edge.from = targetNodeId;
+    } else {
+      edge.to = targetNodeId;
+    }
     
     this.notifyStateChange();
     return true;
@@ -239,12 +247,18 @@ export class DetachableConnectionsManager {
       targetHandle = 'left';
     }
     
-    console.log(`🔗 Iniciando reconexão com handle específico: ${edgeId} -> ${targetNodeId} (${targetHandle})`);
+    console.log(`🔗 Iniciando reconexão com handle específico: ${edgeId} -> ${targetNodeId} (${targetHandle}) (modo: ${edge.reconnectionMode})`);
     
     edge.state = ConnectionState.REATTACHING;
-    edge.to = targetNodeId;
-    // Armazenar o handle específico escolhido
-    edge.targetHandle = targetHandle;
+    
+    // Atualizar conexão baseado no modo
+    if (edge.reconnectionMode === ReconnectionMode.SOURCE) {
+      edge.from = targetNodeId;
+      edge.sourceHandle = targetHandle;
+    } else {
+      edge.to = targetNodeId;
+      edge.targetHandle = targetHandle;
+    }
     
     this.notifyStateChange();
     return true;
@@ -259,12 +273,13 @@ export class DetachableConnectionsManager {
       return false;
     }
     
-    console.log(`✅ Completando reconexão: ${edgeId}${edge.targetHandle ? ' no handle ' + edge.targetHandle : ''}`);
+    console.log(`✅ Completando reconexão: ${edgeId}${edge.targetHandle ? ' no handle ' + edge.targetHandle : ''} (modo: ${edge.reconnectionMode})`);
     
     edge.state = ConnectionState.CONNECTED;
     edge.floatingPosition = undefined;
     edge.cursorOffset = undefined;
     edge.detachTimestamp = undefined;
+    edge.reconnectionMode = undefined;
     
     this.notifyStateChange();
     return true;
@@ -421,15 +436,26 @@ export class DetachableConnectionsManager {
       }).length;
   }
   
-  private calculateValidTargets(edge: DetachableEdge): string[] {
-    // Por enquanto, todos os nós exceto o de origem são válidos
+  private calculateValidTargets(edge: DetachableEdge, mode: ReconnectionMode = ReconnectionMode.TARGET): string[] {
     const allNodeIds = Array.from(this.nodeHandles.keys());
-    return allNodeIds.filter(nodeId => nodeId !== edge.from);
+    
+    if (mode === ReconnectionMode.SOURCE) {
+      // Reconectando source: todos os nós exceto o target atual são válidos
+      return allNodeIds.filter(nodeId => nodeId !== edge.to);
+    } else {
+      // Reconectando target: todos os nós exceto o source atual são válidos
+      return allNodeIds.filter(nodeId => nodeId !== edge.from);
+    }
   }
   
-  private calculateInvalidTargets(edge: DetachableEdge): string[] {
-    // Nós que criaram ciclos ou violam outras regras
-    return [edge.from]; // Por enquanto, apenas o nó de origem
+  private calculateInvalidTargets(edge: DetachableEdge, mode: ReconnectionMode = ReconnectionMode.TARGET): string[] {
+    if (mode === ReconnectionMode.SOURCE) {
+      // Reconectando source: o target atual é inválido
+      return [edge.to];
+    } else {
+      // Reconectando target: o source atual é inválido
+      return [edge.from];
+    }
   }
   
   private findNearbyHandle(mousePosition: Position): ConnectionHandle | null {

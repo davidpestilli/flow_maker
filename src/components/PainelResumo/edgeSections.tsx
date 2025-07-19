@@ -4,6 +4,7 @@ import CustomTemplateSystem from '../CustomTemplateSystem';
 
 // Importar interface do arquivo de tipos
 import type { SectionProps } from './types';
+import { ReconnectionMode } from '../../types/detachableConnections';
 
 // Renderizar seção de templates para conexões
 export const renderEdgeTemplatesSection = (props: SectionProps) => (
@@ -303,27 +304,48 @@ export const renderEdgeActionsSection = (props: SectionProps) => (
           </button>
         )}
 
-        {/* Botão de Reconexão */}
+        {/* Botões de Reconexão com Ícones Direcionais */}
         {props.setDetachableMode && (
-          <button
-            onClick={() => {
-              if (props.detachableMode) {
-                props.setDetachableMode!(false);
-                if (props.onCancelDetachableOperation) {
-                  props.onCancelDetachableOperation();
+          <div className="space-y-2">
+            <button
+              onClick={() => {
+                if (props.detachableMode) {
+                  props.setDetachableMode!(false);
+                  if (props.onCancelDetachableOperation) {
+                    props.onCancelDetachableOperation();
+                  }
+                } else if (props.activateReconnectionMode) {
+                  props.activateReconnectionMode(ReconnectionMode.SOURCE);
                 }
-              } else {
-                props.setDetachableMode!(true);
-              }
-            }}
-            className={`w-full px-3 py-2 text-white text-sm rounded ${
-              props.detachableMode 
-                ? 'bg-green-500 hover:bg-green-600' 
-                : 'bg-orange-500 hover:bg-orange-600'
-            }`}
-          >
-            🔗 Reconexão {props.detachableMode ? 'ATIVA' : 'INATIVA'}
-          </button>
+              }}
+              className={`w-full px-3 py-2 text-white text-sm rounded ${
+                props.detachableMode 
+                  ? 'bg-green-500 hover:bg-green-600' 
+                  : 'bg-blue-500 hover:bg-blue-600'
+              }`}
+            >
+              ⬅️ Reconectar Origem
+            </button>
+            <button
+              onClick={() => {
+                if (props.detachableMode) {
+                  props.setDetachableMode!(false);
+                  if (props.onCancelDetachableOperation) {
+                    props.onCancelDetachableOperation();
+                  }
+                } else if (props.activateReconnectionMode) {
+                  props.activateReconnectionMode(ReconnectionMode.TARGET);
+                }
+              }}
+              className={`w-full px-3 py-2 text-white text-sm rounded ${
+                props.detachableMode 
+                  ? 'bg-green-500 hover:bg-green-600' 
+                  : 'bg-purple-500 hover:bg-purple-600'
+              }`}
+            >
+              ➡️ Reconectar Destino
+            </button>
+          </div>
         )}
       </div>
     )}

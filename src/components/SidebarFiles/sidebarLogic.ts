@@ -5,6 +5,7 @@ import { MarkerType } from "reactflow";
 import { useSidebarNodeStates } from '../SidebarFiles/sidebarNodeStates';
 import { useSidebarEdgeStates } from '../SidebarFiles/sidebarEdgeStates';
 import { useSidebarFileStates } from '../SidebarFiles/sidebarFileStates';
+import { ReconnectionMode } from '../../types/detachableConnections';
 
 // Interface principal exportada
 export interface SidebarProps {
@@ -51,6 +52,8 @@ export interface SidebarProps {
   detachableMode?: boolean;
   setDetachableMode?: (mode: boolean) => void;
   onCancelDetachableOperation?: () => void;
+  activateReconnectionMode?: (mode: ReconnectionMode) => void;
+  reconnectionMode?: ReconnectionMode;
 }
 
 // Hook para estados centralizados
