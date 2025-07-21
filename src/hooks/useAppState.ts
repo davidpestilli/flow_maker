@@ -639,11 +639,8 @@ export const useAppState = () => {
       console.log('⚡ Executando carregamento via useEffect');
       loadCanvasDataFuncRef.current(pendingFlowData.nodes, pendingFlowData.edges);
       
-      // Resetar pendingFlowData apenas após delay para garantir estabilidade
-      setTimeout(() => {
-        console.log('🧼 Limpando pendingFlowData após carregamento bem-sucedido');
-        setPendingFlowData(null);
-      }, 500);
+      console.log('🧼 Limpando pendingFlowData após carregamento bem-sucedido');
+      setPendingFlowData(null);
     }
   }, [pendingFlowData, loadCanvasDataFuncRef.current]);
 

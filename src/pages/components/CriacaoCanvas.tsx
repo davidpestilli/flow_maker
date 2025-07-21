@@ -159,7 +159,7 @@ export const CriacaoCanvas = ({
       propStartEdgeDetaching(startEdgeDetaching);
       console.log('🔧 startEdgeDetaching registrada');
     }
-  }, [handleUpdateNode, handleUpdateEdge, setUpdateNodeFunc, setUpdateEdgeFunc, loadCanvasData, setLoadCanvasDataFunc, setNodes, setEdges, onNodeSelect, onEdgeSelect, setShowInstructions, propStartEdgeDetaching, startEdgeDetaching]);
+  }, [handleUpdateNode, handleUpdateEdge, setUpdateNodeFunc, setUpdateEdgeFunc, setLoadCanvasDataFunc, propStartEdgeDetaching, startEdgeDetaching]);
 
   // Hook de área de seleção
   const {
