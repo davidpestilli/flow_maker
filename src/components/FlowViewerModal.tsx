@@ -1,7 +1,8 @@
 // FlowViewerModal.tsx - Modal para visualização interativa de fluxogramas
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { Node, Edge } from "reactflow";
 import InteractiveFlowViewer from './InteractiveFlowViewer';
+import { downloadCurrentFlowImage } from '../utils/downloadFlowImage';
 
 interface PublishedFlow {
   id: string;
@@ -22,6 +23,24 @@ interface FlowViewerModalProps {
 }
 
 const FlowViewerModal = ({ viewingFlow, publishedFlows, onClose }: FlowViewerModalProps) => {
+  const [isDownloadingPng, setIsDownloadingPng] = useState(false);
+
+  // Handler para download PNG
+  const handleDownloadPng = async () => {
+    if (!viewingFlow) return;
+    
+    setIsDownloadingPng(true);
+    
+    try {
+      await new Promise(resolve => setTimeout(resolve, 300));
+      await downloadCurrentFlowImage(viewingFlow);
+    } catch (error) {
+      alert(`Erro ao baixar PNG do fluxograma:\n\n${error instanceof Error ? error.message : 'Erro desconhecido'}`);
+    } finally {
+      setIsDownloadingPng(false);
+    }
+  };
+
   // Fechar com ESC
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -78,6 +97,33 @@ const FlowViewerModal = ({ viewingFlow, publishedFlows, onClose }: FlowViewerMod
             🎯 {viewingFlow.title} - Modo Interativo
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {/* Botão Download PNG */}
+            <button
+              onClick={handleDownloadPng}
+              disabled={isDownloadingPng}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '6px',
+                border: '1px solid #8b5cf6',
+                backgroundColor: isDownloadingPng ? '#a78bfa' : '#8b5cf6',
+                color: 'white',
+                fontSize: '0.75rem',
+                fontWeight: '500',
+                cursor: isDownloadingPng ? 'not-allowed' : 'pointer',
+                transition: 'all 0.2s',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}
+              title="Baixar PNG do fluxograma completo"
+            >
+              {isDownloadingPng ? (
+                <>⏳ Gerando...</>
+              ) : (
+                <>🖼️ Baixar PNG</>
+              )}
+            </button>
+            
             <span style={{
               fontSize: '0.75rem',
               color: '#6b7280',
