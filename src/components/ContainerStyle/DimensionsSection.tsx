@@ -223,13 +223,13 @@ export const DimensionsSection: React.FC<DimensionsSectionProps> = ({
             </ul>
           </div>
 
-                {/* DEBUG TEMPORÁRIO - REMOVER DEPOIS */}
-                <div className="bg-yellow-50 border border-yellow-200 rounded p-2 text-xs">
-                  <strong>🐛 Debug:</strong> Lanes: {containerData.lanes?.length || 0} | 
-                  Dimensões: {containerData.minWidth}×{containerData.minHeight}
-                </div>
-              </div>
-            )}
+          {/* DEBUG TEMPORÁRIO - REMOVER DEPOIS */}
+          <div className="bg-yellow-50 border border-yellow-200 rounded p-2 text-xs">
+            <strong>🐛 Debug:</strong> Lanes: {containerData.lanes?.length || 0} | 
+            Dimensões: {containerData.minWidth}×{containerData.minHeight}
           </div>
-        );
-      };
+        </div>
+      )}
+    </div>
+  );
+};

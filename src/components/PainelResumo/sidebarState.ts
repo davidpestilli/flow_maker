@@ -110,36 +110,50 @@ export const useSidebarState = (selectedNode: Node | null, selectedEdge: Edge | 
   }, [selectedNode, selectedEdge]);
 
   // Fechar todas as seções de edição quando um novo elemento for selecionado
+  // Usar ref para armazenar IDs anteriores e evitar reset desnecessário
+  const [previousNodeId, setPreviousNodeId] = React.useState<string | null>(null);
+  const [previousEdgeId, setPreviousEdgeId] = React.useState<string | null>(null);
+  
   React.useEffect(() => {
-    if (selectedNode) {
-      // Reset todos os grupos de nó para fechado
-      setExpandedNodeGroups({
-        templates: false,
-        textTypography: false,
-        appearance: false,
-        dimensions: false,
-        effects: false,
-        actions: false
-      });
-      // Reset grupos de container também
-      setExpandedContainerGroups({
-        style: false,
-        lanes: false,
-        content: false,
-        templates: false
-      });
+    const currentNodeId = selectedNode?.id || null;
+    const currentEdgeId = selectedEdge?.id || null;
+    
+    // Apenas reset quando realmente mudou de elemento (não apenas dados do mesmo elemento)
+    if (currentNodeId !== previousNodeId) {
+      if (currentNodeId) {
+        // Reset todos os grupos de nó para fechado apenas se selecionou um novo nó diferente
+        setExpandedNodeGroups({
+          templates: false,
+          textTypography: false,
+          appearance: false,
+          dimensions: false,
+          effects: false,
+          actions: false
+        });
+        // Reset grupos de container também
+        setExpandedContainerGroups({
+          style: false,
+          lanes: false,
+          content: false,
+          templates: false
+        });
+      }
+      setPreviousNodeId(currentNodeId);
     }
     
-    if (selectedEdge) {
-      // Reset todos os grupos de edge para fechado
-      setExpandedEdgeGroups({
-        templates: false,
-        text: false,
-        appearance: false,
-        actions: false
-      });
+    if (currentEdgeId !== previousEdgeId) {
+      if (currentEdgeId) {
+        // Reset todos os grupos de edge para fechado apenas se selecionou uma nova edge diferente
+        setExpandedEdgeGroups({
+          templates: false,
+          text: false,
+          appearance: false,
+          actions: false
+        });
+      }
+      setPreviousEdgeId(currentEdgeId);
     }
-  }, [selectedNode?.id, selectedEdge?.id]); // Usar IDs para detectar mudanças de seleção
+  }, [selectedNode?.id, selectedEdge?.id, previousNodeId, previousEdgeId]);
 
   return {
     expandedSections,
