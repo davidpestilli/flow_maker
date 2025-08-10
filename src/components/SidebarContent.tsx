@@ -77,25 +77,26 @@ const SidebarContent = (props: SidebarContentProps) => {
     return props.selectedNode;
   }, [props.selectedNode, props.fileData.nodes]);
 
-  // ✅ SOLUÇÃO ADICIONAL: Estado local para forçar re-renders
-  const [refreshKey, setRefreshKey] = useState(0);
+  // ✅ SOLUÇÃO ADICIONAL: Estado local para forçar re-renders (removido)
+  // const [refreshKey, setRefreshKey] = useState(0);
 
-  // ✅ Detectar mudanças no container selecionado e forçar refresh
-  useEffect(() => {
-    if (currentSelectedNode?.data.containerData) {
-      setRefreshKey(prev => prev + 1);
-      console.log('🔄 Container data mudou, forçando refresh:', {
-        nodeId: currentSelectedNode.id,
-        lanes: currentSelectedNode.data.containerData.lanes?.length || 0,
-        refreshKey
-      });
-    }
-  }, [
-    currentSelectedNode?.data.containerData?.lanes?.length,
-    currentSelectedNode?.data.containerData?.width,
-    currentSelectedNode?.data.containerData?.height,
-    currentSelectedNode?.data.containerData?.title
-  ]);
+  // ✅ Detectar mudanças no container selecionado (sem forçar refresh)
+  // Removido: useEffect que forçava refresh e causava fechamento do panel
+  // useEffect(() => {
+  //   if (currentSelectedNode?.data.containerData) {
+  //     setRefreshKey(prev => prev + 1);
+  //     console.log('🔄 Container data mudou, forçando refresh:', {
+  //       nodeId: currentSelectedNode.id,
+  //       lanes: currentSelectedNode.data.containerData.lanes?.length || 0,
+  //       refreshKey
+  //     });
+  //   }
+  // }, [
+  //   currentSelectedNode?.data.containerData?.lanes?.length,
+  //   currentSelectedNode?.data.containerData?.width,
+  //   currentSelectedNode?.data.containerData?.height,
+  //   currentSelectedNode?.data.containerData?.title
+  // ]);
 
   // Usar hooks refatorados para gerenciar estado
   const {
@@ -116,18 +117,18 @@ const SidebarContent = (props: SidebarContentProps) => {
     onDragStart
   } = useContainerLogic(currentSelectedNode, props.updateNodeData);
 
-  // ✅ ENHANCED: Wrapper para updateContainerData com callback de sincronização
+  // ✅ ENHANCED: Wrapper para updateContainerData (sem refresh forçado)
   const enhancedUpdateContainerData = React.useCallback((updates: any) => {
     console.log('📤 Enhanced updateContainerData called:', updates);
     
     // Chamar a função original
     updateContainerData(updates);
     
-    // Forçar refresh após um pequeno delay para permitir que a atualização seja processada
-    setTimeout(() => {
-      setRefreshKey(prev => prev + 1);
-      console.log('✨ Forçando refresh do sidebar após update');
-    }, 150);
+    // Removido: refresh forçado que causava fechamento do panel
+    // setTimeout(() => {
+    //   setRefreshKey(prev => prev + 1);
+    //   console.log('✨ Forçando refresh do sidebar após update');
+    // }, 150);
   }, [updateContainerData]);
 
   // Preparar props comuns para renderização com tipos corretos
@@ -195,12 +196,12 @@ const SidebarContent = (props: SidebarContentProps) => {
     props.detachableMode,
     props.setDetachableMode,
     props.onCancelDetachableOperation,
-    props.activateReconnectionMode,
-    refreshKey // ✅ Incluir refreshKey nas dependências
+    props.activateReconnectionMode
+    // refreshKey removido das dependências
   ]);
 
   return (
-    <div className="p-3 space-y-4" key={refreshKey}>
+    <div className="p-3 space-y-4">
       
       {/* ===== SEÇÃO 1: ARQUIVOS ===== */}
       <FilesSection
@@ -259,7 +260,7 @@ const SidebarContent = (props: SidebarContentProps) => {
             • Lanes: {currentSelectedNode.data.containerData.lanes?.length || 0}<br/>
             • Width: {currentSelectedNode.data.containerData.width || 'não definida'}<br/>
             • Height: {currentSelectedNode.data.containerData.height || 'não definida'}<br/>
-            • Refresh Key: {refreshKey}
+            • Refresh Key: (removido)
           </div>
         </div>
       )}
