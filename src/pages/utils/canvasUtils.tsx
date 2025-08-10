@@ -177,19 +177,7 @@ export const useCanvasUtils = () => {
 
     // Customizações específicas para paralelogramo
     if (type === 'parallelogram') {
-      newNodeData.text = "Nova anotação";
-      newNodeData.backgroundColor = "#fbbf24";
-      newNodeData.borderColor = "#f59e0b";
-      newNodeData.textColor = "#1f2937";
-      newNodeData.fontSize = 12;
-      newNodeData.textAlign = "left";
-      newNodeData.nodeWidth = "140";
-      newNodeData.nodeHeight = "120";
-      newNodeData.padding = 12;
-      newNodeData.borderWidth = 1;
-      newNodeData.borderRadius = 4;
-      newNodeData.shadowOpacity = 0.15;
-      newNodeData.nodeOpacity = 0.95;
+      newNodeData.text = "Texto";
       newNodeData.selectedIcon = "📝";
     }
 
