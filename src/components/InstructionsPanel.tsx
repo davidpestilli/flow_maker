@@ -27,7 +27,7 @@ export const InstructionsPanel = ({
     <>
       {/* Instruções de uso para visualização */}
       {showInstructions && !isEditMode && (
-        <div className="absolute top-1 right-1 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
+        <div className="absolute top-1 right-5 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -69,7 +69,7 @@ export const InstructionsPanel = ({
 
       {/* NOVO: Instruções para modo de edição */}
       {showInstructions && isEditMode && (
-        <div className="absolute top-1 right-1 bg-blue-50 border border-blue-200 p-3 rounded-lg shadow-md max-w-xs z-10">
+        <div className="absolute top-1 right-5 bg-blue-50 border border-blue-200 p-3 rounded-lg shadow-md max-w-xs z-10">
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -92,7 +92,7 @@ export const InstructionsPanel = ({
 
       {/* Instruções de uso para sub-fluxograma */}
       {isSubFlow && showSubFlowInstructions && (
-        <div className="absolute top-36 right-1 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
+        <div className="absolute top-36 right-5 bg-white p-3 rounded-lg shadow-md border max-w-xs z-10">
           <button
             onClick={(e) => {
               e.stopPropagation();

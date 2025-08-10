@@ -156,3 +156,12 @@ html, body {
   transform: rotate(-2deg) !important;
   z-index: 1000;
 }
+
+/* Ocultar link de atribuição do React Flow */
+.react-flow__attribution {
+  display: none !important;
+}
+
+.react-flow__panel.react-flow__attribution {
+  display: none !important;
+}

@@ -242,6 +242,30 @@ const FlowCard: React.FC<FlowCardProps> = ({
 
   const folderInfo = foldersEnabled ? getCurrentFolderInfo() : null;
 
+  // =============== FUNÇÃO PARA IDENTIFICAR TIPO DE FLUXO ===============
+  const getFlowType = () => {
+    // Verificar se este fluxo está inserido como nó em outro fluxo
+    const isSubFlow = allFlows.some(otherFlow => 
+      otherFlow.id !== flow.id && 
+      otherFlow.nodes.some(node => 
+        node.data?.subFlowId === flow.id || 
+        node.data?.linkedFlowId === flow.id ||
+        (node.data?.content && typeof node.data.content === 'string' && 
+         node.data.content.includes(flow.id))
+      )
+    );
+
+    return {
+      type: isSubFlow ? 'sub' : 'main',
+      label: isSubFlow ? 'Sub-fluxo' : 'Principal',
+      color: isSubFlow ? '#7c3aed' : '#059669',
+      bgColor: isSubFlow ? '#f3e8ff' : '#dcfce7',
+      icon: isSubFlow ? '🔗' : '📋'
+    };
+  };
+
+  const flowType = getFlowType();
+
   return (
     <div style={cardStyle}>
       
@@ -255,15 +279,39 @@ const FlowCard: React.FC<FlowCardProps> = ({
         
         {/* Título e informações */}
         <div style={{ flex: 1 }}>
-          <h3 style={{
-            margin: '0 0 8px 0',
-            fontSize: '1.125rem',
-            fontWeight: '600',
-            color: '#1f2937',
-            lineHeight: '1.2'
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            marginBottom: '8px'
           }}>
-            {flow.title}
-          </h3>
+            <h3 style={{
+              margin: 0,
+              fontSize: '1.125rem',
+              fontWeight: '600',
+              color: '#1f2937',
+              lineHeight: '1.2'
+            }}>
+              {flow.title}
+            </h3>
+            
+            {/* 🆕 BADGE DE TIPO DE FLUXO */}
+            <span style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: '2px 8px',
+              backgroundColor: flowType.bgColor,
+              color: flowType.color,
+              borderRadius: '12px',
+              fontSize: '0.7rem',
+              fontWeight: '600',
+              border: `1px solid ${flowType.color}20`
+            }}>
+              <span>{flowType.icon}</span>
+              <span>{flowType.label}</span>
+            </span>
+          </div>
           
           {/* 🆕 INDICADOR DE PASTA - só mostra se folders estiver habilitado */}
           {foldersEnabled && folderInfo && (

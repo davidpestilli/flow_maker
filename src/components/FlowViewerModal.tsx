@@ -65,131 +65,120 @@ const FlowViewerModal = ({ viewingFlow, publishedFlows, onClose }: FlowViewerMod
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        backgroundColor: 'white',
         zIndex: 50
       }}
-      onClick={onClose}
     >
       <div 
         style={{
-          backgroundColor: 'white',
-          borderRadius: '8px',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-          width: '95vw',
-          height: '90vh',
-          overflow: 'hidden'
+          width: '100vw',
+          height: '100vh',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column'
         }}
-        onClick={(e) => e.stopPropagation()}
       >
-        {/* Header do Modal */}
+        {/* Header do Modal - Fullscreen */}
         <div style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '16px',
-          borderBottom: '1px solid #e5e7eb',
-          backgroundColor: '#f9fafb'
+          padding: '12px 20px',
+          borderBottom: '2px solid #e5e7eb',
+          backgroundColor: '#1f2937',
+          color: 'white',
+          minHeight: '60px'
         }}>
-          <h3 style={{ fontSize: '1.125rem', fontWeight: '600', color: '#1f2937', margin: 0 }}>
-            🎯 {viewingFlow.title} - Modo Interativo
-          </h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: 'white', margin: 0 }}>
+              🎯 {viewingFlow.title}
+            </h3>
+            <span style={{
+              fontSize: '0.875rem',
+              color: '#10b981',
+              backgroundColor: '#064e3b',
+              padding: '4px 12px',
+              borderRadius: '20px',
+              fontWeight: '500'
+            }}>
+              Modo Interativo Fullscreen
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             {/* Botão Download PNG */}
             <button
               onClick={handleDownloadPng}
               disabled={isDownloadingPng}
               style={{
-                padding: '6px 12px',
-                borderRadius: '6px',
-                border: '1px solid #8b5cf6',
-                backgroundColor: isDownloadingPng ? '#a78bfa' : '#8b5cf6',
+                padding: '8px 16px',
+                borderRadius: '8px',
+                border: 'none',
+                backgroundColor: isDownloadingPng ? '#7c3aed' : '#8b5cf6',
                 color: 'white',
-                fontSize: '0.75rem',
-                fontWeight: '500',
+                fontSize: '0.875rem',
+                fontWeight: '600',
                 cursor: isDownloadingPng ? 'not-allowed' : 'pointer',
                 transition: 'all 0.2s',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '4px'
+                gap: '6px',
+                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
               }}
               title="Baixar PNG do fluxograma completo"
             >
               {isDownloadingPng ? (
-                <>⏳ Gerando...</>
+                <>⏳ Gerando PNG...</>
               ) : (
-                <>🖼️ Baixar PNG</>
+                <>🖼️ Download PNG</>
               )}
             </button>
             
-            <span style={{
-              fontSize: '0.75rem',
-              color: '#6b7280',
-              backgroundColor: '#f3f4f6',
-              padding: '2px 8px',
-              borderRadius: '4px'
-            }}>
-              ESC para fechar
-            </span>
             <button
               onClick={onClose}
               style={{
-                color: '#9ca3af',
-                fontSize: '1.25rem',
+                color: '#ef4444',
+                fontSize: '1.5rem',
                 fontWeight: 'bold',
-                width: '32px',
-                height: '32px',
+                width: '40px',
+                height: '40px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: '50%',
-                border: 'none',
+                borderRadius: '8px',
+                border: '2px solid #ef4444',
                 backgroundColor: 'transparent',
                 cursor: 'pointer',
                 transition: 'all 0.2s'
               }}
-              title="Fechar (ESC)"
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#ef4444';
+                e.currentTarget.style.color = 'white';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = '#ef4444';
+              }}
+              title="Fechar Fullscreen (ESC)"
             >
               ✕
             </button>
           </div>
         </div>
         
-        {/* Área do Visualizador */}
-        <div style={{ height: 'calc(90vh - 80px)', position: 'relative' }}>
+        {/* Área do Visualizador - Fullscreen */}
+        <div style={{ 
+          flex: 1, 
+          position: 'relative',
+          height: 'calc(100vh - 60px)',
+          backgroundColor: '#f8fafc'
+        }}>
           <InteractiveFlowViewer
             flow={viewingFlow}
             publishedFlows={publishedFlows}
             onClose={onClose}
           />
           
-          {/* Botão de Fechar Flutuante */}
-          <button
-            onClick={onClose}
-            style={{
-              position: 'absolute',
-              top: '16px',
-              left: '16px',
-              backgroundColor: '#ef4444',
-              color: 'white',
-              padding: '8px 12px',
-              borderRadius: '8px',
-              boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
-              transition: 'background-color 0.2s',
-              zIndex: 10,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              border: 'none',
-              cursor: 'pointer'
-            }}
-            title="Fechar visualizador (ESC)"
-          >
-            <span>✕</span>
-            <span style={{ fontSize: '0.875rem' }}>Fechar</span>
-          </button>
+          
         </div>
       </div>
     </div>

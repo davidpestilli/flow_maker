@@ -138,6 +138,9 @@ export const InteractiveFlowViewerContent = ({
           />
           <Controls 
             showInteractive={false}
+            showZoom={false}
+            showFitView={false}
+            style={{ display: 'none' }}
           />
         </ReactFlow>
       </div>
