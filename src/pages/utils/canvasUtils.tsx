@@ -175,8 +175,8 @@ export const useCanvasUtils = () => {
       };
     }
 
-    // Customizações específicas para post-it
-    if (type === 'postit') {
+    // Customizações específicas para paralelogramo
+    if (type === 'parallelogram') {
       newNodeData.text = "Nova anotação";
       newNodeData.backgroundColor = "#fbbf24";
       newNodeData.borderColor = "#f59e0b";

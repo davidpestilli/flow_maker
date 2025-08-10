@@ -142,18 +142,18 @@ html, body {
   cursor: grabbing;
 }
 
-.postit-node {
+.parallelogram-node {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.postit-node:hover {
-  transform: translateY(-1px) rotate(0.5deg);
+.parallelogram-node:hover {
+  transform: translateY(-1px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15) !important;
 }
 
-/* Animação de "grudado" quando arrastando */
-.postit-dragging {
-  transform: rotate(-2deg) !important;
+/* Animação quando arrastando */
+.parallelogram-dragging {
+  transform: skewX(-5deg) !important;
   z-index: 1000;
 }
 

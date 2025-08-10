@@ -131,21 +131,16 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
                   <span className="text-gray-700">Losango</span>
                 </div>
 
-                {/* Post-it */}
+                {/* Paralelogramo */}
                 <div
                   className="p-3 bg-white border rounded text-center cursor-move hover:bg-gray-50 transition-colors text-xs flex flex-col items-center space-y-1"
-                  onDragStart={(e) => onDragStart(e, "postit")}
+                  onDragStart={(e) => onDragStart(e, "parallelogram")}
                   draggable
                 >
                   <svg width="20" height="16" viewBox="0 0 20 16" className="text-yellow-500">
-                    <rect x="1" y="3" width="15" height="12" fill="currentColor" opacity="0.3" rx="1"/>
-                    <path d="M13,3 L16,3 L16,6 L13,3" fill="currentColor" opacity="0.6"/>
-                    <rect x="1" y="3" width="15" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" rx="1"/>
-                    <line x1="3" y1="7" x2="12" y2="7" stroke="currentColor" strokeWidth="0.5" opacity="0.4"/>
-                    <line x1="3" y1="9" x2="10" y2="9" stroke="currentColor" strokeWidth="0.5" opacity="0.4"/>
-                    <line x1="3" y1="11" x2="11" y2="11" stroke="currentColor" strokeWidth="0.5" opacity="0.4"/>
+                    <polygon points="3,1 19,1 17,15 1,15" fill="none" stroke="currentColor" strokeWidth="2"/>
                   </svg>
-                  <span className="text-gray-700">Post-it</span>
+                  <span className="text-gray-700">Paralelogramo</span>
                 </div>
               </div>
             </div>

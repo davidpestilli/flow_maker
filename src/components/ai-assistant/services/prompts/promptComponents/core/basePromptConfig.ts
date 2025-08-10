@@ -15,7 +15,7 @@ export class BasePromptConfig {
     square: 'Para processos, ações, atividades', 
     triangle: 'Para decisões, bifurcações, condições (NUNCA use "diamond")',
     circle: 'Para conectores, referências',
-    postit: 'Para anotações, observações'
+    parallelogram: 'Para anotações, observações'
   };
 
   /**

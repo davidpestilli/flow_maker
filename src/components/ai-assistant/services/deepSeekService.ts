@@ -14,7 +14,7 @@ interface FlowSchema {
   steps: Array<{
     id: string;
     type: 'start' | 'process' | 'decision' | 'end' | 'subprocess';
-    shape: 'ellipse' | 'square' | 'triangle' | 'circle' | 'diamond' | 'postit';
+    shape: 'ellipse' | 'square' | 'triangle' | 'circle' | 'diamond' | 'parallelogram';
     text: string;
     position: number;
     branches?: Array<{
@@ -59,7 +59,7 @@ FORMAS DISPONÍVEIS (NÃO EXISTE DIAMOND):
 - square: Para processos, ações, atividades
 - triangle: Para decisões, bifurcações, condições (NUNCA diamond)
 - circle: Para conectores, referências
-- postit: Para anotações, observações
+- parallelogram: Para anotações, observações
 
 TIPOS DE ETAPAS:
 - start: Início do processo (sempre ellipse)
