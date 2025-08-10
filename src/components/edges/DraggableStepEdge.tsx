@@ -449,36 +449,69 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
         </text>
       )}
 
-      {/* Renderização do texto da conexão */}
+      {/* Renderização do texto da conexão com fundo igual às conexões normais */}
       {data.label && data.label.length > 0 && !isEditing && (
-        <text
-          x={dragPoint.x}
-          y={dragPoint.y - 15}
-          textAnchor="middle"
-          dominantBaseline="middle"
-          fontSize={data.labelFontSize || 12}
-          fill={data.labelColor || '#374151'}
-          style={{ pointerEvents: 'all', userSelect: 'none', cursor: 'pointer' }}
-          onDoubleClick={handleLabelDoubleClick}
-        >
-          {data.label}
-        </text>
+        <>
+          {/* Fundo branco com borda igual às conexões normais */}
+          <rect
+            x={dragPoint.x - (data.label.length * (data.labelFontSize || 12) * 0.3) - ((data.labelFontSize || 12) * 0.6)}
+            y={dragPoint.y - (data.labelFontSize || 12) * 0.7}
+            width={data.label.length * (data.labelFontSize || 12) * 0.6 + ((data.labelFontSize || 12) * 1.2)}
+            height={(data.labelFontSize || 12) * 1.4}
+            fill="rgba(255, 255, 255, 0.9)"
+            stroke="rgba(0,0,0,0.1)"
+            strokeWidth={1}
+            rx={(data.labelFontSize || 12) * 0.2}
+            ry={(data.labelFontSize || 12) * 0.2}
+            style={{ pointerEvents: 'all', cursor: 'pointer' }}
+            onDoubleClick={handleLabelDoubleClick}
+          />
+          {/* Texto centralizado */}
+          <text
+            x={dragPoint.x}
+            y={dragPoint.y}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize={data.labelFontSize || 12}
+            fill={data.labelColor || '#374151'}
+            style={{ pointerEvents: 'all', userSelect: 'none', cursor: 'pointer' }}
+            onDoubleClick={handleLabelDoubleClick}
+          >
+            {data.label}
+          </text>
+        </>
       )}
 
       {/* Placeholder para adicionar texto quando não há label */}
       {(!data.label || data.label.length === 0) && !isEditing && selected && (
-        <text
-          x={dragPoint.x}
-          y={dragPoint.y - 15}
-          textAnchor="middle"
-          dominantBaseline="middle"
-          fontSize={10}
-          fill="#9CA3AF"
-          style={{ pointerEvents: 'all', userSelect: 'none', cursor: 'pointer' }}
-          onDoubleClick={handleLabelDoubleClick}
-        >
-          Duplo clique para adicionar texto
-        </text>
+        <>
+          {/* Fundo semi-transparente para o placeholder */}
+          <rect
+            x={dragPoint.x - 85}
+            y={dragPoint.y - 8}
+            width={170}
+            height={16}
+            fill="rgba(255, 255, 255, 0.7)"
+            stroke="rgba(156, 163, 175, 0.3)"
+            strokeWidth={1}
+            rx={2}
+            ry={2}
+            style={{ pointerEvents: 'all', cursor: 'pointer' }}
+            onDoubleClick={handleLabelDoubleClick}
+          />
+          <text
+            x={dragPoint.x}
+            y={dragPoint.y}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize={10}
+            fill="#9CA3AF"
+            style={{ pointerEvents: 'all', userSelect: 'none', cursor: 'pointer' }}
+            onDoubleClick={handleLabelDoubleClick}
+          >
+            Duplo clique para adicionar texto
+          </text>
+        </>
       )}
 
       {/* Renderização da edição inline usando EdgeLabelRenderer */}
@@ -487,7 +520,7 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
           <div
             style={{
               position: 'absolute',
-              transform: `translate(-50%, -50%) translate(${dragPoint.x}px, ${dragPoint.y - 15}px)`,
+              transform: `translate(-50%, -50%) translate(${dragPoint.x}px, ${dragPoint.y}px)`,
               zIndex: 1000,
               pointerEvents: 'all',
             }}
