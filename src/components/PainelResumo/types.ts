@@ -118,6 +118,7 @@ export interface SectionProps {
   detachableMode?: boolean;
   setDetachableMode?: (mode: boolean) => void;
   onCancelDetachableOperation?: () => void;
+  activateReconnectionMode?: (mode: any, edgeId?: string) => void;
 }
 
 // Interface para lógica de container

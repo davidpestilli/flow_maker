@@ -15,12 +15,15 @@ export const useEdgeInteractionHandlers = (
   setOriginalEdge: any,
   setMousePosition: any
 ) => {
-  // Handler para cliques em edges
-  const handleEdgeClick = useCallback((event: React.MouseEvent, edge: Edge) => {
-    console.log('🔗 Edge clicada - DEBUG:', {
+  // Handler para cliques em edges com modo específico
+  const handleEdgeClickWithMode = useCallback((event: React.MouseEvent, edge: Edge, specificMode?: ReconnectionMode) => {
+    const modeToUse = specificMode || reconnectionMode;
+    console.log('🔗 Edge clicada com modo específico - DEBUG:', {
       edgeId: edge.id,
       detachableMode,
       reconnectionMode,
+      specificMode,
+      modeToUse,
       draggedEdge: !!draggedEdge
     });
 
@@ -30,7 +33,10 @@ export const useEdgeInteractionHandlers = (
     if (detachableMode && !draggedEdge) {
       event.preventDefault();
       
-      console.log('✅ Iniciando desacoplamento da edge:', edge.id, 'modo:', reconnectionMode);
+      console.log('✅ Iniciando desacoplamento da edge:', edge.id, 'modo:', modeToUse);
+      
+      // Armazenar o modo específico na edge removida
+      const edgeWithMode = { ...edge, reconnectionMode: modeToUse };
       
       // Remover edge do canvas e iniciar modo de drag
       setEdges((eds: Edge[]) => {
@@ -38,7 +44,7 @@ export const useEdgeInteractionHandlers = (
         return eds.filter(e => e.id !== edge.id);
       });
       setDraggedEdge(edge.id);
-      setOriginalEdge(edge);
+      setOriginalEdge(edgeWithMode);
       
       // Capturar posição inicial do mouse
       setMousePosition({
@@ -92,6 +98,12 @@ export const useEdgeInteractionHandlers = (
     );
   }, [detachableMode, draggedEdge, setEdges, onNodeSelect, onEdgeSelect, setNodes, setDraggedEdge, setOriginalEdge, setMousePosition]);
 
+  // Handler para cliques em edges (versão original que usa o modo global)
+  const handleEdgeClick = useCallback((event: React.MouseEvent, edge: Edge) => {
+    return handleEdgeClickWithMode(event, edge);
+  }, [handleEdgeClickWithMode]);
+
+
   // Listener para auto-detach evento
   useEffect(() => {
     const handleAutoDetach = (event: CustomEvent) => {
@@ -126,6 +138,7 @@ export const useEdgeInteractionHandlers = (
   }, [detachableMode, handleEdgeClick, setEdges]);
 
   return {
-    handleEdgeClick
+    handleEdgeClick,
+    handleEdgeClickWithMode
   };
 };

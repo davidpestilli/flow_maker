@@ -107,6 +107,7 @@ export const useCanvasHandlers = (
     
     // Edge interaction handlers
     handleEdgeClick: edgeInteractionHandlers.handleEdgeClick,
+    handleEdgeClickWithMode: edgeInteractionHandlers.handleEdgeClickWithMode,
     
     // Canvas interaction handlers
     handlePaneClick: canvasInteractionHandlers.handlePaneClick,

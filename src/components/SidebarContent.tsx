@@ -53,6 +53,7 @@ interface SidebarContentProps {
   detachableMode?: boolean;
   setDetachableMode?: (mode: boolean) => void;
   onCancelDetachableOperation?: () => void;
+  activateReconnectionMode?: (mode: any, edgeId?: string) => void;
 }
 
 const SidebarContent = (props: SidebarContentProps) => {
@@ -161,7 +162,8 @@ const SidebarContent = (props: SidebarContentProps) => {
     // Props para o sistema de reconexão
     detachableMode: props.detachableMode,
     setDetachableMode: props.setDetachableMode,
-    onCancelDetachableOperation: props.onCancelDetachableOperation
+    onCancelDetachableOperation: props.onCancelDetachableOperation,
+    activateReconnectionMode: props.activateReconnectionMode
   }), [
     currentSelectedNode,
     props.selectedEdge,
@@ -193,6 +195,7 @@ const SidebarContent = (props: SidebarContentProps) => {
     props.detachableMode,
     props.setDetachableMode,
     props.onCancelDetachableOperation,
+    props.activateReconnectionMode,
     refreshKey // ✅ Incluir refreshKey nas dependências
   ]);
 

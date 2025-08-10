@@ -97,6 +97,7 @@ export const CriacaoCanvas = ({
     handleNodeMouseLeave,
     handleNodesChange,
     handleEdgeClick,
+    handleEdgeClickWithMode,
     handlePaneClick,
     handleSelectionChange
   } = useCanvasHandlers(
@@ -136,11 +137,11 @@ export const CriacaoCanvas = ({
         clientY: window.innerHeight / 2
       } as any;
       
-      handleEdgeClick(fakeEvent, targetEdge);
+      handleEdgeClickWithMode(fakeEvent, targetEdge, mode);
     } else {
       console.warn('❌ Não foi possível executar detaching:', { targetEdge: !!targetEdge, detachableMode });
     }
-  }, [edges, detachableMode, handleEdgeClick]);
+  }, [edges, detachableMode, handleEdgeClickWithMode]);
 
   // Atualizar nodeTypes com os handlers corretos
   const updatedNodeTypes = useNodeFactory(handleNodeTextUpdate, handleContainerDataUpdate).nodeTypes;

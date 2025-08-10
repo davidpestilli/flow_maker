@@ -25,16 +25,53 @@ export const useNodeInteractionHandlers = (
     if (detachableMode && draggedEdge && originalEdge) {
       event.preventDefault();
       
-      // Validar se pode reconectar (não pode conectar nó a ele mesmo)
-      if (node.id === originalEdge.source) {
-        console.log('❌ Não é possível conectar nó a ele mesmo');
+      // Verificar o modo de reconexão primeiro
+      const reconnectionMode = (originalEdge as any).reconnectionMode || 'target';
+      
+      console.log('🔍 Iniciando reconexão:', {
+        edgeId: draggedEdge,
+        modo: reconnectionMode,
+        novoNo: node.id,
+        originalSource: originalEdge.source,
+        originalTarget: originalEdge.target
+      });
+      
+      // Validação inteligente de auto-conexão baseada no modo
+      let isInvalidConnection = false;
+      let invalidReason = '';
+      
+      if (reconnectionMode === 'source') {
+        // Reconectando origem: não pode conectar ao próprio target original
+        if (node.id === originalEdge.target) {
+          isInvalidConnection = true;
+          invalidReason = 'Não é possível conectar a origem ao mesmo nó que já é o destino';
+        }
+      } else {
+        // Reconectando destino: não pode conectar ao próprio source original  
+        if (node.id === originalEdge.source) {
+          isInvalidConnection = true;
+          invalidReason = 'Não é possível conectar o destino ao mesmo nó que já é a origem';
+        }
+      }
+      
+      if (isInvalidConnection) {
+        console.log('❌', invalidReason);
         return;
       }
       
-      // Verificar se já existe conexão
-      const existingConnection = edges.find(e => 
-        e.source === originalEdge.source && e.target === node.id
-      );
+      // Verificar se já existe conexão baseada no modo de reconexão
+      let existingConnection;
+      if (reconnectionMode === 'source') {
+        // Verificar se já existe conexão do novo nó para o target original
+        existingConnection = edges.find(e => 
+          e.source === node.id && e.target === originalEdge.target
+        );
+      } else {
+        // Verificar se já existe conexão do source original para o novo nó
+        existingConnection = edges.find(e => 
+          e.source === originalEdge.source && e.target === node.id
+        );
+      }
       
       if (existingConnection) {
         console.log('❌ Já existe uma conexão entre estes nós');
@@ -106,21 +143,52 @@ export const useNodeInteractionHandlers = (
         targetHandle = 'left'; // Fallback seguro
       }
       
-      // Criar nova edge reconectada
-      const reconnectedEdge: Edge = {
-        ...originalEdge,
-        target: node.id,
-        targetHandle: targetHandle // Handle específico escolhido pelo usuário
-      };
+      console.log('🔄 Modo de reconexão detectado:', reconnectionMode);
       
-      console.log('✅ Reconectando edge:', {
-        from: originalEdge.source,
-        to: node.id,
-        targetHandle: targetHandle,
+      // Criar nova edge reconectada baseada no modo
+      let reconnectedEdge: Edge;
+      
+      if (reconnectionMode === 'source') {
+        // Reconectar a ORIGEM da edge
+        reconnectedEdge = {
+          ...originalEdge,
+          source: node.id,
+          sourceHandle: targetHandle // O handle onde o usuário clicou no novo nó
+        };
+        console.log('✅ Reconectando ORIGEM da edge:', {
+          de: originalEdge.source,
+          para: node.id,
+          mantendoDestino: originalEdge.target,
+          sourceHandle: targetHandle
+        });
+      } else {
+        // Reconectar o DESTINO da edge (comportamento padrão)
+        reconnectedEdge = {
+          ...originalEdge,
+          target: node.id,
+          targetHandle: targetHandle // Handle específico escolhido pelo usuário
+        };
+        console.log('✅ Reconectando DESTINO da edge:', {
+          mantendoOrigem: originalEdge.source,
+          de: originalEdge.target,
+          para: node.id,
+          targetHandle: targetHandle
+        });
+      }
+      
+      // Limpar o modo de reconexão da edge
+      delete (reconnectedEdge as any).reconnectionMode;
+      
+      console.log('✅ Edge reconectada:', {
+        modo: reconnectionMode,
         edgeId: draggedEdge,
-        clickPosition: { x: clickX, y: clickY },
-        detectedHandle: closestHandle,
-        originalTargetHandle: originalEdge.targetHandle
+        novoNo: node.id,
+        handle: targetHandle,
+        originalSource: originalEdge.source,
+        originalTarget: originalEdge.target,
+        newSource: reconnectedEdge.source,
+        newTarget: reconnectedEdge.target,
+        clickPosition: { x: clickX, y: clickY }
       });
       
       // Adicionar nova edge e limpar estado
@@ -176,9 +244,26 @@ export const useNodeInteractionHandlers = (
   // Handlers para hover em nós (modo desacoplável)
   const handleNodeMouseEnter = useCallback((event: React.MouseEvent, node: Node) => {
     if (detachableMode && draggedEdge && originalEdge) {
-      // Validar se é um target válido
-      if (node.id !== originalEdge.source) {
+      // Verificar modo de reconexão e validar target apropriado
+      const reconnectionMode = (originalEdge as any).reconnectionMode || 'target';
+      
+      let isValidTarget = false;
+      
+      if (reconnectionMode === 'source') {
+        // Para reconexão de origem: qualquer nó exceto o destino atual
+        isValidTarget = node.id !== originalEdge.target;
+      } else {
+        // Para reconexão de destino: qualquer nó exceto a origem atual
+        isValidTarget = node.id !== originalEdge.source;
+      }
+      
+      if (isValidTarget) {
         setHoveredNode(node.id);
+        console.log('🎯 Hover válido:', { 
+          modo: reconnectionMode, 
+          novoNo: node.id, 
+          original: reconnectionMode === 'source' ? originalEdge.target : originalEdge.source 
+        });
       }
     }
   }, [detachableMode, draggedEdge, originalEdge, setHoveredNode]);

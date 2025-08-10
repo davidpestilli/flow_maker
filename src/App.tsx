@@ -200,7 +200,6 @@ const App: React.FC = () => {
                   onCancelDetachableOperation={cancelDetachableOperation}
                   activateReconnectionMode={activateReconnectionMode}
                   reconnectionMode={reconnectionMode}
-                  startEdgeDetaching={registerStartEdgeDetaching}
                 />
               </div>
               
