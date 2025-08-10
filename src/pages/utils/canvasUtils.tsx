@@ -177,8 +177,7 @@ export const useCanvasUtils = () => {
 
     // Customizações específicas para paralelogramo
     if (type === 'parallelogram') {
-      newNodeData.text = "Texto";
-      newNodeData.selectedIcon = "📝";
+      newNodeData.text = "parallelogram";
     }
 
     const newNode: Node = {

@@ -619,7 +619,7 @@ case "diamond": {
 
 case 'parallelogram': {
   const { width, height } = getDimensions(156, 156); // Mantém área quadrada para conexões
-  const skewOffset = 20; // Deslocamento para criar o efeito paralelo
+  const skewOffset = 12; // Deslocamento ainda menor
   
   return (
     <div 
@@ -638,25 +638,87 @@ case 'parallelogram': {
       }}
       onDoubleClick={handleDoubleClick}
     >
-      {/* Paralelogramo visual com todas as propriedades */}
-      <div
-        className="shadow-md"
+      <svg 
+        viewBox={`0 0 ${width} ${height}`} 
+        className="w-full h-full"
         style={{
-          ...baseStyle, // Todos os estilos originais
-          width: `${width * 0.9}px`,    // 90% = ~140px 
-          height: `${height * 0.65}px`, // 65% = ~101px
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          position: 'relative',
-          // Manter todas as propriedades visuais
-          border: `${baseStyle.borderWidth || 2}px solid ${baseStyle.borderColor}`,
-          backgroundColor: baseStyle.backgroundColor,
-          // Usar clip-path para criar formato de paralelogramo
-          clipPath: `polygon(${skewOffset}px 0, 100% 0, calc(100% - ${skewOffset}px) 100%, 0 100%)`,
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          filter: hasShadow ? `drop-shadow(0 4px 6px rgba(0, 0, 0, ${shadowOpacity}))` : 'none',
         }}
       >
-        {renderTextContent()}
+        <polygon
+          points={`${20},${height * 0.175} ${width * 0.9},${height * 0.175} ${width * 0.9 - 20},${height * 0.825} ${0},${height * 0.825}`}
+          fill={backgroundColor}
+          stroke={selected ? "#3b82f6" : borderColor}
+          strokeWidth={selected ? Math.max(borderWidth, 3) : borderWidth}
+          className="transition-all duration-200"
+        />
+      </svg>
+      
+      <div 
+        className="absolute inset-0 flex items-center justify-center pointer-events-none"
+        style={{
+          padding: `${padding}px`,
+        }}
+      >
+        {/* Renderização condicional do input de edição */}
+        {isEditing ? (
+          <input
+            ref={inputRef}
+            value={editingText}
+            onChange={handleInputChange}
+            onBlur={handleBlur}
+            onKeyDown={handleKeyDown}
+            style={{
+              background: 'rgba(255, 255, 255, 0.95)',
+              border: '2px solid #3b82f6',
+              borderRadius: '4px',
+              outline: 'none',
+              padding: '4px 8px',
+              fontSize: `${fontSize}px`,
+              fontFamily,
+              fontWeight: isBold ? 'bold' : 'normal',
+              fontStyle: isItalic ? 'italic' : 'normal',
+              color: textColor,
+              textAlign: 'center',
+              width: '70%',
+              maxWidth: `${width - 60}px`,
+              pointerEvents: 'auto',
+            }}
+          />
+        ) : (
+          <div
+            style={{
+              ...getTextStyle(),
+              textAlign: textAlign as any,
+              width: '70%',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              wordBreak: 'break-word' as any,
+              lineHeight: '1.2',
+            }}
+          >
+            {selectedIcon && (
+              <span style={{ 
+                marginBottom: '4px',
+                flexShrink: 0,
+                fontSize: `${fontSize * 0.9}px`
+              }}>
+                {selectedIcon}
+              </span>
+            )}
+            <span style={{
+              whiteSpace: 'pre-line',
+              textAlign: 'center'
+            }}>
+              {text.includes(' ') ? text.replace(' ', '\n') : text}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
