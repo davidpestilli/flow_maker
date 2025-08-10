@@ -119,6 +119,18 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
                   <span className="text-gray-700">Triângulo</span>
                 </div>
 
+                {/* Losango */}
+                <div
+                  className="p-3 bg-white border rounded text-center cursor-move hover:bg-gray-50 transition-colors text-xs flex flex-col items-center space-y-1"
+                  onDragStart={(e) => onDragStart(e, "diamond")}
+                  draggable
+                >
+                  <svg width="18" height="18" viewBox="0 0 18 18" className="text-red-500">
+                    <polygon points="9,1 17,9 9,17 1,9" fill="none" stroke="currentColor" strokeWidth="2"/>
+                  </svg>
+                  <span className="text-gray-700">Losango</span>
+                </div>
+
                 {/* Post-it */}
                 <div
                   className="p-3 bg-white border rounded text-center cursor-move hover:bg-gray-50 transition-colors text-xs flex flex-col items-center space-y-1"

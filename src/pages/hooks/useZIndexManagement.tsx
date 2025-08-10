@@ -17,7 +17,7 @@ export const useZIndexManagement = (nodes: Node[]) => {
 
       // Força nós normais para z-index alto
       const normalNodes = document.querySelectorAll(
-        '.react-flow__node[data-id*="square-"], .react-flow__node[data-id*="circle-"], .react-flow__node[data-id*="ellipse-"], .react-flow__node[data-id*="triangle-"], .react-flow__node[data-id*="postit-"]'
+        '.react-flow__node[data-id*="square-"], .react-flow__node[data-id*="circle-"], .react-flow__node[data-id*="ellipse-"], .react-flow__node[data-id*="triangle-"], .react-flow__node[data-id*="diamond-"], .react-flow__node[data-id*="postit-"]'
       );
       
       normalNodes.forEach(node => {

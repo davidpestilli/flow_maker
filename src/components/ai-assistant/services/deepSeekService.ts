@@ -14,7 +14,7 @@ interface FlowSchema {
   steps: Array<{
     id: string;
     type: 'start' | 'process' | 'decision' | 'end' | 'subprocess';
-    shape: 'ellipse' | 'square' | 'triangle' | 'circle' | 'postit';
+    shape: 'ellipse' | 'square' | 'triangle' | 'circle' | 'diamond' | 'postit';
     text: string;
     position: number;
     branches?: Array<{
