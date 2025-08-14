@@ -1,11 +1,17 @@
-// supabase.ts - Configuração do cliente Supabase (Atualizado com suporte a containers)
+// supabase.ts - Configuração do cliente Supabase (Atualizado com suporte a containers e auth)
 import { createClient } from '@supabase/supabase-js'
 // import type { ContainerType } from './types/containers' // Comentado até ser implementado
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+  }
+})
 
 // Tipos para o banco de dados (atualizados para containers)
 export interface FlowRecord {
@@ -51,7 +57,7 @@ export interface FlowRecord {
   created_at: string
   updated_at: string
   published_at: string
-  user_id?: string
+  user_id: string | null
   is_public: boolean
   tags?: string[]
   category?: string

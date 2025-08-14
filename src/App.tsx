@@ -17,6 +17,14 @@ import Publisher from './pages/Publisher';
 import PublicViewerPage from './pages/PublicViewerPage';
 import AIAssistantWindow from './components/AIAssistantWindow';
 
+// Importar contexto de autenticação
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+
+// Componente de teste removido - não mais necessário
+
+// Importar tela de login simples
+import { SimpleLoginPage } from './components/SimpleLoginPage';
+
 // Importar tipos necessários
 import type { Node, Edge } from 'reactflow';
 
@@ -24,10 +32,9 @@ import type { Node, Edge } from 'reactflow';
 import './index.css';
 
 /**
- * Componente principal da aplicação
- * Integra completamente o sistema de folders com todas as funcionalidades existentes
+ * Componente principal da aplicação com autenticação obrigatória
  */
-const App: React.FC = () => {
+const AppContent: React.FC = () => {
   
   // =============== ESTADO PRINCIPAL DA APLICAÇÃO ===============
   const appState = useAppState();
@@ -365,7 +372,169 @@ const App: React.FC = () => {
           box-shadow: 0 0 20px rgba(59, 130, 246, 0.6);
         }
       `}</style>
+
     </div>
+  );
+};
+
+/**
+ * Componente App principal com lógica de autenticação
+ */
+const App: React.FC = () => {
+  return (
+    <AuthProvider>
+      <AppWithAuth />
+    </AuthProvider>
+  );
+};
+
+/**
+ * Componente que decide se mostra WelcomePage ou AppContent baseado na autenticação
+ */
+const AppWithAuth: React.FC = () => {
+  const { user, loading, isFirstLogin, clearFirstLogin } = useAuth();
+  const [currentRoute, setCurrentRoute] = useState<'creator' | 'publisher' | 'public-view'>('creator');
+  const [publicFlowId, setPublicFlowId] = useState<string | null>(null);
+  const [showWelcomeMessage, setShowWelcomeMessage] = useState(false);
+
+  // Verificar se é uma URL pública
+  useEffect(() => {
+    const checkRoute = () => {
+      const hash = window.location.hash;
+      const viewPatterns = [
+        /#\/view\/(.+)/, 
+        /\?\/view\/(.+)/, 
+        /#view\/(.+)/, 
+      ];
+      
+      for (const pattern of viewPatterns) {
+        const match = hash.match(pattern);
+        if (match && match[1]) {
+          const flowId = match[1];
+          setCurrentRoute('public-view');
+          setPublicFlowId(flowId);
+          return;
+        }
+      }
+      
+      // Reset para creator se não for URL pública
+      setCurrentRoute('creator');
+      setPublicFlowId(null);
+    };
+
+    checkRoute();
+
+    const handleHashChange = () => checkRoute();
+    const handlePopState = () => checkRoute();
+
+    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handlePopState);
+    
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  // Mostrar mensagem de boas-vindas após primeiro login
+  useEffect(() => {
+    if (isFirstLogin && user) {
+      setShowWelcomeMessage(true);
+      clearFirstLogin();
+      
+      // Esconder mensagem após 4 segundos
+      const timer = setTimeout(() => {
+        setShowWelcomeMessage(false);
+      }, 4000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [isFirstLogin, user, clearFirstLogin]);
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <h2 className="text-xl font-semibold text-gray-700 mb-2">Carregando...</h2>
+          <p className="text-gray-500">Verificando autenticação</p>
+        </div>
+      </div>
+    );
+  }
+
+  // URLs públicas sempre funcionam, mesmo sem login
+  if (currentRoute === 'public-view' && publicFlowId) {
+    return (
+      <PublicViewerPage 
+        flowId={publicFlowId} 
+        onClose={() => {
+          setCurrentRoute('creator');
+          setPublicFlowId(null);
+          window.location.hash = '';
+        }}
+      />
+    );
+  }
+
+  // Se não está logado, mostrar SimpleLoginPage
+  if (!user) {
+    return <SimpleLoginPage />;
+  }
+
+  // Se está logado, mostrar aplicação completa
+  return (
+    <>
+      <AppContent />
+      
+      {/* Mensagem de boas-vindas após login */}
+      {showWelcomeMessage && (
+        <div className="fixed top-4 right-4 z-50 max-w-sm">
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4 shadow-lg animate-slide-in">
+            <div className="flex items-start">
+              <div className="flex-shrink-0">
+                <span className="text-green-400 text-xl">🎉</span>
+              </div>
+              <div className="ml-3">
+                <h3 className="text-sm font-medium text-green-800">
+                  Bem-vindo ao Flow Creator!
+                </h3>
+                <div className="mt-1 text-sm text-green-700">
+                  Você fez login com sucesso. Comece criando seu primeiro fluxograma na aba Creator.
+                </div>
+              </div>
+              <div className="ml-auto pl-3">
+                <button
+                  onClick={() => setShowWelcomeMessage(false)}
+                  className="inline-flex rounded-md p-1.5 text-green-500 hover:bg-green-100 focus:outline-none"
+                >
+                  <span className="sr-only">Fechar</span>
+                  ✕
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      <style>{`
+        @keyframes slide-in {
+          from {
+            transform: translateX(100%);
+            opacity: 0;
+          }
+          to {
+            transform: translateX(0);
+            opacity: 1;
+          }
+        }
+        
+        .animate-slide-in {
+          animation: slide-in 0.3s ease-out;
+        }
+      `}</style>
+    </>
   );
 };
 

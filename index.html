@@ -7,11 +7,9 @@
     <title>Flow Creator - Criador de Fluxogramas</title>
     <meta name="description" content="Crie fluxogramas interativos de forma simples e intuitiva" />
     
-    <!-- Preload crítico para performance -->
-    <link rel="preload" href="/src/main.tsx" as="script" />
-    
     <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#3b82f6" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Flow Creator" />
@@ -75,10 +73,6 @@
         <p>Por favor, habilite o JavaScript no seu navegador para usar o Flow Creator.</p>
       </div>
     </noscript>
-    
-    <!-- Scripts de teste e debug -->
-    <script src="/teste-console.js"></script>
-    <script src="/debug-folders.js"></script>
     
     <script type="module" src="/src/main.tsx"></script>
   </body>

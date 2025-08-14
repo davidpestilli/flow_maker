@@ -4,10 +4,24 @@ import type { FlowResult, FlowPublicResult, FlowAnalyticsResult } from './flowTy
 
 export class FlowPublicOperations {
   /**
+   * Obtém o ID do usuário atual
+   */
+  private static async getCurrentUserId(): Promise<string | null> {
+    const { data: { user } } = await supabase.auth.getUser();
+    return user?.id || null;
+  }
+
+  /**
    * Torna um fluxo público
    */
   static async makeFlowPublic(flowId: string): Promise<FlowPublicResult> {
     try {
+      // Obter user_id do usuário atual
+      const userId = await this.getCurrentUserId();
+      if (!userId) {
+        return { success: false, error: 'Usuário não autenticado' };
+      }
+
       const { error } = await supabase
         .from('flows')
         .update({ 
@@ -15,6 +29,7 @@ export class FlowPublicOperations {
           updated_at: new Date().toISOString()
         })
         .eq('id', flowId)
+        .eq('user_id', userId) // Apenas o dono pode tornar público
 
       if (error) {
         console.error('❌ Erro ao tornar fluxo público:', error)
@@ -38,6 +53,12 @@ export class FlowPublicOperations {
    */
   static async makeFlowPrivate(flowId: string): Promise<FlowResult> {
     try {
+      // Obter user_id do usuário atual
+      const userId = await this.getCurrentUserId();
+      if (!userId) {
+        return { success: false, error: 'Usuário não autenticado' };
+      }
+
       const { error } = await supabase
         .from('flows')
         .update({ 
@@ -45,6 +66,7 @@ export class FlowPublicOperations {
           updated_at: new Date().toISOString()
         })
         .eq('id', flowId)
+        .eq('user_id', userId) // Apenas o dono pode tornar privado
 
       if (error) {
         console.error('❌ Erro ao tornar fluxo privado:', error)

@@ -6,10 +6,21 @@ import { ContainerUtilities } from './containerUtilities'
 
 export class FlowCoreOperations {
   /**
+   * Obtém o ID do usuário atual
+   */
+  private static async getCurrentUserId(): Promise<string | null> {
+    const { data: { user } } = await supabase.auth.getUser();
+    return user?.id || null;
+  }
+
+  /**
    * Salva um fluxo no Supabase (atualizado para containers + folders)
    */
   static async saveFlow(flowData: FlowData): Promise<FlowSaveResult> {
     try {
+      // Obter user_id do usuário atual
+      const userId = await this.getCurrentUserId();
+      
       // Validar containers antes de salvar
       const containerValidation = ContainerUtilities.validateContainers(flowData.nodes);
       if (!containerValidation.valid) {
@@ -51,6 +62,7 @@ export class FlowCoreOperations {
           container_settings: containerSettings
         },
         published_at: flowData.publishedAt.toISOString(),
+        user_id: userId,
         is_public: flowData.isPublic || false,
         tags: flowData.tags || [],
         category: flowData.category || 'general',
@@ -109,9 +121,18 @@ export class FlowCoreOperations {
    */
   static async loadFlows(): Promise<FlowListResult> {
     try {
+      // Obter user_id do usuário atual
+      const userId = await this.getCurrentUserId();
+      
+      // Se não há usuário logado, retorna lista vazia (ou usar dados locais)
+      if (!userId) {
+        return { success: true, flows: [] };
+      }
+
       const { data, error } = await supabase
         .from('flows')
         .select('*')
+        .eq('user_id', userId)
         .order('updated_at', { ascending: false })
 
       if (error) {

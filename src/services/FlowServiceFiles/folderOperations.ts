@@ -14,6 +14,14 @@ import type {
 export class FolderOperations {
   
   /**
+   * Obtém o ID do usuário atual
+   */
+  private static async getCurrentUserId(): Promise<string | null> {
+    const { data: { user } } = await supabase.auth.getUser();
+    return user?.id || null;
+  }
+  
+  /**
    * Buscar todas as pastas com hierarquia e contagem de flows
    */
   static async getAllFolders(): Promise<FolderListResult> {

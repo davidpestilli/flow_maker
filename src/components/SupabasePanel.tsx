@@ -1,4 +1,6 @@
 // SupabasePanel.tsx - Painel de gerenciamento do Supabase
+import React from 'react';
+import { useAuth } from '../contexts/AuthContext';
 
 interface SupabasePanelProps {
   isVisible: boolean;
@@ -21,6 +23,8 @@ const SupabasePanel = ({
   onSaveAllToSupabase,
   onCheckConnection
 }: SupabasePanelProps) => {
+  const { user } = useAuth();
+  
   if (!isVisible) return null;
 
   return (
@@ -65,6 +69,29 @@ const SupabasePanel = ({
         >
           ✕
         </button>
+      </div>
+
+      {/* Informações de Autenticação */}
+      <div style={{ 
+        backgroundColor: user ? '#f0f9ff' : '#fef3f2', 
+        padding: '12px', 
+        borderRadius: '6px', 
+        marginBottom: '16px',
+        border: `1px solid ${user ? '#0ea5e9' : '#f97316'}`
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span style={{ fontSize: '16px' }}>
+            {user ? '👤' : '⚠️'}
+          </span>
+          <div>
+            <div style={{ fontSize: '14px', fontWeight: '500', color: user ? '#0369a1' : '#c2410c' }}>
+              {user ? 'Usuário Autenticado' : 'Não Autenticado'}
+            </div>
+            <div style={{ fontSize: '12px', color: user ? '#0369a1' : '#c2410c' }}>
+              {user ? user.email : 'Faça login para sincronizar seus dados'}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Botões de Ação */}

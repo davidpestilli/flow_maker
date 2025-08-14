@@ -1,13 +1,31 @@
+import React from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { UserInfo, LoginButton } from './auth';
+
 interface NavbarProps {
   activeTab: 'creator' | 'publisher';
   onTabChange: (tab: 'creator' | 'publisher') => void;
 }
 
 const Navbar = ({ activeTab, onTabChange }: NavbarProps) => {
+  const { user, loading } = useAuth();
+
   return (
     <nav className="w-full bg-gray-800 text-white shadow-md">
       <div className="px-6 py-3 border-b border-gray-700">
-        <h1 className="text-xl font-bold">Flow Creator</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-bold">Flow Creator</h1>
+          
+          <div className="flex items-center space-x-4">
+            {!loading && (
+              user ? (
+                <UserInfo />
+              ) : (
+                <LoginButton />
+              )
+            )}
+          </div>
+        </div>
       </div>
       
       <div className="px-6">

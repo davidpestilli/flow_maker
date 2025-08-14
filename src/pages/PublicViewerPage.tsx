@@ -197,9 +197,9 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
         
         <div className="flex items-center space-x-3">
           {/* Indicador de modo público */}
-          <div className="flex items-center space-x-2 px-3 py-1 bg-green-50 text-green-700 rounded-full text-sm">
+          <div className="flex items-center space-x-2 bg-green-50 border border-green-200 rounded-full px-3 py-1">
             <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-            <span>Público</span>
+            <span className="text-sm font-medium text-green-700">Acesso Público</span>
           </div>
           
           {/* Botão de fechar (se disponível) */}
@@ -219,6 +219,21 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
 
       {/* Visualizador em tela cheia */}
       <div className="h-[calc(100vh-80px)] relative">
+        {/* Aviso para usuários não logados */}
+        <div className="absolute top-4 left-4 z-10 bg-blue-50 border border-blue-200 rounded-lg p-3 shadow-sm max-w-sm">
+          <div className="flex items-start space-x-2">
+            <span className="text-blue-500 text-sm">ℹ️</span>
+            <div>
+              <p className="text-sm font-medium text-blue-800 mb-1">
+                Visualização Pública
+              </p>
+              <p className="text-xs text-blue-600">
+                Este fluxograma foi compartilhado publicamente. Você pode visualizar e interagir, mas não editar.
+              </p>
+            </div>
+          </div>
+        </div>
+
         <InteractiveFlowViewer
           flow={flow}
           publishedFlows={publishedFlows}
