@@ -39,9 +39,11 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
       setError(null);
 
       try {
-        console.log('Carregando fluxo público:', flowId);
+        console.log('🔍 Tentando carregar fluxo público:', flowId);
+        console.log('🔍 URL atual:', window.location.href);
         
         const result = await FlowService.loadPublicFlow(flowId);
+        console.log('🔍 Resultado loadPublicFlow:', result);
         
         if (result.success && result.flow) {
           const publicFlow: PublicFlow = {

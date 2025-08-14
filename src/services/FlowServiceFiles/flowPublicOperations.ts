@@ -22,19 +22,40 @@ export class FlowPublicOperations {
         return { success: false, error: 'Usuário não autenticado' };
       }
 
-      const { error } = await supabase
+      console.log('🔍 makeFlowPublic - flowId:', flowId, 'userId:', userId);
+
+      // Primeiro, verificar se o fluxo existe e qual é o user_id atual
+      const { data: existingFlow } = await supabase
+        .from('flows')
+        .select('id, user_id, is_public')
+        .eq('id', flowId)
+        .single();
+
+      console.log('🔍 Fluxo existente:', existingFlow);
+
+      const { data, error } = await supabase
         .from('flows')
         .update({ 
           is_public: true,
           updated_at: new Date().toISOString()
         })
         .eq('id', flowId)
-        .eq('user_id', userId) // Apenas o dono pode tornar público
+        .or(`user_id.eq.${userId},user_id.is.null`) // Permitir fluxos sem user_id OU do usuário atual
+        .select();
+
+      console.log('🔍 Resultado da atualização:', { data, error });
 
       if (error) {
         console.error('❌ Erro ao tornar fluxo público:', error)
         return { success: false, error: error.message }
       }
+
+      if (!data || data.length === 0) {
+        console.error('❌ Nenhum fluxo foi atualizado - possivelmente não encontrado ou sem permissão');
+        return { success: false, error: 'Fluxo não encontrado ou sem permissão para alterar' };
+      }
+
+      console.log('✅ Fluxo tornado público com sucesso:', data[0]);
 
       // Gerar URL pública
       const publicUrl = `${window.location.origin}/view/${flowId}`
@@ -59,19 +80,26 @@ export class FlowPublicOperations {
         return { success: false, error: 'Usuário não autenticado' };
       }
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('flows')
         .update({ 
           is_public: false,
           updated_at: new Date().toISOString()
         })
         .eq('id', flowId)
-        .eq('user_id', userId) // Apenas o dono pode tornar privado
+        .or(`user_id.eq.${userId},user_id.is.null`) // Permitir fluxos sem user_id OU do usuário atual
+        .select();
 
       if (error) {
         console.error('❌ Erro ao tornar fluxo privado:', error)
         return { success: false, error: error.message }
       }
+
+      if (!data || data.length === 0) {
+        console.error('❌ Nenhum fluxo foi atualizado - possivelmente não encontrado ou sem permissão');
+        return { success: false, error: 'Fluxo não encontrado ou sem permissão para alterar' };
+      }
+
       return { success: true }
     } catch (error) {
       console.error('❌ Erro ao tornar fluxo privado:', error)
