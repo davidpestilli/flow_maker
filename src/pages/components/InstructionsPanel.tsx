@@ -2,12 +2,25 @@ interface InstructionsPanelProps {
   showInstructions: boolean;
   setShowInstructions: (show: boolean) => void;
   detachableMode: boolean;
+  // Novas props para histórico e clipboard
+  canUndo?: boolean;
+  canRedo?: boolean;
+  hasClipboard?: boolean;
+  clipboardType?: 'copy' | 'cut' | null;
+  historyLength?: number;
+  currentHistoryIndex?: number;
 }
 
 const InstructionsPanel = ({ 
   showInstructions, 
   setShowInstructions, 
-  detachableMode
+  detachableMode,
+  canUndo = false,
+  canRedo = false,
+  hasClipboard = false,
+  clipboardType = null,
+  historyLength = 0,
+  currentHistoryIndex = -1
 }: InstructionsPanelProps) => {
   return (
     <>
@@ -64,7 +77,7 @@ const InstructionsPanel = ({
 
       {/* Instruções - Versão Expandida */}
       {showInstructions && (
-        <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-md border max-w-xs" style={{ zIndex: 1001 }}>
+        <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-md border max-w-sm" style={{ zIndex: 1001 }}>
           <div className="flex items-center justify-between mb-2">
             <h3 className="font-semibold text-sm text-gray-800">🎨 Como usar:</h3>
             <div className="flex items-center space-x-1">
@@ -122,6 +135,48 @@ const InstructionsPanel = ({
               <li>• <strong>🔗 Clique em conexões</strong> para desacoplar</li>
             )}
           </ul>
+
+          {/* Seção de Atalhos de Teclado */}
+          <div className="mt-2 pt-2 border-t border-gray-200">
+            <h4 className="font-semibold text-xs text-gray-700 mb-1">⌨️ Atalhos de Teclado:</h4>
+            <ul className="text-xs text-gray-600 space-y-0.5">
+              <li>• <strong>Ctrl+Z</strong> Desfazer • <strong>Ctrl+Y</strong> Refazer</li>
+              <li>• <strong>Ctrl+C</strong> Copiar • <strong>Ctrl+X</strong> Recortar • <strong>Ctrl+V</strong> Colar</li>
+              <li>• <strong>Ctrl+A</strong> Selecionar tudo • <strong>Delete</strong> Remover • <strong>Esc</strong> Cancelar</li>
+            </ul>
+          </div>
+
+          {/* Status do Histórico e Clipboard */}
+          <div className="mt-2 pt-2 border-t border-gray-200">
+            <div className="flex items-center justify-between text-xs">
+              {/* Status do Histórico */}
+              <div className="flex items-center space-x-2">
+                <span className="text-gray-500">História:</span>
+                <div className="flex items-center space-x-1">
+                  <span className={`font-mono ${canUndo ? 'text-blue-600' : 'text-gray-400'}`}>
+                    ↶ {currentHistoryIndex + 1}/{historyLength}
+                  </span>
+                  <span className={`${canRedo ? 'text-blue-600' : 'text-gray-400'}`}>
+                    ↷
+                  </span>
+                </div>
+              </div>
+
+              {/* Status do Clipboard */}
+              <div className="flex items-center space-x-1">
+                <span className="text-gray-500">Clipboard:</span>
+                {hasClipboard ? (
+                  <span className={`font-semibold ${
+                    clipboardType === 'copy' ? 'text-green-600' : 'text-orange-600'
+                  }`}>
+                    {clipboardType === 'copy' ? '📋' : '✂️'}
+                  </span>
+                ) : (
+                  <span className="text-gray-400">∅</span>
+                )}
+              </div>
+            </div>
+          </div>
 
           <div className="mt-2 pt-2 border-t border-gray-200">
             <p className="text-xs text-gray-500">

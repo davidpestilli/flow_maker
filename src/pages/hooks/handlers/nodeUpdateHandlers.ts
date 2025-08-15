@@ -6,7 +6,8 @@ import type { ContainerData } from '../../../types/containers';
 export const useNodeUpdateHandlers = (
   setNodes: any, 
   setEdges: any,
-  onNodeSelect?: (node: Node) => void // ✅ Callback para re-seleção
+  onNodeSelect?: (node: Node) => void, // ✅ Callback para re-seleção
+  addToHistory?: () => void // ✅ Função para adicionar ao histórico
 ) => {
   
   // Callback para atualização de texto inline
@@ -82,6 +83,11 @@ export const useNodeUpdateHandlers = (
 
   // Função para atualizar nós (melhorada com tipos corretos)
   const handleUpdateNode = useCallback((nodeId: string, updates: any) => {
+    // Adicionar ao histórico antes da mudança
+    if (addToHistory) {
+      addToHistory();
+    }
+    
     let nodeToReselect: Node | null = null;
     
     setNodes((prevNodes: Node[]) =>
@@ -118,6 +124,10 @@ export const useNodeUpdateHandlers = (
 
   // Função para atualizar edges (sem mudanças)
   const handleUpdateEdge = useCallback((edgeId: string, updates: any) => {
+    // Adicionar ao histórico antes da mudança
+    if (addToHistory) {
+      addToHistory();
+    }
     setEdges((prevEdges: Edge[]) =>
       prevEdges.map((edge) => {
         if (edge.id === edgeId) {

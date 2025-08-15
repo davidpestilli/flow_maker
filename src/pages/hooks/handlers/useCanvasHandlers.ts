@@ -26,10 +26,11 @@ export const useCanvasHandlers = (
   setDraggedEdge: any,
   setOriginalEdge: any,
   setHoveredNode: any,
-  setMousePosition: any
+  setMousePosition: any,
+  addToHistory?: () => void
 ) => {
   // Handlers para atualização de nós e edges
-  const nodeUpdateHandlers = useNodeUpdateHandlers(setNodes, setEdges);
+  const nodeUpdateHandlers = useNodeUpdateHandlers(setNodes, setEdges, undefined, addToHistory);
   
   // Handlers para interação com nós
   const nodeInteractionHandlers = useNodeInteractionHandlers(

@@ -13,6 +13,8 @@ import type { Node, Edge } from "reactflow";
 
 import { SelectionBox } from '../../components/SelectionBox';
 import { useAreaSelection } from '../../hooks/useAreaSelection';
+import { useCanvasHistory } from '../../hooks/useCanvasHistory';
+import { useCanvasKeyboard } from '../../hooks/useCanvasKeyboard';
 
 import { DetachableConnectionsOverlay } from './DetachableConnectionsOverlay';
 import InstructionsPanel from './InstructionsPanel';
@@ -86,6 +88,27 @@ export const CriacaoCanvas = ({
   // Utils de edges
   const { onConnect, isValidConnection } = useEdgeUtils(setEdges);
 
+  // Obter nós e edges selecionados (movido para cima)
+  const selectedNodes = nodes.filter(node => node.selected);
+  const selectedEdges = edges.filter(edge => edge.selected);
+
+  // Hook de histórico e clipboard (movido para cima para estar disponível nos handlers)
+  const {
+    addToHistory,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    copySelection,
+    cutSelection,
+    pasteSelection,
+    deleteSelection,
+    hasClipboard,
+    clipboardType,
+    historyLength,
+    currentHistoryIndex
+  } = useCanvasHistory(nodes, edges, setNodes, setEdges, selectedNodes, selectedEdges);
+
   // Handlers do canvas
   const {
     handleNodeTextUpdate,
@@ -117,7 +140,8 @@ export const CriacaoCanvas = ({
     setDraggedEdge,
     setOriginalEdge,
     setHoveredNode,
-    setMousePosition
+    setMousePosition,
+    addToHistory
   );
 
   // Função para iniciar detaching diretamente
@@ -171,6 +195,73 @@ export const CriacaoCanvas = ({
     selectionRef
   } = useAreaSelection(nodes, edges, handleSelectionChange);
 
+  // Função para selecionar todos os elementos
+  const selectAll = useCallback(() => {
+    setNodes(prev => prev.map(node => ({ ...node, selected: true })));
+    setEdges(prev => prev.map(edge => ({ ...edge, selected: true })));
+    console.log('🎯 Selecionados todos os elementos');
+  }, [setNodes, setEdges]);
+
+  // Função para cancelar operações (Escape)
+  const handleEscape = useCallback(() => {
+    // Desselecionar todos os elementos
+    setNodes(prev => prev.map(node => ({ ...node, selected: false })));
+    setEdges(prev => prev.map(edge => ({ ...edge, selected: false })));
+    
+    // Cancelar modo de reconexão se ativo
+    if (detachableMode) {
+      onCancelDetachableOperation();
+    }
+    
+    console.log('⏭️ Operação cancelada (Escape)');
+  }, [setNodes, setEdges, detachableMode, onCancelDetachableOperation]);
+
+  // Hook de atalhos de teclado
+  useCanvasKeyboard({
+    onUndo: undo,
+    onRedo: redo,
+    onCopy: copySelection,
+    onCut: cutSelection,
+    onPaste: pasteSelection,
+    onDelete: deleteSelection,
+    onSelectAll: selectAll,
+    onEscape: handleEscape
+  }, true); // Sempre habilitado quando o canvas está ativo
+
+  // Wrapper para handleNodesChange que adiciona histórico quando necessário
+  const wrappedHandleNodesChange = useCallback((changes: any[]) => {
+    // Verificar se há mudanças de posição (que devem ser registradas no histórico)
+    const hasPositionChanges = changes.some(change => 
+      change.type === 'position' && change.dragging === false
+    );
+    
+    // Adicionar ao histórico se há mudanças de posição finalizadas
+    if (hasPositionChanges) {
+      addToHistory();
+    }
+    
+    // Chamar o handler original
+    handleNodesChange(changes);
+  }, [handleNodesChange, addToHistory]);
+
+  // Wrapper para onConnect que adiciona histórico
+  const wrappedOnConnect = useCallback((connection: any) => {
+    // Adicionar ao histórico antes de criar a conexão
+    addToHistory();
+    
+    // Chamar o handler original
+    onConnect(connection);
+  }, [onConnect, addToHistory]);
+
+  // Wrapper para onDrop que adiciona histórico
+  const wrappedOnDrop = useCallback((event: any) => {
+    // Adicionar ao histórico antes de adicionar novo elemento
+    addToHistory();
+    
+    // Chamar o handler original
+    handleDrop(event, project, setNodes);
+  }, [handleDrop, project, setNodes, addToHistory]);
+
   // Event listeners para seleção por área
   useEffect(() => {
     const handleMouseMove = (event: MouseEvent) => {
@@ -201,10 +292,10 @@ export const CriacaoCanvas = ({
       <ReactFlow
         nodes={nodes}
         edges={edges}
-        onNodesChange={handleNodesChange}
+        onNodesChange={wrappedHandleNodesChange}
         onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        onDrop={(event) => handleDrop(event, project, setNodes)}
+        onConnect={wrappedOnConnect}
+        onDrop={wrappedOnDrop}
         onDragOver={handleDragOver}
         onPaneClick={handlePaneClick}
         onNodeClick={handleNodeClick}
@@ -246,11 +337,17 @@ export const CriacaoCanvas = ({
           color="#e5e7eb"
         />
 
-        {/* Painel de instruções */}
+        {/* Painel de instruções com histórico e clipboard integrados */}
         <InstructionsPanel
           showInstructions={showInstructions}
           setShowInstructions={setShowInstructions}
           detachableMode={detachableMode}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          hasClipboard={hasClipboard}
+          clipboardType={clipboardType}
+          historyLength={historyLength}
+          currentHistoryIndex={currentHistoryIndex}
         />
         
         {/* Componente de seleção visual */}
