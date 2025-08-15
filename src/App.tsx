@@ -26,7 +26,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { SimpleLoginPage } from './components/SimpleLoginPage';
 
 // Importar componente de debug (apenas desenvolvimento)
-import { DebugPublicFlows } from './components/DebugPublicFlows';
+// import { DebugPublicFlows } from './components/DebugPublicFlows';
 
 // Importar tipos necessários
 import type { Node, Edge } from 'reactflow';
@@ -539,7 +539,7 @@ const AppWithAuth: React.FC = () => {
       `}</style>
       
       {/* Componente de debug para desenvolvimento */}
-      <DebugPublicFlows />
+      {/* <DebugPublicFlows /> */}
     </>
   );
 };

@@ -202,13 +202,14 @@ export class FlowService {
   
   /**
    * Sincronização completa de flows e folders
+   * @param includeAllFlows Se true, carrega todos os fluxos. Se false, apenas do usuário logado
    */
-  static async syncAll() {
+  static async syncAll(includeAllFlows: boolean = true) {
     try {
-      console.log('🔄 Sincronizando flows e folders...')
+      console.log('🔄 Sincronizando flows e folders...', includeAllFlows ? '(todos)' : '(usuário atual)')
       
       const [flowsResult, foldersResult] = await Promise.all([
-        FlowCoreOperations.loadFlows(),
+        includeAllFlows ? FlowCoreOperations.getAllFlows() : FlowCoreOperations.loadFlows(),
         FolderOperations.getAllFolders()
       ])
       

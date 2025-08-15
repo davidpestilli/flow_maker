@@ -520,9 +520,50 @@ export const useAppState = () => {
   const handleSyncWithSupabase = useCallback(async () => {
     try {
       console.log('🔄 Sincronizando dados com Supabase...');
-      // TODO: Implementar sincronização completa com Supabase
+      
+      // Usar o método syncAll que carrega flows e folders
+      const result = await FlowService.syncAll();
+      
+      if (result.success) {
+        console.log('✅ Sincronização bem-sucedida:', {
+          flows: result.flows?.length || 0,
+          folders: result.folders?.length || 0
+        });
+        
+        // Atualizar estado com os dados sincronizados
+        if (result.flows) {
+          const mappedFlows: PublishedFlow[] = result.flows.map((flow: any) => ({
+            id: flow.id,
+            title: flow.title,
+            nodes: flow.nodes || [],
+            edges: flow.edges || [],
+            publishedAt: new Date(flow.published_at || flow.publishedAt),
+            description: flow.description,
+            tags: flow.tags,
+            category: flow.category,
+            isPublic: flow.is_public || flow.isPublic,
+            folderId: flow.folder_id || flow.folderId
+          }));
+          
+          setPublishedFlows(mappedFlows);
+          
+          // Salvar no localStorage como backup
+          localStorage.setItem('publishedFlows', JSON.stringify(mappedFlows));
+        }
+        
+        if (result.folders) {
+          setFolders(result.folders);
+          localStorage.setItem('publisherFolders', JSON.stringify(result.folders));
+        }
+        
+        setSupabaseConnected(true);
+      } else {
+        console.error('❌ Erro na sincronização:', result.error);
+        setSupabaseConnected(false);
+      }
     } catch (error) {
-      console.error('Erro ao sincronizar com Supabase:', error);
+      console.error('❌ Erro ao sincronizar com Supabase:', error);
+      setSupabaseConnected(false);
     }
   }, []);
 

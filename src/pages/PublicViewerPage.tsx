@@ -25,6 +25,7 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [publishedFlows, setPublishedFlows] = useState<PublicFlow[]>([]);
+  const [showPublicMessage, setShowPublicMessage] = useState(true);
 
   // ✅ useEffect sempre executa - sem condicionais
   useEffect(() => {
@@ -222,19 +223,30 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
       {/* Visualizador em tela cheia */}
       <div className="h-[calc(100vh-80px)] relative">
         {/* Aviso para usuários não logados */}
-        <div className="absolute top-4 left-4 z-10 bg-blue-50 border border-blue-200 rounded-lg p-3 shadow-sm max-w-sm">
-          <div className="flex items-start space-x-2">
-            <span className="text-blue-500 text-sm">ℹ️</span>
-            <div>
-              <p className="text-sm font-medium text-blue-800 mb-1">
-                Visualização Pública
-              </p>
-              <p className="text-xs text-blue-600">
-                Este fluxograma foi compartilhado publicamente. Você pode visualizar e interagir, mas não editar.
-              </p>
+        {showPublicMessage && (
+          <div className="absolute top-4 left-4 z-10 bg-blue-50 border border-blue-200 rounded-lg p-3 shadow-sm max-w-sm">
+            <div className="flex items-start space-x-2">
+              <span className="text-blue-500 text-sm">ℹ️</span>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-blue-800 mb-1">
+                  Visualização Pública
+                </p>
+                <p className="text-xs text-blue-600">
+                  Este fluxograma foi compartilhado publicamente. Você pode visualizar e interagir, mas não editar.
+                </p>
+              </div>
+              <button
+                onClick={() => setShowPublicMessage(false)}
+                className="ml-2 text-blue-400 hover:text-blue-600 hover:bg-blue-100 rounded-full p-1 transition-colors"
+                title="Fechar mensagem"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
           </div>
-        </div>
+        )}
 
         <InteractiveFlowViewer
           flow={flow}

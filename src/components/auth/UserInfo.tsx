@@ -31,7 +31,7 @@ export const UserInfo: React.FC = () => {
     <div className="relative">
       <button
         onClick={() => setShowDropdown(!showDropdown)}
-        className="flex items-center space-x-2 text-sm font-medium text-gray-700 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-md p-2"
+        className="flex items-center space-x-2 text-sm font-medium text-white hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-md p-2"
       >
         <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-medium">
           {getInitials(user.email || '')}
