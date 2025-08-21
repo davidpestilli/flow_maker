@@ -150,11 +150,6 @@ export const InteractiveFlowViewerContent = ({
         showInstructions={showInstructions}
         setShowInstructions={setShowInstructions}
         isEditMode={isEditMode}
-        isSubFlow={isSubFlow}
-        showSubFlowInstructions={showSubFlowInstructions}
-        setShowSubFlowInstructions={setShowSubFlowInstructions}
-        nodes={nodes}
-        edges={edges}
       />
 
       {/* Modal de conteúdo personalizado */}
