@@ -163,7 +163,7 @@ const AppContent: React.FC = () => {
   // =============== RENDERIZAÇÃO PRINCIPAL ===============
   
   return (
-    <div className="h-screen flex flex-col bg-gray-50 overflow-hidden">
+    <div className={`${appState.currentRoute === 'creator' ? 'h-screen overflow-hidden' : 'min-h-screen overflow-auto'} flex flex-col bg-gray-50`}>
       
       {/* =============== NAVBAR =============== */}
       <div style={slideControls.getHeaderStyle()}>
@@ -174,7 +174,7 @@ const AppContent: React.FC = () => {
       </div>
       
       {/* =============== CONTEÚDO PRINCIPAL =============== */}
-      <div className="flex-1 flex relative overflow-hidden">
+      <div className={`flex-1 flex relative ${appState.currentRoute === 'creator' ? 'overflow-hidden' : 'overflow-auto'}`}>
         
         {appState.currentRoute === 'creator' ? (
           // =============== ABA CREATOR ===============
@@ -261,7 +261,7 @@ const AppContent: React.FC = () => {
           
         ) : appState.currentRoute === 'publisher' ? (
           // =============== ABA PUBLISHER COM SISTEMA DE FOLDERS ===============
-          <div className="flex-1 min-h-full">
+          <div className="flex-1 min-h-full overflow-y-auto">
             <Publisher
               publishedFlows={appState.publishedFlows}
               onEditFlow={appState.handleEditFlow}
