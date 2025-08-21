@@ -74,16 +74,6 @@ export const FilesSection: React.FC<FilesSectionProps> = ({
           )}
         </div>
 
-        {/* Subseção: Status */}
-        <div>
-          <h4 className="text-xs font-semibold text-gray-600 mb-2 uppercase tracking-wide">
-            📊 Status
-          </h4>
-          <div className="text-xs text-gray-600 space-y-1 bg-gray-50 p-2 rounded">
-            <p><strong>Elementos:</strong> {fileData.nodes.length} nó(s), {fileData.edges.length} conexão(ões)</p>
-            <p><strong>Nome:</strong> {fileData.localFlowTitle.trim() || "Sem nome"}</p>
-          </div>
-        </div>
       </div>
     )}
   </div>
