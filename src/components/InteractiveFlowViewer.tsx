@@ -16,7 +16,7 @@ export default InteractiveFlowViewer;
 
 // Re-exportações para manter compatibilidade
 export type { InteractiveFlowViewerProps } from '../types/InteractiveFlowViewerTypes';
-export { ContentModal } from './ContentModal';
+export { ModernContentModal } from './ModernContentModal';
 export { SubFlowModal } from './SubFlowModal';
 export { normalizeEdgesForViewing } from '../utils/edgeNormalization';
 export { InstructionsPanel } from './InstructionsPanel';

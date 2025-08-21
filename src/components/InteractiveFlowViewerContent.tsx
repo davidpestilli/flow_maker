@@ -16,7 +16,7 @@ import ContainerNode from '../components/ContainerNode';
 import type { InteractiveFlowViewerProps, ModalContent } from '../types/InteractiveFlowViewerTypes';
 import { useContainerLogic } from '../hooks/useContainerLogic';
 
-import { ContentModal } from './ContentModal';
+import { ModernContentModal } from './ModernContentModal';
 import { SubFlowModal } from './SubFlowModal';
 import { InstructionsPanel } from './InstructionsPanel';
 
@@ -154,7 +154,7 @@ export const InteractiveFlowViewerContent = ({
 
       {/* Modal de conteúdo personalizado */}
       {showContentModal && (
-        <ContentModal
+        <ModernContentModal
           content={modalContent}
           onClose={() => setShowContentModal(false)}
         />
