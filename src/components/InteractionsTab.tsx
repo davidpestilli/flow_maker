@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { Node, Edge } from 'reactflow';
+import { ModernContentEditor } from './ModernContentEditor';
 
 interface CustomContent {
   text?: string;
@@ -255,7 +256,7 @@ const InteractionsTab: React.FC<InteractionsTabProps> = ({
 
       {/* Modal do Editor de Conteúdo */}
       {showContentEditor && (
-        <ContentEditorModal
+        <ModernContentEditor
           initialContent={customContent}
           onSave={handleSaveCustomContent}
           onCancel={() => setShowContentEditor(false)}
@@ -264,178 +265,6 @@ const InteractionsTab: React.FC<InteractionsTabProps> = ({
 
       <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded">
         💡 <strong>Dica:</strong> As configurações de interação permitem criar fluxogramas mais dinâmicos e informativos.
-      </div>
-    </div>
-  );
-};
-
-// Modal para edição de conteúdo personalizado
-interface ContentEditorModalProps {
-  initialContent: CustomContent;
-  onSave: (content: CustomContent) => void;
-  onCancel: () => void;
-}
-
-const ContentEditorModal = ({ initialContent, onSave, onCancel }: ContentEditorModalProps) => {
-  const [activeTab, setActiveTab] = useState<'text' | 'image' | 'video'>('text');
-  const [content, setContent] = useState<CustomContent>(initialContent);
-
-  const handleSave = () => {
-    onSave(content);
-  };
-
-  const updateContent = (field: keyof CustomContent, value: string) => {
-    setContent(prev => ({ ...prev, [field]: value }));
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b">
-          <h3 className="text-lg font-semibold text-gray-800">
-            📝 Editor de Conteúdo Personalizado
-          </h3>
-          <button
-            onClick={onCancel}
-            className="text-gray-400 hover:text-gray-600 text-xl"
-          >
-            ✕
-          </button>
-        </div>
-
-        {/* Abas */}
-        <div className="flex border-b bg-gray-50">
-          {[
-            { id: 'text', label: 'Texto', icon: '📝' },
-            { id: 'image', label: 'Imagem', icon: '🖼️' },
-            { id: 'video', label: 'Vídeo', icon: '🎥' }
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === tab.id
-                  ? 'border-blue-500 text-blue-600 bg-white'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              <span className="mr-2">{tab.icon}</span>
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Conteúdo das Abas */}
-        <div className="p-4 min-h-[300px] max-h-[400px] overflow-y-auto">
-          {activeTab === 'text' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Texto para exibir no modal
-              </label>
-              <textarea
-                value={content.text || ''}
-                onChange={(e) => updateContent('text', e.target.value)}
-                placeholder="Digite o texto que será exibido quando o nó for clicado..."
-                className="w-full h-48 px-3 py-2 border border-gray-300 rounded-md text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Suporte a quebras de linha. Markdown não suportado ainda.
-              </p>
-            </div>
-          )}
-
-          {activeTab === 'image' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                URL da Imagem
-              </label>
-              <input
-                type="url"
-                value={content.imageUrl || ''}
-                onChange={(e) => updateContent('imageUrl', e.target.value)}
-                placeholder="https://exemplo.com/imagem.jpg"
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              
-              {/* Preview da imagem */}
-              {content.imageUrl && (
-                <div className="mt-4">
-                  <p className="text-sm font-medium text-gray-700 mb-2">Preview:</p>
-                  <div className="border border-gray-200 rounded-md p-2 bg-gray-50">
-                    <img
-                      src={content.imageUrl}
-                      alt="Preview"
-                      className="max-w-full h-auto max-h-48 mx-auto rounded"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-              
-              <p className="text-xs text-gray-500 mt-2">
-                Insira a URL completa da imagem. Formatos suportados: JPG, PNG, GIF, SVG
-              </p>
-            </div>
-          )}
-
-          {activeTab === 'video' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                URL do Vídeo (YouTube, Vimeo, etc.)
-              </label>
-              <input
-                type="url"
-                value={content.videoUrl || ''}
-                onChange={(e) => updateContent('videoUrl', e.target.value)}
-                placeholder="https://www.youtube.com/watch?v=..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              
-              <p className="text-xs text-gray-500 mt-2">
-                Suporte para YouTube, Vimeo e links diretos para arquivos de vídeo
-              </p>
-              
-              {content.videoUrl && (
-                <div className="mt-4">
-                  <p className="text-sm font-medium text-gray-700 mb-2">Preview:</p>
-                  <div className="bg-gray-100 border border-gray-200 rounded-md p-4 text-center">
-                    <div className="text-4xl mb-2">🎥</div>
-                    <p className="text-sm text-gray-600">
-                      Vídeo será incorporado no modal
-                    </p>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {content.videoUrl}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between p-4 border-t bg-gray-50">
-          <div className="text-xs text-gray-500">
-            💡 Você pode combinar texto, imagem e vídeo no mesmo modal
-          </div>
-          <div className="flex space-x-2">
-            <button
-              onClick={onCancel}
-              className="px-4 py-2 text-sm border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
-            >
-              Cancelar
-            </button>
-            <button
-              onClick={handleSave}
-              className="px-4 py-2 text-sm bg-blue-500 text-white rounded-md hover:bg-blue-600"
-            >
-              Salvar Conteúdo
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

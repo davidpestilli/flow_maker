@@ -127,14 +127,19 @@ export const ContentModal = ({ content, onClose }: ContentModalProps) => {
               {/* Texto */}
               {content.text && (
                 <div>
-                  <h4 className="text-sm font-medium text-gray-700 mb-2 flex items-center">
+                  <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
                     <span className="mr-2">📝</span>
-                    Descrição
+                    Conteúdo
                   </h4>
-                  <div className="bg-gray-50 rounded-lg p-4 border">
-                    <p className="text-gray-800 whitespace-pre-wrap leading-relaxed">
-                      {content.text}
-                    </p>
+                  <div className="bg-white rounded-lg p-6 border border-gray-200 shadow-sm">
+                    <div 
+                      className="prose prose-sm max-w-none text-gray-800 leading-relaxed rich-content"
+                      dangerouslySetInnerHTML={{ __html: content.text }}
+                      style={{
+                        fontFamily: 'inherit',
+                        lineHeight: '1.6'
+                      }}
+                    />
                   </div>
                 </div>
               )}
@@ -234,3 +239,127 @@ export const ContentModal = ({ content, onClose }: ContentModalProps) => {
     </>
   );
 };
+
+// Estilos CSS inline para o rich content
+const richContentStyles = `
+  .rich-content h1 {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin: 1rem 0 0.5rem 0;
+    line-height: 1.2;
+  }
+  
+  .rich-content h2 {
+    font-size: 1.25rem;
+    font-weight: bold;
+    margin: 0.875rem 0 0.5rem 0;
+    line-height: 1.3;
+  }
+  
+  .rich-content h3 {
+    font-size: 1.125rem;
+    font-weight: bold;
+    margin: 0.75rem 0 0.5rem 0;
+    line-height: 1.4;
+  }
+  
+  .rich-content p {
+    margin: 0.5rem 0;
+    line-height: 1.6;
+  }
+  
+  .rich-content ul, .rich-content ol {
+    margin: 0.5rem 0;
+    padding-left: 2rem;
+    list-style-position: outside;
+    display: block;
+  }
+  
+  .rich-content ul {
+    list-style-type: disc;
+  }
+  
+  .rich-content ol {
+    list-style-type: decimal;
+  }
+  
+  .rich-content li {
+    margin: 0.25rem 0;
+    line-height: 1.5;
+    display: list-item;
+    list-style-position: outside;
+    padding: 0;
+    text-indent: 0;
+  }
+  
+  .rich-content ul ul {
+    list-style-type: circle;
+    margin: 0.25rem 0;
+    padding-left: 1.5rem;
+  }
+  
+  .rich-content ul ul ul {
+    list-style-type: square;
+  }
+  
+  .rich-content ol ol {
+    list-style-type: lower-alpha;
+    margin: 0.25rem 0;
+    padding-left: 1.5rem;
+  }
+  
+  .rich-content ol ol ol {
+    list-style-type: lower-roman;
+  }
+  
+  .rich-content strong, .rich-content b {
+    font-weight: bold;
+  }
+  
+  .rich-content em, .rich-content i {
+    font-style: italic;
+  }
+  
+  .rich-content u {
+    text-decoration: underline;
+  }
+  
+  .rich-content strike {
+    text-decoration: line-through;
+  }
+  
+  .rich-content a {
+    color: #3b82f6;
+    text-decoration: underline;
+  }
+  
+  .rich-content a:hover {
+    color: #1d4ed8;
+  }
+  
+  .rich-content blockquote {
+    border-left: 4px solid #e5e7eb;
+    margin: 1rem 0;
+    padding-left: 1rem;
+    font-style: italic;
+    color: #6b7280;
+  }
+  
+  .rich-content code {
+    background-color: #f3f4f6;
+    padding: 0.125rem 0.25rem;
+    border-radius: 0.25rem;
+    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
+  }
+`;
+
+// Adicionar estilos ao head se não existirem
+if (typeof document !== 'undefined') {
+  const styleId = 'rich-content-styles';
+  if (!document.getElementById(styleId)) {
+    const style = document.createElement('style');
+    style.id = styleId;
+    style.textContent = richContentStyles;
+    document.head.appendChild(style);
+  }
+}
