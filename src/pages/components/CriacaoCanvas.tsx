@@ -50,7 +50,7 @@ export const CriacaoCanvas = ({
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const { project } = useReactFlow();
-  const [showInstructions, setShowInstructions] = useState(true);
+  const [showInstructions, setShowInstructions] = useState(false);
 
   // Hook para conexões desacopláveis
   const detachableHook = useDetachableConnections(setEdges);
