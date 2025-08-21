@@ -1,5 +1,6 @@
 // components/ModernContentEditor.tsx
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Save, FileText, Image, Video, Maximize2, Minimize2, Palette, Zap } from 'lucide-react';
 import { RichTextEditor } from './RichTextEditor';
 
@@ -107,8 +108,8 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel }: Modern
   const currentTab = tabs.find(tab => tab.id === activeTab);
 
   if (isMinimized) {
-    return (
-      <div className="fixed bottom-4 right-4 z-[100]">
+    return createPortal(
+      <div className="fixed bottom-4 right-4 z-[9999]">
         <button
           onClick={() => setIsMinimized(false)}
           className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 transition-all duration-200"
@@ -119,12 +120,13 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel }: Modern
             <div className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse" />
           )}
         </button>
-      </div>
+      </div>,
+      document.body
     );
   }
 
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-[100] flex items-center justify-center">
+  return createPortal(
+    <div className="fixed inset-0 bg-black bg-opacity-50 z-[9999] flex items-center justify-center" style={{ left: 0, top: 0, right: 0, bottom: 0 }}>
       {/* Main Container - Fullscreen */}
       <div className="w-full h-full bg-white flex flex-col overflow-hidden">
         {/* Header */}
@@ -389,6 +391,7 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel }: Modern
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

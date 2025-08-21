@@ -5,6 +5,7 @@ import 'reactflow/dist/style.css';
 
 // Importar o useAppState completo
 import { useAppState } from './hooks/useAppState';
+import { useSlideControls } from './hooks/useSlideControls';
 
 // Importar tipos de reconexão
 import { ReconnectionMode } from './types/detachableConnections';
@@ -16,6 +17,7 @@ import Criacao from './pages/Criacao';
 import Publisher from './pages/Publisher';
 import PublicViewerPage from './pages/PublicViewerPage';
 import AIAssistantWindow from './components/AIAssistantWindow';
+import { SlideControls } from './components/SlideControls';
 
 // Importar contexto de autenticação
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -41,6 +43,9 @@ const AppContent: React.FC = () => {
   
   // =============== ESTADO PRINCIPAL DA APLICAÇÃO ===============
   const appState = useAppState();
+  
+  // =============== CONTROLES DE SLIDE ===============
+  const slideControls = useSlideControls();
   
   // =============== ESTADO DO SISTEMA DE RECONEXÃO ===============
   const [detachableMode, setDetachableMode] = useState(false);
@@ -158,23 +163,28 @@ const AppContent: React.FC = () => {
   // =============== RENDERIZAÇÃO PRINCIPAL ===============
   
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
+    <div className="min-h-screen flex flex-col bg-gray-50 overflow-hidden">
       
       {/* =============== NAVBAR =============== */}
-      <Navbar 
-        activeTab={appState.activeTab} 
-        onTabChange={appState.handleTabChange}
-      />
+      <div style={slideControls.getHeaderStyle()}>
+        <Navbar 
+          activeTab={appState.activeTab} 
+          onTabChange={appState.handleTabChange}
+        />
+      </div>
       
       {/* =============== CONTEÚDO PRINCIPAL =============== */}
-      <div className="flex-1 flex">
+      <div className="flex-1 flex relative overflow-hidden">
         
         {appState.currentRoute === 'creator' ? (
           // =============== ABA CREATOR ===============
           <ReactFlowProvider>
             <>
               {/* SIDEBAR - apenas na aba Creator */}
-              <div className="w-80 flex-shrink-0 bg-white border-r border-gray-300 h-screen overflow-y-auto">
+              <div 
+                className="flex-shrink-0 bg-white border-r border-gray-300 h-screen overflow-y-auto"
+                style={slideControls.getSidebarStyle()}
+              >
                 <Sidebar 
                   selectedNode={appState.selectedNode}
                   selectedEdge={appState.selectedEdge}
@@ -214,7 +224,7 @@ const AppContent: React.FC = () => {
               </div>
               
               {/* CANVAS OCUPA O RESTO DO ESPAÇO */}
-              <div className="flex-1" style={{ height: '100vh' }}>
+              <div className="flex-1 relative" style={slideControls.getCanvasStyle()}>
                 <Criacao 
                   selectedNode={appState.selectedNode}
                   selectedEdge={appState.selectedEdge}
@@ -234,6 +244,16 @@ const AppContent: React.FC = () => {
                   startEdgeDetaching={registerStartEdgeDetaching}
                 />
               </div>
+              
+              {/* =============== CONTROLES DE SLIDE =============== */}
+              <SlideControls
+                sidebarCollapsed={slideControls.sidebarCollapsed}
+                headerCollapsed={slideControls.headerCollapsed}
+                onToggleSidebar={slideControls.toggleSidebar}
+                onToggleHeader={slideControls.toggleHeader}
+                onToggleFullExpansion={slideControls.toggleFullExpansion}
+                onResetToDefault={slideControls.resetToDefault}
+              />
             </>
           </ReactFlowProvider>
           
