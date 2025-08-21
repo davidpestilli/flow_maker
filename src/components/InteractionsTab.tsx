@@ -241,18 +241,6 @@ const InteractionsTab: React.FC<InteractionsTabProps> = ({
         </div>
       )}
 
-      {/* Informações Adicionais */}
-      <div className="bg-blue-50 border border-blue-200 rounded-md p-3">
-        <h4 className="text-sm font-medium text-blue-800 mb-2">
-          💡 Como funciona:
-        </h4>
-        <ul className="text-xs text-blue-700 space-y-1">
-          <li>• Nós interativos terão um indicador visual quando publicados</li>
-          <li>• O conteúdo só carrega quando o usuário clicar no nó</li>
-          <li>• Sub-fluxogramas sempre mostram a versão mais atual</li>
-          <li>• Use ESC ou X para fechar modais na versão publicada</li>
-        </ul>
-      </div>
 
       {/* Modal do Editor de Conteúdo */}
       {showContentEditor && (
@@ -262,10 +250,6 @@ const InteractionsTab: React.FC<InteractionsTabProps> = ({
           onCancel={() => setShowContentEditor(false)}
         />
       )}
-
-      <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded">
-        💡 <strong>Dica:</strong> As configurações de interação permitem criar fluxogramas mais dinâmicos e informativos.
-      </div>
     </div>
   );
 };

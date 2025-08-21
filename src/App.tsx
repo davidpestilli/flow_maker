@@ -163,7 +163,7 @@ const AppContent: React.FC = () => {
   // =============== RENDERIZAÇÃO PRINCIPAL ===============
   
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50 overflow-hidden">
+    <div className="h-screen flex flex-col bg-gray-50 overflow-hidden">
       
       {/* =============== NAVBAR =============== */}
       <div style={slideControls.getHeaderStyle()}>
@@ -182,7 +182,7 @@ const AppContent: React.FC = () => {
             <>
               {/* SIDEBAR - apenas na aba Creator */}
               <div 
-                className="flex-shrink-0 bg-white border-r border-gray-300 h-screen overflow-y-auto"
+                className="flex-shrink-0 bg-white border-r border-gray-300 h-full overflow-y-auto"
                 style={slideControls.getSidebarStyle()}
               >
                 <Sidebar 
@@ -190,6 +190,7 @@ const AppContent: React.FC = () => {
                   selectedEdge={appState.selectedEdge}
                   selectedNodes={appState.selectedNodes}
                   selectedEdges={appState.selectedEdges}
+                  headerCollapsed={slideControls.headerCollapsed}
                   onUpdateNode={appState.handleUpdateNode}
                   onUpdateEdge={appState.handleUpdateEdge}
                   onUpdateMultipleNodes={appState.handleUpdateMultipleNodes}
@@ -242,6 +243,7 @@ const AppContent: React.FC = () => {
                   activateReconnectionMode={activateReconnectionMode}
                   reconnectionMode={reconnectionMode}
                   startEdgeDetaching={registerStartEdgeDetaching}
+                  headerCollapsed={slideControls.headerCollapsed}
                 />
               </div>
               

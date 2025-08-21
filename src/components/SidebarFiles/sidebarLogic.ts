@@ -54,6 +54,8 @@ export interface SidebarProps {
   onCancelDetachableOperation?: () => void;
   activateReconnectionMode?: (mode: ReconnectionMode, edgeId?: string) => void;
   reconnectionMode?: ReconnectionMode;
+  // Props para controles de slide
+  headerCollapsed?: boolean;
 }
 
 // Hook para estados centralizados

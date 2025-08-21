@@ -19,6 +19,8 @@ export interface CriacaoCanvasProps {
   activateReconnectionMode?: (mode: ReconnectionMode, edgeId?: string) => void;
   reconnectionMode?: ReconnectionMode;
   startEdgeDetaching?: (fn: (edgeId: string, mode: ReconnectionMode) => void) => void;
+  // Props para controles de slide
+  headerCollapsed?: boolean;
 }
 
 export interface DetachableConnectionsState {

@@ -193,17 +193,6 @@ export const ContainersSubsection: React.FC<ContainersSubsectionProps> = ({ onDr
         ))}
       </div>
 
-      {/* Seção de Informações */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3">
-        <h5 className="text-xs font-semibold text-blue-800 mb-2">💡 Como Usar Containers</h5>
-        <ul className="text-xs text-blue-700 space-y-1">
-          <li>• <strong>Arraste</strong> containers para o canvas</li>
-          <li>• <strong>Double-click</strong> nos textos para editar</li>
-          <li>• <strong>Solte formas</strong> sobre containers para encaixar</li>
-          <li>• <strong>Pools</strong> permitem organizar por lanes</li>
-          <li>• <strong>Listas</strong> são ideais para checklists</li>
-        </ul>
-      </div>
 
       {/* Dicas Específicas */}
       <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">

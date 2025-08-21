@@ -126,13 +126,29 @@ export const useSlideControls = (): SlideControls => {
   }, [state.animating]);
 
   // Estilos dinâmicos
-  const getSidebarStyle = useCallback((): React.CSSProperties => ({
-    transform: state.sidebarCollapsed ? `translateX(-${SIDEBAR_WIDTH}px)` : 'translateX(0)',
-    transition: `transform ${ANIMATION_DURATION}ms cubic-bezier(0.4, 0, 0.2, 1)`,
-    width: `${SIDEBAR_WIDTH}px`,
-    position: 'relative',
-    zIndex: 10
-  }), [state.sidebarCollapsed]);
+  const getSidebarStyle = useCallback((): React.CSSProperties => {
+    if (state.headerCollapsed && !state.sidebarCollapsed) {
+      // Quando header está oculto e sidebar visível, usar posicionamento fixo
+      return {
+        position: 'fixed',
+        top: '0',
+        left: '0',
+        width: `${SIDEBAR_WIDTH}px`,
+        height: '100vh',
+        zIndex: 30,
+        transition: `all ${ANIMATION_DURATION}ms cubic-bezier(0.4, 0, 0.2, 1)`
+      };
+    }
+    
+    // Comportamento normal
+    return {
+      transform: state.sidebarCollapsed ? `translateX(-${SIDEBAR_WIDTH}px)` : 'translateX(0)',
+      transition: `all ${ANIMATION_DURATION}ms cubic-bezier(0.4, 0, 0.2, 1)`,
+      width: `${SIDEBAR_WIDTH}px`,
+      position: 'relative',
+      zIndex: 10
+    };
+  }, [state.sidebarCollapsed, state.headerCollapsed]);
 
   const getHeaderStyle = useCallback((): React.CSSProperties => ({
     transform: state.headerCollapsed ? `translateY(-${HEADER_HEIGHT}px)` : 'translateY(0)',
@@ -142,6 +158,17 @@ export const useSlideControls = (): SlideControls => {
   }), [state.headerCollapsed]);
 
   const getCanvasStyle = useCallback((): React.CSSProperties => {
+    // Quando header está oculto e sidebar visível (modo fixo), ajustar margin
+    if (state.headerCollapsed && !state.sidebarCollapsed) {
+      return {
+        marginLeft: `${SIDEBAR_WIDTH}px`,
+        marginTop: `0px`,
+        width: `calc(100% - ${SIDEBAR_WIDTH}px)`,
+        height: '100vh',
+        transition: `all ${ANIMATION_DURATION}ms cubic-bezier(0.4, 0, 0.2, 1)`
+      };
+    }
+    
     const marginLeft = state.sidebarCollapsed ? -SIDEBAR_WIDTH : 0;
     const marginTop = state.headerCollapsed ? -HEADER_HEIGHT : 0;
     

@@ -21,7 +21,8 @@ const Criacao = ({
   onCancelDetachableOperation,
   activateReconnectionMode,
   reconnectionMode,
-  startEdgeDetaching
+  startEdgeDetaching,
+  headerCollapsed
 }: CriacaoCanvasProps) => {
   return (
     <div style={{ width: '100%', height: '100vh', position: 'relative' }}>
@@ -43,6 +44,7 @@ const Criacao = ({
           activateReconnectionMode={activateReconnectionMode}
           reconnectionMode={reconnectionMode}
           startEdgeDetaching={startEdgeDetaching}
+          headerCollapsed={headerCollapsed}
         />
       </ReactFlowProvider>
     </div>

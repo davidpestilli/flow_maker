@@ -156,17 +156,6 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
             <ContainersSubsection onDragStart={onDragStart} />
           )}
 
-          {/* Instruções de Uso */}
-          <div>
-            <h4 className="text-xs font-semibold text-gray-600 mb-2 uppercase tracking-wide">
-              💡 Como Usar
-            </h4>
-            <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded">
-              {activeSubSection === 'basic' && "Arraste as formas básicas para o canvas"}
-              {activeSubSection === 'special' && "Busque e arraste ícones do Lucide para o canvas"}
-              {activeSubSection === 'containers' && "Arraste containers para organizar e agrupar elementos"}
-            </div>
-          </div>
         </div>
       )}
     </div>

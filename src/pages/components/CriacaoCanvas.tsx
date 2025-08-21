@@ -45,7 +45,8 @@ export const CriacaoCanvas = ({
   onCancelDetachableOperation: propOnCancelDetachableOperation,
   activateReconnectionMode: propActivateReconnectionMode,
   reconnectionMode: propReconnectionMode,
-  startEdgeDetaching: propStartEdgeDetaching
+  startEdgeDetaching: propStartEdgeDetaching,
+  headerCollapsed = false
 }: CriacaoCanvasProps) => {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
@@ -286,7 +287,7 @@ export const CriacaoCanvas = ({
   return (
     <div 
       ref={selectionRef}
-      style={{ width: '100%', height: '100vh', position: 'relative' }}
+      style={{ width: '100%', height: '100%', position: 'relative' }}
       onMouseDown={startSelection}
     >
       <ReactFlow
@@ -325,7 +326,7 @@ export const CriacaoCanvas = ({
         deleteKeyCode="Delete"
         isValidConnection={isValidConnection}
         fitView
-        style={{ width: '100%', height: '100vh' }}
+        style={{ width: '100%', height: '100%' }}
       >
         <Controls 
           showInteractive={false}
@@ -348,6 +349,7 @@ export const CriacaoCanvas = ({
           clipboardType={clipboardType}
           historyLength={historyLength}
           currentHistoryIndex={currentHistoryIndex}
+          headerCollapsed={headerCollapsed}
         />
         
         {/* Componente de seleção visual */}

@@ -9,6 +9,8 @@ interface InstructionsPanelProps {
   clipboardType?: 'copy' | 'cut' | null;
   historyLength?: number;
   currentHistoryIndex?: number;
+  // Props para controles de slide
+  headerCollapsed?: boolean;
 }
 
 const InstructionsPanel = ({ 
@@ -20,7 +22,8 @@ const InstructionsPanel = ({
   hasClipboard = false,
   clipboardType = null,
   historyLength = 0,
-  currentHistoryIndex = -1
+  currentHistoryIndex = -1,
+  headerCollapsed = false
 }: InstructionsPanelProps) => {
   return (
     <>
@@ -35,7 +38,7 @@ const InstructionsPanel = ({
           }}
           style={{
             position: 'absolute',
-            top: '16px',
+            top: headerCollapsed ? '-102px' : '16px', // Sobe 118px (altura do header) quando header está oculto
             right: '16px',
             backgroundColor: '#ffffff',
             padding: '8px',
@@ -43,7 +46,7 @@ const InstructionsPanel = ({
             boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
             border: '1px solid #e5e7eb',
             cursor: 'pointer',
-            transition: 'all 0.2s',
+            transition: 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)', // Mesma transição dos slide controls
             zIndex: 1001,
             display: 'flex',
             alignItems: 'center',
@@ -77,7 +80,14 @@ const InstructionsPanel = ({
 
       {/* Instruções - Versão Expandida */}
       {showInstructions && (
-        <div className="absolute top-4 right-4 bg-white p-3 rounded-lg shadow-md border max-w-sm" style={{ zIndex: 1001 }}>
+        <div 
+          className="absolute right-4 bg-white p-3 rounded-lg shadow-md border max-w-sm" 
+          style={{ 
+            top: headerCollapsed ? '-102px' : '16px', // Acompanha o movimento do botão
+            zIndex: 1001,
+            transition: 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)' // Mesma transição
+          }}
+        >
           <div className="flex items-center justify-between mb-2">
             <h3 className="font-semibold text-sm text-gray-800">🎨 Como usar:</h3>
             <div className="flex items-center space-x-1">
