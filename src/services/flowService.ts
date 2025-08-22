@@ -26,11 +26,15 @@ export { FlowPublicOperations } from './FlowServiceFiles/flowPublicOperations'
 export { FlowManagementOperations } from './FlowServiceFiles/flowManagementOperations'
 // 🆕 Export Folder Operations
 export { FolderOperations } from './FlowServiceFiles/folderOperations'
+// 🎬 Export Video Operations
+export { VideoOperations } from './FlowServiceFiles/videoOperations'
+export type { VideoUploadResult, VideoDeleteResult } from './FlowServiceFiles/videoOperations'
 
 import { FlowCoreOperations } from './FlowServiceFiles/flowCoreOperations'
 import { FlowPublicOperations } from './FlowServiceFiles/flowPublicOperations'
 import { FlowManagementOperations } from './FlowServiceFiles/flowManagementOperations'
 import { FolderOperations } from './FlowServiceFiles/folderOperations'
+import { VideoOperations } from './FlowServiceFiles/videoOperations'
 
 /**
  * Classe principal FlowService - mantém compatibilidade total + Folders
@@ -131,6 +135,38 @@ export class FlowService {
    */
   static async getAllFolders() {
     return FolderOperations.getAllFolders()
+  }
+
+  // ===============================================
+  // 🎬 OPERAÇÕES DE VÍDEOS (NOVAS)
+  // ===============================================
+  
+  /**
+   * Upload de vídeo para um nó específico
+   */
+  static async uploadVideo(file: File, nodeId: string) {
+    return VideoOperations.uploadVideo(file, nodeId)
+  }
+  
+  /**
+   * Deletar vídeo do storage
+   */
+  static async deleteVideo(videoUrl: string) {
+    return VideoOperations.deleteVideo(videoUrl)
+  }
+  
+  /**
+   * Listar vídeos de um nó específico
+   */
+  static async listNodeVideos(nodeId: string) {
+    return VideoOperations.listNodeVideos(nodeId)
+  }
+  
+  /**
+   * Verificar se o bucket de vídeos está configurado
+   */
+  static async checkVideoBucket() {
+    return VideoOperations.checkVideoBucket()
   }
   
   /**

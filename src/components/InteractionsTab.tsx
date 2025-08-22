@@ -248,6 +248,7 @@ const InteractionsTab: React.FC<InteractionsTabProps> = ({
           initialContent={customContent}
           onSave={handleSaveCustomContent}
           onCancel={() => setShowContentEditor(false)}
+          nodeId={selectedNode.id}
         />
       )}
     </div>
