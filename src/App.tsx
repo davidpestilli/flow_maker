@@ -174,7 +174,12 @@ const AppContent: React.FC = () => {
       </div>
       
       {/* =============== CONTEÚDO PRINCIPAL =============== */}
-      <div className={`flex-1 flex relative ${appState.currentRoute === 'creator' ? 'overflow-hidden' : 'overflow-auto'}`}>
+      <div 
+        className={`flex-1 flex relative ${appState.currentRoute === 'creator' ? 'overflow-hidden' : 'overflow-auto'}`}
+        style={{
+          height: slideControls.headerCollapsed && appState.currentRoute === 'creator' ? '100vh' : 'auto'
+        }}
+      >
         
         {appState.currentRoute === 'creator' ? (
           // =============== ABA CREATOR ===============

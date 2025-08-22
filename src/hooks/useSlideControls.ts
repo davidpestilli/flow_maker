@@ -153,8 +153,10 @@ export const useSlideControls = (): SlideControls => {
   const getHeaderStyle = useCallback((): React.CSSProperties => ({
     transform: state.headerCollapsed ? `translateY(-${HEADER_HEIGHT}px)` : 'translateY(0)',
     transition: `transform ${ANIMATION_DURATION}ms cubic-bezier(0.4, 0, 0.2, 1)`,
-    position: 'relative',
-    zIndex: 20
+    position: state.headerCollapsed ? 'absolute' : 'relative',
+    zIndex: 20,
+    width: '100%',
+    top: state.headerCollapsed ? '0' : 'auto'
   }), [state.headerCollapsed]);
 
   const getCanvasStyle = useCallback((): React.CSSProperties => {
