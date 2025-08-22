@@ -171,6 +171,17 @@ export const useSlideControls = (): SlideControls => {
       };
     }
     
+    // Quando ambos estão colapsados, ajustar para compensar sidebar oculto
+    if (state.headerCollapsed && state.sidebarCollapsed) {
+      return {
+        marginLeft: `-${SIDEBAR_WIDTH}px`,
+        marginTop: '0px',
+        width: `calc(100% + ${SIDEBAR_WIDTH}px)`,
+        height: '100vh',
+        transition: `all ${ANIMATION_DURATION}ms cubic-bezier(0.4, 0, 0.2, 1)`
+      };
+    }
+    
     const marginLeft = state.sidebarCollapsed ? -SIDEBAR_WIDTH : 0;
     const marginTop = state.headerCollapsed ? -HEADER_HEIGHT : 0;
     
