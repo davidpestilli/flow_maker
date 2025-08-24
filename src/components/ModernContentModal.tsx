@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { X, Maximize2, Minimize2, ExternalLink, Download, Copy, Palette, FileText } from 'lucide-react';
 import type { ModalContent } from '../types/InteractiveFlowViewerTypes';
+import { isHtmlEmpty } from '../utils/htmlUtils';
 
 interface ModernContentModalProps {
   content: ModalContent;
@@ -9,7 +10,8 @@ interface ModernContentModalProps {
 }
 
 export const ModernContentModal = ({ content, onClose }: ModernContentModalProps) => {
-  const hasContent = content.text || content.imageUrl || content.videoUrl;
+  const hasText = !isHtmlEmpty(content.text);
+  const hasContent = hasText || content.imageUrl || content.videoUrl;
   const [showImageFullscreen, setShowImageFullscreen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [activeSection, setActiveSection] = useState<'content' | 'media'>('content');
@@ -43,7 +45,7 @@ export const ModernContentModal = ({ content, onClose }: ModernContentModalProps
   };
 
   const handleCopyContent = () => {
-    if (content.text) {
+    if (hasText) {
       // Extrair texto sem HTML
       const tempDiv = document.createElement('div');
       tempDiv.innerHTML = content.text;
@@ -56,7 +58,7 @@ export const ModernContentModal = ({ content, onClose }: ModernContentModalProps
   };
 
   const contentSections = [
-    { id: 'content' as const, label: 'Texto', icon: <FileText size={16} />, count: content.text ? 1 : 0 },
+    { id: 'content' as const, label: 'Texto', icon: <FileText size={16} />, count: hasText ? 1 : 0 },
     { id: 'media' as const, label: 'Mídia', icon: <Palette size={16} />, count: (content.imageUrl ? 1 : 0) + (content.videoUrl ? 1 : 0) }
   ].filter(section => section.count > 0);
 
@@ -95,7 +97,7 @@ export const ModernContentModal = ({ content, onClose }: ModernContentModalProps
             
             <div className="flex items-center gap-2">
               {/* Ações */}
-              {content.text && (
+              {hasText && (
                 <button
                   onClick={handleCopyContent}
                   className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -153,7 +155,7 @@ export const ModernContentModal = ({ content, onClose }: ModernContentModalProps
         <div className="h-[calc(100vh-120px)] overflow-y-auto bg-gray-50">
           <div className="max-w-6xl mx-auto p-6">
             {/* Conteúdo de Texto */}
-            {(activeSection === 'content' || contentSections.length === 1) && content.text && (
+            {(activeSection === 'content' || contentSections.length === 1) && hasText && (
               <div className="space-y-6">
                 {/* Exibição do Conteúdo */}
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8">

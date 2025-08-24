@@ -1,6 +1,7 @@
 // components/ContentModal.tsx
 import { useState, useEffect } from 'react';
 import type { ModalContent } from '../types/InteractiveFlowViewerTypes';
+import { isHtmlEmpty } from '../utils/htmlUtils';
 
 interface ContentModalProps {
   content: ModalContent;
@@ -78,7 +79,8 @@ const ImageFullscreenModal = ({ imageUrl, onClose }: ImageFullscreenModalProps) 
 };
 
 export const ContentModal = ({ content, onClose }: ContentModalProps) => {
-  const hasContent = content.text || content.imageUrl || content.videoUrl;
+  const hasText = !isHtmlEmpty(content.text);
+  const hasContent = hasText || content.imageUrl || content.videoUrl;
   const [showImageFullscreen, setShowImageFullscreen] = useState(false);
   
   if (!hasContent) return null;
@@ -125,7 +127,7 @@ export const ContentModal = ({ content, onClose }: ContentModalProps) => {
           <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
             <div className="space-y-6">
               {/* Texto */}
-              {content.text && (
+              {hasText && (
                 <div>
                   <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
                     <span className="mr-2">📝</span>

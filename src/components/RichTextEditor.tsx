@@ -4,6 +4,7 @@ import {
   Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight,
   List, ListOrdered, Link, Palette, Type, Undo2, Redo2, Eye, EyeOff
 } from 'lucide-react';
+import { isHtmlEmpty, normalizeEmptyHtml } from '../utils/htmlUtils';
 
 interface RichTextEditorProps {
   value: string;
@@ -152,12 +153,12 @@ export const RichTextEditor = ({ value, onChange, placeholder, className = '' }:
       
       const htmlContent = editor.innerHTML;
       
-      // Limpar HTML vazio
-      if (htmlContent === '<br>' || htmlContent === '' || htmlContent === '<div><br></div>') {
+      // Verificar se o conteúdo está realmente vazio usando função utilitária
+      if (isHtmlEmpty(htmlContent)) {
         editor.innerHTML = '<p style="direction: ltr; unicode-bidi: bidi-override;"><br></p>';
-        onChange('<p style="direction: ltr; unicode-bidi: bidi-override;"><br></p>');
+        onChange(''); // Salvar string vazia em vez de HTML vazio
       } else {
-        onChange(htmlContent);
+        onChange(normalizeEmptyHtml(htmlContent));
       }
     }
   }, [onChange]);
