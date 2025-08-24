@@ -40,8 +40,6 @@ export const CriacaoCanvas = ({
   onMultipleEdgesSelect,
   onCanvasDataUpdate,
   setLoadCanvasDataFunc,
-  onClipboardCopy,
-  onClipboardPaste,
   detachableMode: propDetachableMode,
   setDetachableMode: propSetDetachableMode,
   onCancelDetachableOperation: propOnCancelDetachableOperation,
@@ -228,10 +226,7 @@ export const CriacaoCanvas = ({
     onPaste: pasteSelection,
     onDelete: deleteSelection,
     onSelectAll: selectAll,
-    onEscape: handleEscape,
-    // Clipboard handlers (cross-tab)
-    onClipboardCopy: onClipboardCopy,
-    onClipboardPaste: onClipboardPaste
+    onEscape: handleEscape
   }, true); // Sempre habilitado quando o canvas está ativo
 
   // Wrapper para handleNodesChange que adiciona histórico quando necessário

@@ -10,9 +10,6 @@ export interface KeyboardHandlers {
   onDelete?: () => void;
   onSelectAll?: () => void;
   onEscape?: () => void;
-  // Novos handlers para clipboard entre abas
-  onClipboardCopy?: () => void;
-  onClipboardPaste?: () => void;
 }
 
 export const useCanvasKeyboard = (handlers: KeyboardHandlers, enabled: boolean = true) => {
@@ -52,15 +49,8 @@ export const useCanvasKeyboard = (handlers: KeyboardHandlers, enabled: boolean =
     if (isCtrlOrCmd && !shiftKey && key.toLowerCase() === 'c') {
       event.preventDefault();
       event.stopPropagation();
-      
-      // Tentar clipboard primeiro (entre abas), fallback para copy local
-      if (handlers.onClipboardCopy) {
-        handlers.onClipboardCopy();
-        console.log('⌨️ Atalho: Ctrl+C (Clipboard Copy - Entre Abas)');
-      } else if (handlers.onCopy) {
-        handlers.onCopy();
-        console.log('⌨️ Atalho: Ctrl+C (Copy Local)');
-      }
+      handlers.onCopy?.();
+      console.log('⌨️ Atalho: Ctrl+C (Copy)');
       return;
     }
 
@@ -77,15 +67,8 @@ export const useCanvasKeyboard = (handlers: KeyboardHandlers, enabled: boolean =
     if (isCtrlOrCmd && !shiftKey && key.toLowerCase() === 'v') {
       event.preventDefault();
       event.stopPropagation();
-      
-      // Tentar clipboard primeiro (entre abas), fallback para paste local
-      if (handlers.onClipboardPaste) {
-        handlers.onClipboardPaste();
-        console.log('⌨️ Atalho: Ctrl+V (Clipboard Paste - Entre Abas)');
-      } else if (handlers.onPaste) {
-        handlers.onPaste();
-        console.log('⌨️ Atalho: Ctrl+V (Paste Local)');
-      }
+      handlers.onPaste?.();
+      console.log('⌨️ Atalho: Ctrl+V (Paste)');
       return;
     }
 

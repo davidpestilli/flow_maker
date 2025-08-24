@@ -1,4 +1,4 @@
-// hooks/useClipboardSync.ts - Hook para copy/paste entre abas usando Clipboard API
+// hooks/useClipboardSync.ts - Hook para sincronização de clipboard entre abas
 import { useCallback } from 'react';
 import type { Node, Edge } from 'reactflow';
 
@@ -8,6 +8,7 @@ interface FlowClipboardData {
   timestamp: number;
   nodes: Node[];
   edges: Edge[];
+  operation: 'copy' | 'cut';
   origin: string;
 }
 
@@ -20,25 +21,24 @@ export const useClipboardSync = () => {
   }, []);
 
   /**
-   * Copia nós e edges selecionados para o clipboard nativo
+   * Salva dados no clipboard do navegador para uso entre abas
    */
-  const copyToClipboard = useCallback(async (selectedNodes: Node[], selectedEdges: Edge[]): Promise<boolean> => {
+  const saveToNativeClipboard = useCallback(async (nodes: Node[], edges: Edge[], operation: 'copy' | 'cut'): Promise<boolean> => {
     if (!isClipboardSupported()) {
       console.warn('📋 Clipboard API não suportada neste navegador');
       return false;
     }
 
-    if (selectedNodes.length === 0 && selectedEdges.length === 0) {
-      console.warn('📋 Nenhum elemento selecionado para copiar');
+    if (nodes.length === 0 && edges.length === 0) {
       return false;
     }
 
     try {
-      // Ajustar posições dos nós para começar do 0,0 (posição relativa)
-      const minX = selectedNodes.length > 0 ? Math.min(...selectedNodes.map(n => n.position.x)) : 0;
-      const minY = selectedNodes.length > 0 ? Math.min(...selectedNodes.map(n => n.position.y)) : 0;
+      // Normalizar posições dos nós para começar do 0,0 (posição relativa)
+      const minX = nodes.length > 0 ? Math.min(...nodes.map(n => n.position.x)) : 0;
+      const minY = nodes.length > 0 ? Math.min(...nodes.map(n => n.position.y)) : 0;
 
-      const normalizedNodes = selectedNodes.map(node => ({
+      const normalizedNodes = nodes.map(node => ({
         ...node,
         position: {
           x: node.position.x - minX,
@@ -46,42 +46,37 @@ export const useClipboardSync = () => {
         }
       }));
 
-      // Filtrar edges que conectam apenas nós selecionados
-      const selectedNodeIds = new Set(selectedNodes.map(n => n.id));
-      const filteredEdges = selectedEdges.filter(edge => 
-        selectedNodeIds.has(edge.source) && selectedNodeIds.has(edge.target)
-      );
-
       const clipboardData: FlowClipboardData = {
         type: 'flow-elements',
         version: '1.0',
         timestamp: Date.now(),
         nodes: normalizedNodes,
-        edges: filteredEdges,
+        edges: edges,
+        operation: operation,
         origin: window.location.href
       };
 
       await navigator.clipboard.writeText(JSON.stringify(clipboardData));
       
-      console.log('📋 Elementos copiados para clipboard:', {
+      console.log('📋 Dados salvos no clipboard nativo:', {
         nodes: normalizedNodes.length,
-        edges: filteredEdges.length,
+        edges: edges.length,
+        operation,
         from: window.location.href
       });
 
       return true;
     } catch (error) {
-      console.error('❌ Erro ao copiar para clipboard:', error);
+      console.error('❌ Erro ao salvar no clipboard nativo:', error);
       return false;
     }
   }, [isClipboardSupported]);
 
   /**
-   * Cola elementos do clipboard nativo
+   * Carrega dados do clipboard do navegador (entre abas)
    */
-  const pasteFromClipboard = useCallback(async (pastePosition?: { x: number; y: number }): Promise<{ nodes: Node[]; edges: Edge[] } | null> => {
+  const loadFromNativeClipboard = useCallback(async (): Promise<{ nodes: Node[]; edges: Edge[]; operation: 'copy' | 'cut' } | null> => {
     if (!isClipboardSupported()) {
-      console.warn('📋 Clipboard API não suportada neste navegador');
       return null;
     }
 
@@ -89,7 +84,6 @@ export const useClipboardSync = () => {
       const clipboardText = await navigator.clipboard.readText();
       
       if (!clipboardText.trim()) {
-        console.warn('📋 Clipboard está vazio');
         return null;
       }
 
@@ -98,83 +92,77 @@ export const useClipboardSync = () => {
       try {
         clipboardData = JSON.parse(clipboardText);
       } catch {
-        console.warn('📋 Dados do clipboard não são JSON válido');
+        console.log('📋 Dados do clipboard não são JSON válido - usando clipboard local');
         return null;
       }
 
       // Verificar se é um formato válido do FlowMaker
       if (clipboardData.type !== 'flow-elements' || !clipboardData.nodes || !clipboardData.edges) {
-        console.warn('📋 Dados do clipboard não são elementos de fluxograma válidos');
+        console.log('📋 Dados do clipboard não são elementos de fluxograma válidos - usando clipboard local');
         return null;
       }
 
-      if (clipboardData.nodes.length === 0) {
-        console.warn('📋 Nenhum nó encontrado nos dados do clipboard');
+      if (clipboardData.nodes.length === 0 && clipboardData.edges.length === 0) {
         return null;
       }
 
-      // Posição base para colar (centro da tela ou posição especificada)
-      const basePosition = pastePosition || { x: 100, y: 100 };
+      // Posição base para colar (com offset para evitar sobreposição)
+      const basePosition = { x: 100, y: 100 };
       
       // Gerar IDs únicos para evitar conflitos
       const idMap = new Map<string, string>();
-      const newNodes: Node[] = [];
-      const newEdges: Edge[] = [];
+      const generateNewId = (oldId: string): string => {
+        if (!idMap.has(oldId)) {
+          idMap.set(oldId, `${oldId}_cross_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`);
+        }
+        return idMap.get(oldId)!;
+      };
 
       // Processar nós
-      clipboardData.nodes.forEach(node => {
-        const newId = `${node.id}-copy-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
-        idMap.set(node.id, newId);
-
-        newNodes.push({
-          ...node,
-          id: newId,
-          position: {
-            x: basePosition.x + node.position.x,
-            y: basePosition.y + node.position.y
-          },
-          selected: true // Selecionar elementos colados
-        });
-      });
+      const newNodes: Node[] = clipboardData.nodes.map(node => ({
+        ...node,
+        id: generateNewId(node.id),
+        position: {
+          x: basePosition.x + node.position.x,
+          y: basePosition.y + node.position.y
+        },
+        selected: true // Selecionar elementos colados
+      }));
 
       // Processar edges
-      clipboardData.edges.forEach(edge => {
-        const newSourceId = idMap.get(edge.source);
-        const newTargetId = idMap.get(edge.target);
+      const newEdges: Edge[] = clipboardData.edges.map(edge => ({
+        ...edge,
+        id: generateNewId(edge.id),
+        source: generateNewId(edge.source),
+        target: generateNewId(edge.target),
+        selected: true // Selecionar edges colados
+      }));
 
-        if (newSourceId && newTargetId) {
-          const newEdgeId = `${edge.id}-copy-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
-          
-          newEdges.push({
-            ...edge,
-            id: newEdgeId,
-            source: newSourceId,
-            target: newTargetId,
-            selected: true // Selecionar edges colados
-          });
-        }
-      });
-
-      console.log('📋 Elementos colados do clipboard:', {
+      console.log('📋 Dados carregados do clipboard nativo:', {
         nodes: newNodes.length,
         edges: newEdges.length,
+        operation: clipboardData.operation,
         from: clipboardData.origin,
         to: window.location.href,
         timestamp: clipboardData.timestamp
       });
 
-      return { nodes: newNodes, edges: newEdges };
+      return { 
+        nodes: newNodes, 
+        edges: newEdges, 
+        operation: clipboardData.operation 
+      };
 
     } catch (error) {
-      console.error('❌ Erro ao colar do clipboard:', error);
+      console.error('❌ Erro ao carregar do clipboard nativo:', error);
       return null;
     }
   }, [isClipboardSupported]);
 
   /**
-   * Verifica se há dados de fluxograma válidos no clipboard
+   * Verifica se há dados de fluxograma válidos no clipboard nativo
    */
-  const hasFlowDataInClipboard = useCallback(async (): Promise<boolean> => {
+  const hasFlowDataInNativeClipboard = useCallback(async (): Promise<boolean> => {
     if (!isClipboardSupported()) {
       return false;
     }
@@ -187,16 +175,16 @@ export const useClipboardSync = () => {
       return clipboardData.type === 'flow-elements' && 
              Array.isArray(clipboardData.nodes) && 
              Array.isArray(clipboardData.edges) &&
-             clipboardData.nodes.length > 0;
+             (clipboardData.nodes.length > 0 || clipboardData.edges.length > 0);
     } catch {
       return false;
     }
   }, [isClipboardSupported]);
 
   return {
-    copyToClipboard,
-    pasteFromClipboard,
-    hasFlowDataInClipboard,
+    saveToNativeClipboard,
+    loadFromNativeClipboard,
+    hasFlowDataInNativeClipboard,
     isClipboardSupported: isClipboardSupported()
   };
 };

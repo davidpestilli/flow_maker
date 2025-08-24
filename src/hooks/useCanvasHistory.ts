@@ -1,6 +1,7 @@
 // hooks/useCanvasHistory.ts - Hook para gerenciar histórico e operações de clipboard do canvas
 import { useState, useCallback, useRef } from 'react';
 import type { Node, Edge } from 'reactflow';
+import { useClipboardSync } from './useClipboardSync';
 
 export interface HistoryState {
   nodes: Node[];
@@ -38,8 +39,11 @@ export const useCanvasHistory = (
   });
   const maxHistorySize = 50; // Limitar histórico a 50 estados
   
-  // Estado do clipboard
+  // Estado do clipboard local
   const [clipboard, setClipboard] = useState<ClipboardData | null>(null);
+  
+  // Hook para sincronização entre abas
+  const { saveToNativeClipboard, loadFromNativeClipboard, hasFlowDataInNativeClipboard } = useClipboardSync();
   
   // Ref para controlar se deve adicionar ao histórico
   const shouldAddToHistory = useRef(true);
@@ -135,20 +139,38 @@ export const useCanvasHistory = (
       position: { ...node.position }
     }));
 
-    // Copiar edges selecionadas (apenas as que conectam nós selecionados)
+    // Copiar edges selecionadas + edges que conectam nós selecionados (comportamento mais intuitivo)
     const selectedNodeIds = new Set(selectedNodes.map(n => n.id));
-    const copiedEdges = selectedEdges.filter(edge => 
-      selectedNodeIds.has(edge.source) && selectedNodeIds.has(edge.target)
-    ).map(edge => ({ ...edge }));
+    
+    // Primeiro, pegar edges explicitamente selecionadas
+    let edgesToCopy = selectedEdges.map(edge => ({ ...edge }));
+    
+    // Depois, adicionar edges que conectam os nós selecionados (se houver nós selecionados)
+    if (selectedNodes.length > 0) {
+      const connectingEdges = edges.filter(edge => 
+        selectedNodeIds.has(edge.source) && selectedNodeIds.has(edge.target)
+      );
+      
+      // Evitar duplicatas
+      const existingEdgeIds = new Set(edgesToCopy.map(e => e.id));
+      const newEdges = connectingEdges.filter(edge => !existingEdgeIds.has(edge.id));
+      edgesToCopy = [...edgesToCopy, ...newEdges.map(edge => ({ ...edge }))];
+    }
+    
+    const copiedEdges = edgesToCopy;
 
+    // Salvar no clipboard local (prioridade para mesma aba)
     setClipboard({
       nodes: copiedNodes,
       edges: copiedEdges,
       type: 'copy'
     });
 
-    console.log('📋 Copiado:', { nodes: copiedNodes.length, edges: copiedEdges.length });
-  }, [selectedNodes, selectedEdges]);
+    // Também salvar no clipboard nativo para funcionar entre abas
+    saveToNativeClipboard(copiedNodes, copiedEdges, 'copy');
+
+    console.log('📋 Copiado (local + nativo):', { nodes: copiedNodes.length, edges: copiedEdges.length });
+  }, [selectedNodes, selectedEdges, edges, saveToNativeClipboard]);
 
   // Função para recortar seleção (Ctrl+X)
   const cutSelection = useCallback(() => {
@@ -176,16 +198,20 @@ export const useCanvasHistory = (
       !selectedNodeIds.has(edge.target)
     ));
 
-    // Atualizar clipboard para indicar que foi um cut
+    // Atualizar clipboard local para indicar que foi um cut
     setClipboard(prev => prev ? { ...prev, type: 'cut' } : null);
+    
+    // Também atualizar no clipboard nativo
+    if (clipboard) {
+      saveToNativeClipboard(clipboard.nodes, clipboard.edges, 'cut');
+    }
 
     console.log('✂️ Recortado:', { nodes: selectedNodes.length, edges: selectedEdges.length });
-  }, [selectedNodes, selectedEdges, copySelection, addToHistory, setNodes, setEdges]);
+  }, [selectedNodes, selectedEdges, copySelection, addToHistory, setNodes, setEdges, clipboard, saveToNativeClipboard]);
 
-  // Função para colar (Ctrl+V)
-  const pasteSelection = useCallback(() => {
+  // Função auxiliar para colar do clipboard local
+  const pasteFromLocalClipboard = useCallback(() => {
     if (!clipboard || (clipboard.nodes.length === 0 && clipboard.edges.length === 0)) {
-      console.log('📄 Paste: Clipboard vazio');
       return;
     }
 
@@ -231,8 +257,48 @@ export const useCanvasHistory = (
     setNodes(prev => [...prev, ...pastedNodes]);
     setEdges(prev => [...prev, ...pastedEdges]);
 
-    console.log('📄 Colado:', { nodes: pastedNodes.length, edges: pastedEdges.length });
+    console.log('📄 Colado (local):', { nodes: pastedNodes.length, edges: pastedEdges.length });
   }, [clipboard, addToHistory, setNodes, setEdges]);
+
+  // Função auxiliar para colar do clipboard nativo (entre abas)
+  const pasteFromNativeClipboard = useCallback((nativeData: { nodes: Node[]; edges: Edge[]; operation: 'copy' | 'cut' }) => {
+    addToHistory(); // Salvar estado antes da colagem
+
+    // Primeiro, desselecionar todos os elementos existentes
+    setNodes(prev => prev.map(node => ({ ...node, selected: false })));
+    setEdges(prev => prev.map(edge => ({ ...edge, selected: false })));
+
+    // Adicionar os elementos colados (já vêm com IDs únicos e posições corretas)
+    setNodes(prev => [...prev, ...nativeData.nodes]);
+    setEdges(prev => [...prev, ...nativeData.edges]);
+
+    console.log('📄 Colado (nativo):', { 
+      nodes: nativeData.nodes.length, 
+      edges: nativeData.edges.length,
+      operation: nativeData.operation 
+    });
+  }, [addToHistory, setNodes, setEdges]);
+
+  // Função para colar (Ctrl+V) - Sistema híbrido local + entre abas
+  const pasteSelection = useCallback(async () => {
+    // Primeiro tentar clipboard local (prioridade para mesma aba)
+    if (clipboard && (clipboard.nodes.length > 0 || clipboard.edges.length > 0)) {
+      console.log('📄 Usando clipboard local');
+      // Usar lógica original do clipboard local
+      pasteFromLocalClipboard();
+      return;
+    }
+
+    // Se não há clipboard local, tentar clipboard nativo (entre abas)
+    const nativeClipboardData = await loadFromNativeClipboard();
+    if (nativeClipboardData) {
+      console.log('📄 Usando clipboard nativo (entre abas)');
+      await pasteFromNativeClipboard(nativeClipboardData);
+      return;
+    }
+
+    console.log('📄 Paste: Nenhum clipboard disponível');
+  }, [clipboard, loadFromNativeClipboard, pasteFromLocalClipboard, pasteFromNativeClipboard]);
 
   // Função para deletar seleção (Delete/Backspace)
   const deleteSelection = useCallback(() => {

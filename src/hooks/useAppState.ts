@@ -4,7 +4,6 @@ import type { Node, Edge } from "reactflow";
 import { FlowService } from '../services/flowService';
 import type { Folder } from '../types/folderTypes';
 import { useTemplateLogic } from './useTemplateLogic';
-import { useClipboardSync } from './useClipboardSync';
 // import { useSupabaseFolderSync } from './useSupabaseFolderSync'; // Comentado temporariamente
 
 export interface PublishedFlow {
@@ -473,69 +472,6 @@ export const useAppState = () => {
     setGlobalTemplate
   });
 
-  // =============== CLIPBOARD SYNC HOOK ===============
-  const {
-    copyToClipboard,
-    pasteFromClipboard,
-    hasFlowDataInClipboard,
-    isClipboardSupported
-  } = useClipboardSync();
-
-  // =============== HANDLERS DE CLIPBOARD ===============
-
-  const handleClipboardCopy = useCallback(async () => {
-    console.log('📋 handleClipboardCopy - Copying selected elements to clipboard');
-    if (selectedNodes.length === 0 && selectedEdges.length === 0) {
-      console.warn('📋 No elements selected for clipboard copy');
-      return false;
-    }
-
-    const success = await copyToClipboard(selectedNodes, selectedEdges);
-    if (success) {
-      console.log('✅ Elements copied to clipboard successfully');
-    } else {
-      console.warn('❌ Failed to copy elements to clipboard');
-    }
-    return success;
-  }, [selectedNodes, selectedEdges, copyToClipboard]);
-
-  const handleClipboardPaste = useCallback(async (pastePosition?: { x: number; y: number }) => {
-    console.log('📋 handleClipboardPaste - Pasting from clipboard');
-    
-    const clipboardData = await pasteFromClipboard(pastePosition);
-    if (!clipboardData) {
-      console.warn('📋 No valid clipboard data to paste');
-      return false;
-    }
-
-    const { nodes: newNodes, edges: newEdges } = clipboardData;
-    
-    if (loadCanvasDataFuncRef.current) {
-      // Adicionar os novos elementos ao canvas (append, não substituir)
-      console.log('📋 Adding pasted elements to canvas:', {
-        nodes: newNodes.length,
-        edges: newEdges.length
-      });
-      
-      // Primeiro, limpar seleções atuais
-      setSelectedNodes([]);
-      setSelectedEdges([]);
-      
-      // Em seguida, adicionar os novos elementos
-      setCurrentNodes(prev => [...prev, ...newNodes]);
-      setCurrentEdges(prev => [...prev, ...newEdges]);
-      
-      // Atualizar as seleções para os elementos colados (já vêm marcados como selected)
-      setSelectedNodes(newNodes);
-      setSelectedEdges(newEdges);
-      
-      console.log('✅ Clipboard paste completed successfully');
-      return true;
-    } else {
-      console.warn('❌ loadCanvasDataFuncRef.current is null - cannot paste');
-      return false;
-    }
-  }, [pasteFromClipboard, loadCanvasDataFuncRef]);
 
   // =============== HANDLERS DE TEMPLATES ===============
   
@@ -894,11 +830,6 @@ export const useAppState = () => {
     applyEdgeTemplate,
     clearTemplate,
 
-    // Handlers de clipboard (cross-tab)
-    handleClipboardCopy,
-    handleClipboardPaste,
-    hasFlowDataInClipboard,
-    isClipboardSupported,
 
     // Handlers de Supabase
     handleSyncWithSupabase,

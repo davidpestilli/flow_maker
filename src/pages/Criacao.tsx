@@ -16,8 +16,6 @@ const Criacao = ({
   onMultipleEdgesSelect,
   onCanvasDataUpdate,
   setLoadCanvasDataFunc,
-  onClipboardCopy,
-  onClipboardPaste,
   detachableMode,
   setDetachableMode,
   onCancelDetachableOperation,
@@ -40,8 +38,6 @@ const Criacao = ({
           onMultipleEdgesSelect={onMultipleEdgesSelect}
           onCanvasDataUpdate={onCanvasDataUpdate}
           setLoadCanvasDataFunc={setLoadCanvasDataFunc}
-          onClipboardCopy={onClipboardCopy}
-          onClipboardPaste={onClipboardPaste}
           detachableMode={detachableMode}
           setDetachableMode={setDetachableMode}
           onCancelDetachableOperation={onCancelDetachableOperation}
