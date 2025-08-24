@@ -33,7 +33,8 @@ export const InteractiveFlowViewerContent = ({
   isSubFlow = false,
   isEditMode = false,
   onNodesChange,
-  onEdgesChange 
+  onEdgesChange,
+  subFlowLevel = 0 
 }: InteractiveFlowViewerProps) => {
   // ✅ TODOS OS HOOKS SEMPRE NO TOPO - SEM CONDICIONAIS
   const [showContentModal, setShowContentModal] = useState(false);
@@ -166,6 +167,7 @@ export const InteractiveFlowViewerContent = ({
           subFlow={selectedSubFlow}
           publishedFlows={publishedFlows}
           onClose={() => setShowSubFlowModal(false)}
+          level={subFlowLevel + 1}
         />
       )}
     </>

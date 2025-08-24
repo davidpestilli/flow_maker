@@ -61,12 +61,64 @@ const downloadFlowImageManual = async (options: DownloadFlowImageOptions): Promi
 /**
  * Captura o fluxograma completo manipulando o viewport atual e usando múltiplas capturas
  * @param flow Dados do fluxo
+ * @param containerSelector Seletor específico do container (para subfluxos)
  */
-export const downloadCurrentFlowImage = async (flow: PublishedFlow): Promise<void> => {
+export const downloadCurrentFlowImage = async (flow: PublishedFlow, containerSelector?: string): Promise<void> => {
   try {
     await new Promise(resolve => setTimeout(resolve, 500));
     
-    const reactFlowElement = document.querySelector('.react-flow') as HTMLElement;
+    // Para subfluxos, procurar dentro do modal específico
+    let reactFlowElement: HTMLElement | null;
+    
+    if (containerSelector) {
+      const container = document.querySelector(containerSelector);
+      reactFlowElement = container?.querySelector('.react-flow') as HTMLElement;
+    } else {
+      // Pegar todos os elementos react-flow e usar o que estiver visível no topo
+      const allReactFlows = document.querySelectorAll('.react-flow') as NodeListOf<HTMLElement>;
+      reactFlowElement = null;
+      
+      // Procurar o react-flow com maior z-index (mais no topo)
+      let highestZIndex = -1;
+      allReactFlows.forEach(element => {
+        // Verificar múltiplos níveis de parents para z-index
+        let totalZIndex = 0;
+        let currentElement: HTMLElement | null = element;
+        
+        while (currentElement) {
+          const style = getComputedStyle(currentElement);
+          const zIndex = parseInt(style.zIndex) || 0;
+          
+          if (zIndex > 0) {
+            totalZIndex += zIndex;
+          }
+          
+          // Verificar se este elemento tem z-index inline
+          if (currentElement.style.zIndex) {
+            totalZIndex += parseInt(currentElement.style.zIndex) || 0;
+          }
+          
+          currentElement = currentElement.parentElement;
+          
+          // Parar se chegou no body ou se encontrou modal
+          if (!currentElement || currentElement.tagName === 'BODY' || 
+              currentElement.id?.includes('modal')) {
+            break;
+          }
+        }
+        
+        // Verificar visibilidade
+        const elementStyle = getComputedStyle(element);
+        const isVisible = elementStyle.display !== 'none' && 
+                         elementStyle.visibility !== 'hidden' &&
+                         elementStyle.opacity !== '0';
+        
+        if (totalZIndex > highestZIndex && isVisible) {
+          highestZIndex = totalZIndex;
+          reactFlowElement = element;
+        }
+      });
+    }
     if (!reactFlowElement) {
       throw new Error('Elemento ReactFlow não encontrado');
     }

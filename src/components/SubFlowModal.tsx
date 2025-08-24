@@ -1,5 +1,6 @@
 // components/SubFlowModal.tsx
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { downloadCurrentFlowImage } from '../utils/downloadFlowImage';
 
 // Import dinâmico para evitar circular dependency
 const InteractiveFlowViewer = React.lazy(() => import('./InteractiveFlowViewer'));
@@ -8,9 +9,37 @@ interface SubFlowModalProps {
   subFlow: any;
   publishedFlows: any[];
   onClose: () => void;
+  level?: number; // Nível de aninhamento (1, 2, 3...)
 }
 
-export const SubFlowModal = ({ subFlow, publishedFlows, onClose }: SubFlowModalProps) => {
+export const SubFlowModal = ({ subFlow, publishedFlows, onClose, level = 1 }: SubFlowModalProps) => {
+  const [isDownloadingPng, setIsDownloadingPng] = useState(false);
+  const [modalId] = useState(() => `subflow-modal-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
+
+  // Handler para download PNG
+  const handleDownloadPng = async () => {
+    if (!subFlow) return;
+    
+    setIsDownloadingPng(true);
+    
+    try {
+      await new Promise(resolve => setTimeout(resolve, 300));
+      
+      // Estratégia 1: Tentar usar o ID específico deste modal
+      const currentModal = document.getElementById(modalId);
+      if (currentModal) {
+        await downloadCurrentFlowImage(subFlow, `#${modalId}`);
+      } else {
+        // Estratégia 2: Fallback - procurar o modal com maior z-index
+        await downloadCurrentFlowImage(subFlow);
+      }
+    } catch (error) {
+      alert(`Erro ao baixar PNG do subfluxo:\n\n${error instanceof Error ? error.message : 'Erro desconhecido'}`);
+    } finally {
+      setIsDownloadingPng(false);
+    }
+  };
+
   // Fechar com ESC
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -23,8 +52,11 @@ export const SubFlowModal = ({ subFlow, publishedFlows, onClose }: SubFlowModalP
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
+  const zIndex = 60 + level; // Z-index incremental por nível
+
   return (
     <div 
+      id={modalId}
       style={{
         position: 'fixed',
         top: 0,
@@ -32,7 +64,7 @@ export const SubFlowModal = ({ subFlow, publishedFlows, onClose }: SubFlowModalP
         right: 0,
         bottom: 0,
         backgroundColor: 'white',
-        zIndex: 60 // Maior que o modal principal
+        zIndex: zIndex // Z-index incremental baseado no nível
       }}
     >
       <div 
@@ -71,6 +103,34 @@ export const SubFlowModal = ({ subFlow, publishedFlows, onClose }: SubFlowModalP
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            {/* Botão Download PNG */}
+            <button
+              onClick={handleDownloadPng}
+              disabled={isDownloadingPng}
+              style={{
+                padding: '8px 16px',
+                borderRadius: '8px',
+                border: 'none',
+                backgroundColor: isDownloadingPng ? '#7c3aed' : '#8b5cf6',
+                color: 'white',
+                fontSize: '0.875rem',
+                fontWeight: '600',
+                cursor: isDownloadingPng ? 'not-allowed' : 'pointer',
+                transition: 'all 0.2s',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+              }}
+              title="Baixar PNG do subfluxo completo"
+            >
+              {isDownloadingPng ? (
+                <>⏳ Gerando PNG...</>
+              ) : (
+                <>🖼️ Download PNG</>
+              )}
+            </button>
+            
             <button
               onClick={onClose}
               style={{
@@ -127,6 +187,7 @@ export const SubFlowModal = ({ subFlow, publishedFlows, onClose }: SubFlowModalP
               publishedFlows={publishedFlows}
               onClose={() => {}} // Não fecha o modal principal
               isSubFlow={true}
+              subFlowLevel={level}
             />
           </React.Suspense>
         </div>

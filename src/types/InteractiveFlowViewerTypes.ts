@@ -20,6 +20,7 @@ export interface InteractiveFlowViewerProps {
   isEditMode?: boolean;
   onNodesChange?: (nodes: Node[]) => void;
   onEdgesChange?: (edges: Edge[]) => void;
+  subFlowLevel?: number; // Nível de aninhamento de subfluxos
 }
 
 export interface ModalContent {
