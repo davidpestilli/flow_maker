@@ -1,7 +1,7 @@
 // components/ModernContentEditor.tsx
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Save, FileText, Image, Video, Maximize2, Minimize2, Palette, Zap, Upload, Trash2 } from 'lucide-react';
+import { X, Save, FileText, Image, Video, Maximize2, Minimize2, Palette, Zap, Upload, Trash2, Clipboard } from 'lucide-react';
 import { RichTextEditor } from './RichTextEditor';
 import { FlowService } from '../services/flowService';
 
@@ -33,6 +33,13 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel, nodeId }
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // Estados para upload de imagem
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [imageUploadProgress, setImageUploadProgress] = useState(0);
+  const [imageUploadError, setImageUploadError] = useState<string | null>(null);
+  const [pasteAreaActive, setPasteAreaActive] = useState(false);
+  const imageFileInputRef = useRef<HTMLInputElement>(null);
 
   // Prevenir scroll do body quando modal está aberto
   useEffect(() => {
@@ -150,6 +157,143 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel, nodeId }
     // Limpar input para permitir re-seleção do mesmo arquivo
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
+    }
+  };
+
+  // ===============================================
+  // FUNÇÕES PARA IMAGENS
+  // ===============================================
+
+  // Função para upload de imagem
+  const handleImageUpload = async (file: File) => {
+    setIsUploadingImage(true);
+    setImageUploadProgress(0);
+    setImageUploadError(null);
+
+    try {
+      console.log('🖼️ Iniciando upload de imagem:', file.name);
+      
+      // Simular progresso de upload
+      const progressInterval = setInterval(() => {
+        setImageUploadProgress(prev => {
+          if (prev >= 90) {
+            clearInterval(progressInterval);
+            return prev;
+          }
+          return prev + 10;
+        });
+      }, 200);
+
+      const result = await FlowService.uploadImage(file, nodeId);
+      
+      clearInterval(progressInterval);
+      setImageUploadProgress(100);
+
+      if (result.success && result.imageUrl) {
+        updateContent('imageUrl', result.imageUrl);
+        console.log('✅ Upload de imagem concluído:', {
+          url: result.imageUrl,
+          compressed: result.compressed,
+          originalSize: result.originalSize,
+          finalSize: result.fileSize
+        });
+        
+        // Limpar progresso após um breve delay
+        setTimeout(() => {
+          setIsUploadingImage(false);
+          setImageUploadProgress(0);
+        }, 1000);
+      } else {
+        throw new Error(result.error || 'Erro no upload');
+      }
+
+    } catch (error) {
+      console.error('❌ Erro no upload de imagem:', error);
+      setImageUploadError(error instanceof Error ? error.message : 'Erro desconhecido');
+      setIsUploadingImage(false);
+      setImageUploadProgress(0);
+    }
+  };
+
+  // Função para processar colagem de imagem
+  const handleImagePaste = async (event: ClipboardEvent) => {
+    event.preventDefault();
+    
+    if (!event.clipboardData?.items) {
+      console.log('⚠️ Clipboard não contém dados');
+      return;
+    }
+
+    setIsUploadingImage(true);
+    setImageUploadError(null);
+
+    try {
+      console.log('📋 Processando colagem de imagem...');
+      
+      const clipboardItems = Array.from(event.clipboardData.items).map(item => {
+        return new ClipboardItem({ [item.type]: item.getAsFile()!.stream() });
+      });
+
+      const result = await FlowService.handleImagePaste(clipboardItems, nodeId);
+
+      if (result.success && result.imageUrl) {
+        updateContent('imageUrl', result.imageUrl);
+        console.log('✅ Imagem colada com sucesso:', {
+          url: result.imageUrl,
+          compressed: result.compressed,
+          pastedFromClipboard: result.pastedFromClipboard
+        });
+      } else {
+        throw new Error(result.error || 'Erro ao colar imagem');
+      }
+
+    } catch (error) {
+      console.error('❌ Erro ao colar imagem:', error);
+      setImageUploadError(error instanceof Error ? error.message : 'Erro ao colar imagem');
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
+  // Função para remover imagem
+  const handleImageRemove = async () => {
+    if (!content.imageUrl) return;
+
+    const confirmDelete = window.confirm(
+      'Tem certeza que deseja remover esta imagem? Esta ação não pode ser desfeita.'
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+      console.log('🗑️ Removendo imagem:', content.imageUrl);
+      
+      const result = await FlowService.deleteImage(content.imageUrl);
+      
+      if (result.success) {
+        updateContent('imageUrl', '');
+        console.log('✅ Imagem removida com sucesso');
+      } else {
+        console.warn('⚠️ Erro ao remover imagem do storage:', result.error);
+        // Mesmo com erro no storage, remove da interface
+        updateContent('imageUrl', '');
+      }
+    } catch (error) {
+      console.error('❌ Erro ao remover imagem:', error);
+      // Mesmo com erro, remove da interface
+      updateContent('imageUrl', '');
+    }
+  };
+
+  // Handler para seleção de arquivo de imagem
+  const handleImageFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      handleImageUpload(file);
+    }
+    // Limpar input para permitir re-seleção do mesmo arquivo
+    if (imageFileInputRef.current) {
+      imageFileInputRef.current.value = '';
     }
   };
 
@@ -353,7 +497,121 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel, nodeId }
                     Adicionar Imagem
                   </h2>
                   
+                  {/* Área de colagem de imagens */}
+                  <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+                    <h3 className="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                      <Clipboard size={20} />
+                      Colar Imagem
+                    </h3>
+                    
+                    <div 
+                      className={`p-6 border-2 border-dashed rounded-lg transition-all duration-200 ${
+                        pasteAreaActive 
+                          ? 'border-blue-400 bg-blue-50' 
+                          : 'border-gray-300 hover:border-blue-400 hover:bg-blue-50'
+                      } ${isUploadingImage ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                      onPaste={handleImagePaste as any}
+                      onFocus={() => setPasteAreaActive(true)}
+                      onBlur={() => setPasteAreaActive(false)}
+                      tabIndex={0}
+                    >
+                      <div className="text-center">
+                        <Clipboard size={32} className={`mx-auto mb-3 ${pasteAreaActive ? 'text-blue-500' : 'text-gray-400'}`} />
+                        <p className="text-lg font-medium text-gray-700 mb-2">
+                          {isUploadingImage ? 'Processando imagem...' : 'Clique aqui e cole uma imagem (Ctrl+V)'}
+                        </p>
+                        <p className="text-sm text-gray-500">
+                          Copie uma imagem e cole aqui para fazer upload automático
+                        </p>
+                      </div>
+                      
+                      {/* Barra de progresso para colagem */}
+                      {isUploadingImage && (
+                        <div className="mt-4">
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div className="bg-blue-600 h-2 rounded-full animate-pulse" style={{ width: '100%' }} />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Erro de upload */}
+                    {imageUploadError && (
+                      <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+                        <p className="text-red-700 text-sm">
+                          <strong>Erro:</strong> {imageUploadError}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* OU separador */}
+                  <div className="flex items-center justify-center my-6">
+                    <div className="flex-1 border-t border-gray-300"></div>
+                    <span className="px-4 text-gray-500 text-sm font-medium">OU</span>
+                    <div className="flex-1 border-t border-gray-300"></div>
+                  </div>
+
+                  {/* Upload de arquivo */}
+                  <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+                    <h3 className="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                      <Upload size={20} />
+                      Upload de Arquivo
+                    </h3>
+                    
+                    <input
+                      ref={imageFileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/jpg,image/png,image/gif,image/webp,image/svg+xml,image/bmp"
+                      onChange={handleImageFileSelect}
+                      className="hidden"
+                    />
+                    
+                    <div className="space-y-4">
+                      <button
+                        onClick={() => imageFileInputRef.current?.click()}
+                        disabled={isUploadingImage}
+                        className="w-full p-6 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-colors flex flex-col items-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <Upload size={32} className="text-gray-400" />
+                        <div className="text-center">
+                          <p className="text-lg font-medium text-gray-700">
+                            {isUploadingImage ? 'Fazendo upload...' : 'Clique para fazer upload'}
+                          </p>
+                          <p className="text-sm text-gray-500 mt-1">
+                            JPG, PNG, GIF, WebP, SVG, BMP (máx. 10MB)
+                          </p>
+                        </div>
+                      </button>
+                      
+                      {/* Barra de progresso do upload */}
+                      {isUploadingImage && imageUploadProgress > 0 && (
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm text-gray-600">
+                            <span>Progresso do upload</span>
+                            <span>{imageUploadProgress}%</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div 
+                              className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                              style={{ width: `${imageUploadProgress}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* OU separador */}
+                  <div className="flex items-center justify-center my-6">
+                    <div className="flex-1 border-t border-gray-300"></div>
+                    <span className="px-4 text-gray-500 text-sm font-medium">OU</span>
+                    <div className="flex-1 border-t border-gray-300"></div>
+                  </div>
+                  
+                  {/* URL externa */}
                   <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <h3 className="text-lg font-semibold text-gray-800 mb-3">URL Externa</h3>
                     <label className="block text-sm font-medium text-gray-700 mb-3">
                       URL da Imagem
                     </label>
@@ -363,17 +621,34 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel, nodeId }
                       onChange={(e) => updateContent('imageUrl', e.target.value)}
                       placeholder="https://exemplo.com/imagem.jpg"
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      disabled={isUploadingImage}
                     />
                     
-                    <p className="text-xs text-gray-500 mt-2">
-                      Formatos suportados: JPG, PNG, GIF, SVG, WebP
-                    </p>
+                    <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                      <h4 className="font-semibold text-blue-800 mb-2">💡 Dica:</h4>
+                      <p className="text-sm text-blue-700">
+                        Para melhor performance, use a função de colar ou upload. 
+                        As imagens serão automaticamente otimizadas e comprimidas.
+                      </p>
+                    </div>
                   </div>
 
                   {/* Preview da imagem */}
                   {content.imageUrl && (
                     <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                      <h3 className="text-lg font-semibold text-gray-800 mb-3">Preview</h3>
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-lg font-semibold text-gray-800">Preview</h3>
+                        {content.imageUrl.includes('supabase') && (
+                          <button
+                            onClick={handleImageRemove}
+                            className="flex items-center gap-2 px-3 py-1 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition-colors text-sm"
+                          >
+                            <Trash2 size={16} />
+                            Remover
+                          </button>
+                        )}
+                      </div>
+                      
                       <div className="border-2 border-dashed border-gray-200 rounded-lg p-4 bg-gray-50">
                         <img
                           src={content.imageUrl}
@@ -386,6 +661,15 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel, nodeId }
                             e.currentTarget.style.display = 'block';
                           }}
                         />
+                        
+                        {content.imageUrl.includes('supabase') && (
+                          <div className="mt-3 text-center">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs">
+                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                              Hospedado no Supabase Storage
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}

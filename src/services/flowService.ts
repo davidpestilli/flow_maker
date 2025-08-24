@@ -29,12 +29,16 @@ export { FolderOperations } from './FlowServiceFiles/folderOperations'
 // 🎬 Export Video Operations
 export { VideoOperations } from './FlowServiceFiles/videoOperations'
 export type { VideoUploadResult, VideoDeleteResult } from './FlowServiceFiles/videoOperations'
+// 🖼️ Export Image Operations
+export { ImageOperations } from './FlowServiceFiles/imageOperations'
+export type { ImageUploadResult, ImageDeleteResult, ImagePasteResult } from './FlowServiceFiles/imageOperations'
 
 import { FlowCoreOperations } from './FlowServiceFiles/flowCoreOperations'
 import { FlowPublicOperations } from './FlowServiceFiles/flowPublicOperations'
 import { FlowManagementOperations } from './FlowServiceFiles/flowManagementOperations'
 import { FolderOperations } from './FlowServiceFiles/folderOperations'
 import { VideoOperations } from './FlowServiceFiles/videoOperations'
+import { ImageOperations } from './FlowServiceFiles/imageOperations'
 
 /**
  * Classe principal FlowService - mantém compatibilidade total + Folders
@@ -167,6 +171,45 @@ export class FlowService {
    */
   static async checkVideoBucket() {
     return VideoOperations.checkVideoBucket()
+  }
+
+  // ===============================================
+  // 🖼️ OPERAÇÕES DE IMAGENS (NOVAS)
+  // ===============================================
+  
+  /**
+   * Upload de imagem para um nó específico
+   */
+  static async uploadImage(file: File, nodeId: string) {
+    return ImageOperations.uploadImage(file, nodeId)
+  }
+  
+  /**
+   * Processar imagem colada do clipboard
+   */
+  static async handleImagePaste(clipboardItems: ClipboardItem[], nodeId: string) {
+    return ImageOperations.handleImagePaste(clipboardItems, nodeId)
+  }
+  
+  /**
+   * Deletar imagem do storage
+   */
+  static async deleteImage(imageUrl: string) {
+    return ImageOperations.deleteImage(imageUrl)
+  }
+  
+  /**
+   * Listar imagens de um nó específico
+   */
+  static async listNodeImages(nodeId: string) {
+    return ImageOperations.listNodeImages(nodeId)
+  }
+  
+  /**
+   * Verificar se o bucket de imagens está configurado
+   */
+  static async checkImageBucket() {
+    return ImageOperations.checkImageBucket()
   }
   
   /**
