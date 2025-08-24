@@ -21,9 +21,6 @@ export interface ImageDeleteResult {
   error?: string
 }
 
-export interface ImagePasteResult extends ImageUploadResult {
-  pastedFromClipboard?: boolean
-}
 
 export class ImageOperations {
   private static readonly BUCKET_NAME = 'flow-images'
@@ -42,54 +39,6 @@ export class ImageOperations {
     'image/bmp'
   ]
 
-  /**
-   * Processa imagem colada do clipboard
-   */
-  static async handleImagePaste(clipboardItems: ClipboardItem[], nodeId: string): Promise<ImagePasteResult> {
-    try {
-      console.log('📋 Processando imagem do clipboard...')
-
-      for (const item of clipboardItems) {
-        // Procurar por tipo de imagem
-        const imageType = item.types.find(type => type.startsWith('image/'))
-        
-        if (imageType) {
-          const blob = await item.getType(imageType)
-          
-          // Converter blob para File
-          const file = new File([blob], `pasted-image-${Date.now()}.${this.getExtensionFromMimeType(imageType)}`, {
-            type: imageType
-          })
-          
-          console.log('📋 Imagem extraída do clipboard:', {
-            name: file.name,
-            size: file.size,
-            type: file.type
-          })
-
-          // Upload da imagem
-          const result = await this.uploadImage(file, nodeId)
-          
-          return {
-            ...result,
-            pastedFromClipboard: true
-          }
-        }
-      }
-
-      return {
-        success: false,
-        error: 'Nenhuma imagem encontrada no clipboard'
-      }
-
-    } catch (error) {
-      console.error('❌ Erro ao processar imagem do clipboard:', error)
-      return {
-        success: false,
-        error: `Erro ao colar imagem: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
-      }
-    }
-  }
 
   /**
    * Faz upload de uma imagem para o Supabase Storage com compressão automática

@@ -31,7 +31,7 @@ export { VideoOperations } from './FlowServiceFiles/videoOperations'
 export type { VideoUploadResult, VideoDeleteResult } from './FlowServiceFiles/videoOperations'
 // 🖼️ Export Image Operations
 export { ImageOperations } from './FlowServiceFiles/imageOperations'
-export type { ImageUploadResult, ImageDeleteResult, ImagePasteResult } from './FlowServiceFiles/imageOperations'
+export type { ImageUploadResult, ImageDeleteResult } from './FlowServiceFiles/imageOperations'
 
 import { FlowCoreOperations } from './FlowServiceFiles/flowCoreOperations'
 import { FlowPublicOperations } from './FlowServiceFiles/flowPublicOperations'
@@ -184,12 +184,6 @@ export class FlowService {
     return ImageOperations.uploadImage(file, nodeId)
   }
   
-  /**
-   * Processar imagem colada do clipboard
-   */
-  static async handleImagePaste(clipboardItems: ClipboardItem[], nodeId: string) {
-    return ImageOperations.handleImagePaste(clipboardItems, nodeId)
-  }
   
   /**
    * Deletar imagem do storage

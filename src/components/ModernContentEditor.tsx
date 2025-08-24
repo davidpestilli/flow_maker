@@ -221,6 +221,7 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel, nodeId }
     
     if (!event.clipboardData?.items) {
       console.log('⚠️ Clipboard não contém dados');
+      setImageUploadError('Clipboard vazio ou não acessível');
       return;
     }
 
@@ -230,21 +231,40 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel, nodeId }
     try {
       console.log('📋 Processando colagem de imagem...');
       
-      const clipboardItems = Array.from(event.clipboardData.items).map(item => {
-        return new ClipboardItem({ [item.type]: item.getAsFile()!.stream() });
+      // Procurar por item de imagem no clipboard
+      const items = Array.from(event.clipboardData.items);
+      console.log('📋 Items encontrados:', items.map(item => ({ kind: item.kind, type: item.type })));
+      
+      const imageItem = items.find(item => item.kind === 'file' && item.type.startsWith('image/'));
+      
+      if (!imageItem) {
+        throw new Error('Nenhuma imagem encontrada no clipboard');
+      }
+
+      const file = imageItem.getAsFile();
+      if (!file) {
+        throw new Error('Não foi possível obter arquivo da imagem');
+      }
+
+      console.log('📋 Arquivo de imagem obtido:', {
+        name: file.name,
+        size: file.size,
+        type: file.type
       });
 
-      const result = await FlowService.handleImagePaste(clipboardItems, nodeId);
+      // Usar a função de upload diretamente
+      const result = await FlowService.uploadImage(file, nodeId);
 
       if (result.success && result.imageUrl) {
         updateContent('imageUrl', result.imageUrl);
         console.log('✅ Imagem colada com sucesso:', {
           url: result.imageUrl,
           compressed: result.compressed,
-          pastedFromClipboard: result.pastedFromClipboard
+          originalSize: result.originalSize,
+          finalSize: result.fileSize
         });
       } else {
-        throw new Error(result.error || 'Erro ao colar imagem');
+        throw new Error(result.error || 'Erro no upload da imagem');
       }
 
     } catch (error) {
@@ -519,6 +539,48 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel, nodeId }
                       onPaste={handleImagePaste as any}
                       onFocus={() => setPasteAreaActive(true)}
                       onBlur={() => setPasteAreaActive(false)}
+                      onClick={async () => {
+                        if ('clipboard' in navigator && 'read' in navigator.clipboard) {
+                          try {
+                            const clipboardItems = await navigator.clipboard.read();
+                            const event = new ClipboardEvent('paste', {
+                              clipboardData: new DataTransfer()
+                            });
+                            
+                            // Criar um evento simulado com os itens do clipboard
+                            for (const item of clipboardItems) {
+                              for (const type of item.types) {
+                                if (type.startsWith('image/')) {
+                                  const blob = await item.getType(type);
+                                  const file = new File([blob], `pasted-image-${Date.now()}.${type.split('/')[1]}`, {
+                                    type: type
+                                  });
+                                  
+                                  // Processar diretamente o arquivo
+                                  setIsUploadingImage(true);
+                                  setImageUploadError(null);
+                                  
+                                  const result = await FlowService.uploadImage(file, nodeId);
+                                  
+                                  if (result.success && result.imageUrl) {
+                                    updateContent('imageUrl', result.imageUrl);
+                                    console.log('✅ Imagem colada com sucesso:', result.imageUrl);
+                                  } else {
+                                    setImageUploadError(result.error || 'Erro no upload da imagem');
+                                  }
+                                  
+                                  setIsUploadingImage(false);
+                                  return;
+                                }
+                              }
+                            }
+                            
+                            setImageUploadError('Nenhuma imagem encontrada no clipboard');
+                          } catch (error) {
+                            console.log('💡 Clipboard API não disponível, use Ctrl+V');
+                          }
+                        }
+                      }}
                       tabIndex={0}
                     >
                       <div className="text-center">
@@ -527,7 +589,7 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel, nodeId }
                           {isUploadingImage ? 'Processando imagem...' : 'Clique aqui e cole uma imagem (Ctrl+V)'}
                         </p>
                         <p className="text-sm text-gray-500">
-                          Copie uma imagem e cole aqui para fazer upload automático
+                          Copie uma imagem e cole aqui ou clique para acessar clipboard
                         </p>
                       </div>
                       
