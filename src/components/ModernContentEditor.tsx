@@ -1,5 +1,5 @@
 // components/ModernContentEditor.tsx
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Save, FileText, Image, Video, Maximize2, Minimize2, Palette, Zap, Upload, Trash2, Clipboard } from 'lucide-react';
 import { RichTextEditor } from './RichTextEditor';
@@ -297,22 +297,28 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel, nodeId }
     }
   };
 
-  const handleSave = () => {
+  const handleSave = useCallback(() => {
     onSave(content);
     setHasUnsavedChanges(false);
     setLastSaved(new Date());
-  };
+  }, [content, onSave]);
 
   // Auto-save functionality
   useEffect(() => {
-    if (!autoSaveEnabled || !hasUnsavedChanges) return;
+    let autoSaveTimer: NodeJS.Timeout | null = null;
+    
+    if (autoSaveEnabled && hasUnsavedChanges) {
+      autoSaveTimer = setTimeout(() => {
+        handleSave();
+      }, 30000); // Auto-save após 30 segundos
+    }
 
-    const autoSaveTimer = setTimeout(() => {
-      handleSave();
-    }, 30000); // Auto-save após 30 segundos
-
-    return () => clearTimeout(autoSaveTimer);
-  }, [content, hasUnsavedChanges, autoSaveEnabled]);
+    return () => {
+      if (autoSaveTimer) {
+        clearTimeout(autoSaveTimer);
+      }
+    };
+  }, [content, hasUnsavedChanges, autoSaveEnabled, handleSave]);
 
   const handleCancel = () => {
     if (hasUnsavedChanges) {
