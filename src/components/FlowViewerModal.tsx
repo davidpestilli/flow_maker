@@ -101,7 +101,7 @@ const FlowViewerModal = ({ viewingFlow, publishedFlows, onClose }: FlowViewerMod
               borderRadius: '20px',
               fontWeight: '500'
             }}>
-              Modo Interativo Fullscreen
+              Principal - Modo Interativo Fullscreen
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
