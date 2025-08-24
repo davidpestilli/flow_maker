@@ -86,15 +86,18 @@ export const renderEdgeTextSection = (props: SectionProps) => (
         {/* Tamanho do Texto */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            Tamanho: {props.edgeData.labelSize || 14}px
+            Tamanho: {props.edgeData.labelFontSize || 14}px
           </label>
           <input
             type="range"
             min="10"
-            max="24"
-            value={props.edgeData.labelSize || 14}
-            onChange={(e) => props.updateEdgeData({ labelSize: parseInt(e.target.value) })}
-            className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+            max="20"
+            value={props.edgeData.labelFontSize || 14}
+            onChange={(e) => {
+              const newSize = parseInt(e.target.value);
+              props.updateEdgeData({ labelFontSize: newSize });
+            }}
+            className="w-full slider"
           />
         </div>
 

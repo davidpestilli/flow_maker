@@ -18,10 +18,10 @@ export const useSidebarEdgeStates = (selectedEdge: Edge | null) => {
   const [hasStartArrow, setHasStartArrow] = useState(false);
   
   // Estados para formatação do label do edge
-  const [edgeLabelBold, setEdgeLabelBold] = useState(false);
+  const [edgeLabelBold, setEdgeLabelBold] = useState(true);
   const [edgeLabelItalic, setEdgeLabelItalic] = useState(false);
   const [edgeLabelUnderline, setEdgeLabelUnderline] = useState(false);
-  const [edgeLabelFontSize, setEdgeLabelFontSize] = useState(12);
+  const [edgeLabelFontSize, setEdgeLabelFontSize] = useState(14);
 
   // Sincronizar estados quando um novo edge é selecionado
   useEffect(() => {
@@ -41,7 +41,15 @@ export const useSidebarEdgeStates = (selectedEdge: Edge | null) => {
       setEdgeAnimated(selectedEdge.animated !== false);
       setEdgeLabelColor(selectedEdge.labelStyle?.fill || "#374151");
 
-      setEdgeLabelFontSize(typeof selectedEdge.labelStyle?.fontSize === 'number' ? selectedEdge.labelStyle.fontSize : parseInt(selectedEdge.labelStyle?.fontSize as string) || 12);
+      const fontSize = selectedEdge.labelStyle?.fontSize;
+      if (typeof fontSize === 'number') {
+        setEdgeLabelFontSize(fontSize);
+      } else if (typeof fontSize === 'string') {
+        const parsedSize = parseInt(fontSize.replace('px', ''));
+        setEdgeLabelFontSize(isNaN(parsedSize) ? 14 : parsedSize);
+      } else {
+        setEdgeLabelFontSize(14);
+      }
       
       setEdgeLabelBold(selectedEdge.labelStyle?.fontWeight === 'bold' || false);
       setEdgeLabelItalic(selectedEdge.labelStyle?.fontStyle === 'italic' || false);

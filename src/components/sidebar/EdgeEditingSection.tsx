@@ -129,25 +129,47 @@ export const EdgeEditingSection: React.FC<EdgeEditingSectionProps> = ({
         {/* Fonte do Texto */}
         <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">
-            Tamanho da Fonte: {edgeData.labelFontSize || 12}px
+            Tamanho da Fonte: {edgeData.labelFontSize || 14}px
         </label>
-            <input
-            type="range"
-            min="10"
-            max="20"
-            value={edgeData.labelFontSize || 12}
-            onChange={(e) => {
-            const newSize = parseInt(e.target.value);
-            updateEdgeData({ labelFontSize: newSize });
-            }}
-            className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
-            style={{
-                background: '#e5e7eb',
-                outline: 'none',
+            <div className="flex items-center space-x-2">
+              <input
+              type="number"
+              min="10"
+              max="20"
+              value={edgeData.labelFontSize || 14}
+              onChange={(e) => {
+              const newSize = parseInt(e.target.value);
+              console.log('🔧 Number input fontSize mudou:', { newSize, edgeDataFontSize: edgeData.labelFontSize });
+              updateEdgeData({ labelFontSize: newSize });
+              }}
+              className="w-20 px-2 py-1 border border-gray-300 rounded text-sm"
+              />
+              <input
+              type="range"
+              min="10"
+              max="20"
+              value={edgeData.labelFontSize || 14}
+              onChange={(e) => {
+              const newSize = parseInt(e.target.value);
+              console.log('🔧 Slider fontSize mudou:', { newSize, edgeDataFontSize: edgeData.labelFontSize });
+              updateEdgeData({ labelFontSize: newSize });
+              }}
+              onInput={(e) => {
+              console.log('🔧 Input event disparado:', e.target.value);
+              }}
+              onMouseDown={() => console.log('🔧 MouseDown no slider')}
+              onMouseUp={() => console.log('🔧 MouseUp no slider')}
+              className="flex-1"
+              style={{
+                appearance: 'none',
                 WebkitAppearance: 'none',
-                MozAppearance: 'none'
-            }}
-            />
+                height: '8px',
+                background: '#e5e7eb',
+                borderRadius: '4px',
+                outline: 'none'
+              }}
+              />
+            </div>
         </div>
 
         {/* Formatação do Texto */}

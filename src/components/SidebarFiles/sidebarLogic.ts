@@ -195,7 +195,7 @@ export const useSidebarHandlers = (props: SidebarProps, states: any) => {
         }
       }
 
-      if (updates.labelFontSize) {
+      if (updates.labelFontSize !== undefined) {
         const fontSize = updates.labelFontSize;
         
         edgeUpdates.labelStyle = {
