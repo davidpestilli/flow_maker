@@ -242,6 +242,8 @@ const AppContent: React.FC = () => {
                   onMultipleEdgesSelect={appState.handleMultipleEdgesSelect}
                   onCanvasDataUpdate={appState.handleCanvasDataUpdate}
                   setLoadCanvasDataFunc={appState.setLoadCanvasDataFunc}
+                  onClipboardCopy={appState.handleClipboardCopy}
+                  onClipboardPaste={appState.handleClipboardPaste}
                   detachableMode={detachableMode}
                   setDetachableMode={setDetachableMode}
                   onCancelDetachableOperation={cancelDetachableOperation}

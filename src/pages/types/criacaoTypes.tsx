@@ -12,6 +12,9 @@ export interface CriacaoCanvasProps {
   onMultipleEdgesSelect?: (edges: Edge[]) => void;
   onCanvasDataUpdate?: (nodes: Node[], edges: Edge[]) => void;
   setLoadCanvasDataFunc?: (func: (nodes: Node[], edges: Edge[]) => void) => void;
+  // Props para clipboard entre abas
+  onClipboardCopy?: () => Promise<boolean>;
+  onClipboardPaste?: (pastePosition?: { x: number; y: number }) => Promise<boolean>;
   // Props para o sistema de reconexão (para o sidebar)
   detachableMode?: boolean;
   setDetachableMode?: (mode: boolean) => void;
