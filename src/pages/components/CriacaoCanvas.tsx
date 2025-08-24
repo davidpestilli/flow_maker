@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { ReconnectionMode } from '../../types/detachableConnections';
 import ReactFlow, {
   Controls,
@@ -147,12 +147,10 @@ export const CriacaoCanvas = ({
 
   // Função para iniciar detaching diretamente
   const startEdgeDetaching = useCallback((edgeId: string, mode: ReconnectionMode) => {
-    console.log('🎯 startEdgeDetaching chamado:', { edgeId, mode });
     
     // Encontrar a edge pelo ID
     const targetEdge = edges.find(e => e.id === edgeId);
     if (targetEdge && detachableMode) {
-      console.log('✅ Executando detaching direto para edge:', edgeId);
       
       // Simular evento de clique na edge
       const fakeEvent = {
@@ -164,12 +162,11 @@ export const CriacaoCanvas = ({
       
       handleEdgeClickWithMode(fakeEvent, targetEdge, mode);
     } else {
-      console.warn('❌ Não foi possível executar detaching:', { targetEdge: !!targetEdge, detachableMode });
     }
   }, [edges, detachableMode, handleEdgeClickWithMode]);
 
   // Atualizar nodeTypes com os handlers corretos
-  const updatedNodeTypes = useNodeFactory(handleNodeTextUpdate, handleContainerDataUpdate).nodeTypes;
+  const { nodeTypes: updatedNodeTypes } = useNodeFactory(handleNodeTextUpdate, handleContainerDataUpdate);
 
   // Registrar funções de atualização
   useEffect(() => {
@@ -183,7 +180,6 @@ export const CriacaoCanvas = ({
     // Registrar função de detaching se fornecida
     if (propStartEdgeDetaching) {
       propStartEdgeDetaching(startEdgeDetaching);
-      console.log('🔧 startEdgeDetaching registrada');
     }
   }, [handleUpdateNode, handleUpdateEdge, setUpdateNodeFunc, setUpdateEdgeFunc, setLoadCanvasDataFunc, propStartEdgeDetaching, startEdgeDetaching]);
 
@@ -200,7 +196,6 @@ export const CriacaoCanvas = ({
   const selectAll = useCallback(() => {
     setNodes(prev => prev.map(node => ({ ...node, selected: true })));
     setEdges(prev => prev.map(edge => ({ ...edge, selected: true })));
-    console.log('🎯 Selecionados todos os elementos');
   }, [setNodes, setEdges]);
 
   // Função para cancelar operações (Escape)
@@ -214,7 +209,6 @@ export const CriacaoCanvas = ({
       onCancelDetachableOperation();
     }
     
-    console.log('⏭️ Operação cancelada (Escape)');
   }, [setNodes, setEdges, detachableMode, onCancelDetachableOperation]);
 
   // Hook de atalhos de teclado

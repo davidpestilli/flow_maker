@@ -64,8 +64,6 @@ const AppContent: React.FC = () => {
     
     // Se temos um edgeId e a função de detaching está disponível
     if (edgeId && appState.selectedEdge && startEdgeDetachingRef) {
-      console.log(`🔗 Modo de reconexão ${mode} ativado para edge: ${edgeId}`);
-      
       // Chamar diretamente a função de detaching
       setTimeout(() => {
         startEdgeDetachingRef(edgeId, mode);
@@ -81,15 +79,11 @@ const AppContent: React.FC = () => {
   // =============== INICIALIZAÇÃO DA APLICAÇÃO ===============
   
   useEffect(() => {
-    console.log('🚀 Inicializando aplicação com sistema de folders...');
-    
     // Inicializar dados do localStorage
     appState.initializeFromStorage();
     
     // Verificar conexão Supabase
     checkSupabaseConnection();
-    
-    console.log('✅ Aplicação inicializada com sucesso!');
   }, []);
 
   // =============== FUNÇÕES AUXILIARES ===============
@@ -105,11 +99,8 @@ const AppContent: React.FC = () => {
       
       if (result.success) {
         await appState.handleSyncWithSupabase();
-      } else {
-        console.log('⚠️ Supabase não conectado:', result.error);
       }
     } catch (error) {
-      console.error('❌ Erro ao verificar conexão Supabase:', error);
       appState.setSupabaseConnected(false);
     }
   };
@@ -127,12 +118,10 @@ const AppContent: React.FC = () => {
   };
 
   const handleUpdateFlowPublicStatus = (flowId: string, isPublic: boolean) => {
-    console.log(`🔄 Atualizando status público do fluxo ${flowId}: ${isPublic}`);
     appState.handleUpdateFlowPublicStatus(flowId, isPublic);
   };
 
   const handleSyncWithSupabase = async () => {
-    console.log('🔄 Sincronizando com Supabase...');
     await appState.handleSyncWithSupabase();
   };
 
@@ -278,7 +267,6 @@ const AppContent: React.FC = () => {
               
 
               onFoldersChange={(folders) => {
-                console.log('📁 Atualizando folders:', folders.length);
                 appState.setFolders(folders);
                 // Sincronizar com Supabase se conectado
                 if (appState.supabaseConnected) {
@@ -286,7 +274,6 @@ const AppContent: React.FC = () => {
                 }
               }}
               onFlowsChange={(flows) => {
-                console.log('📄 Atualizando fluxos:', flows.length);
                 appState.setPublishedFlows(flows);
                 // Sincronizar com Supabase se conectado
                 if (appState.supabaseConnected) {
@@ -294,10 +281,7 @@ const AppContent: React.FC = () => {
                 }
               }}
               onCurrentFolderChange={(folderId) => {
-                console.log('📁 App: Recebendo mudança de pasta atual:', folderId || 'Raiz');
-                console.log('📁 App: Pasta atual antes da mudança:', appState.currentFolderId || 'Raiz');
                 appState.setCurrentFolderId(folderId);
-                console.log('📁 App: Pasta atual após mudança:', folderId || 'Raiz');
               }}
             />
           </div>
@@ -309,8 +293,6 @@ const AppContent: React.FC = () => {
       {appState.showAIGenerator && (
         <AIAssistantWindow
           onCreateFlowchart={(nodes: Node[], edges: Edge[]) => {
-            console.log('🤖 Fluxograma gerado por IA:', { nodes: nodes.length, edges: edges.length });
-            
             // Carregar no canvas
             if (appState.loadCanvasDataFuncRef.current) {
               appState.loadCanvasDataFuncRef.current(nodes, edges);

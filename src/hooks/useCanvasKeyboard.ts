@@ -31,7 +31,6 @@ export const useCanvasKeyboard = (handlers: KeyboardHandlers, enabled: boolean =
       event.preventDefault();
       event.stopPropagation();
       handlers.onUndo?.();
-      console.log('⌨️ Atalho: Ctrl+Z (Undo)');
       return;
     }
 
@@ -41,7 +40,6 @@ export const useCanvasKeyboard = (handlers: KeyboardHandlers, enabled: boolean =
       event.preventDefault();
       event.stopPropagation();
       handlers.onRedo?.();
-      console.log('⌨️ Atalho: Ctrl+Y/Ctrl+Shift+Z (Redo)');
       return;
     }
 
@@ -50,7 +48,6 @@ export const useCanvasKeyboard = (handlers: KeyboardHandlers, enabled: boolean =
       event.preventDefault();
       event.stopPropagation();
       handlers.onCopy?.();
-      console.log('⌨️ Atalho: Ctrl+C (Copy)');
       return;
     }
 
@@ -59,7 +56,6 @@ export const useCanvasKeyboard = (handlers: KeyboardHandlers, enabled: boolean =
       event.preventDefault();
       event.stopPropagation();
       handlers.onCut?.();
-      console.log('⌨️ Atalho: Ctrl+X (Cut)');
       return;
     }
 
@@ -68,7 +64,6 @@ export const useCanvasKeyboard = (handlers: KeyboardHandlers, enabled: boolean =
       event.preventDefault();
       event.stopPropagation();
       handlers.onPaste?.();
-      console.log('⌨️ Atalho: Ctrl+V (Paste)');
       return;
     }
 
@@ -77,7 +72,6 @@ export const useCanvasKeyboard = (handlers: KeyboardHandlers, enabled: boolean =
       event.preventDefault();
       event.stopPropagation();
       handlers.onSelectAll?.();
-      console.log('⌨️ Atalho: Ctrl+A (Select All)');
       return;
     }
 
@@ -86,7 +80,6 @@ export const useCanvasKeyboard = (handlers: KeyboardHandlers, enabled: boolean =
       event.preventDefault();
       event.stopPropagation();
       handlers.onDelete?.();
-      console.log(`⌨️ Atalho: ${key} (Delete)`);
       return;
     }
 
@@ -95,7 +88,6 @@ export const useCanvasKeyboard = (handlers: KeyboardHandlers, enabled: boolean =
       event.preventDefault();
       event.stopPropagation();
       handlers.onEscape?.();
-      console.log('⌨️ Atalho: Escape');
       return;
     }
   }, [handlers, enabled]);

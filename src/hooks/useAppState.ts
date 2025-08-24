@@ -117,23 +117,13 @@ export const useAppState = () => {
   }, []);
 
   const setLoadCanvasDataFunc = useCallback((func: (nodes: Node[], edges: Edge[]) => void) => {
-    console.log('🔧 setLoadCanvasDataFunc chamado!');
     loadCanvasDataFuncRef.current = func;
     
     // Verificar se há dados pendentes para carregar
     if (pendingFlowData && func) {
-      console.log('🚀 Carregando dados pendentes imediatamente:', {
-        nodes: pendingFlowData.nodes.length,
-        edges: pendingFlowData.edges.length
-      });
       func(pendingFlowData.nodes, pendingFlowData.edges);
       // NÃO resetar pendingFlowData aqui para evitar perda durante remontagem
       // setPendingFlowData(null);
-    } else {
-      console.log('🕰️ Não há dados pendentes ou func é null:', { 
-        hasPendingData: !!pendingFlowData, 
-        hasFunc: !!func 
-      });
     }
   }, [pendingFlowData]);
 
@@ -255,11 +245,8 @@ export const useAppState = () => {
   // =============== HANDLERS DE FLUXOS ===============
   
   const handleEditFlow = useCallback((flowId: string) => {
-    console.log('📝 useAppState: Iniciando edição do fluxo:', flowId);
     const flow = publishedFlows.find(f => f.id === flowId);
     if (flow) {
-      console.log('✅ Fluxo encontrado:', { title: flow.title, nodes: flow.nodes.length, edges: flow.edges.length });
-      
       setEditingFlowId(flowId);
       setFlowTitle(flow.title);
       
@@ -268,14 +255,10 @@ export const useAppState = () => {
         edges: flow.edges
       };
       
-      console.log('💾 Definindo pendingFlowData:', pendingData);
       setPendingFlowData(pendingData);
       
-      console.log('🔄 Navegando para Creator...');
       setActiveTab('creator');
       setCurrentRoute('creator');
-    } else {
-      console.error('❌ Fluxo não encontrado:', flowId);
     }
   }, [publishedFlows]);
 
@@ -376,17 +359,9 @@ export const useAppState = () => {
   }, [folders]);
 
   const handleMoveFlowToFolder = useCallback(async (flowId: string, targetFolderId: string | null) => {
-    console.log('📁 useAppState: Movendo fluxo para pasta:', { flowId, targetFolderId });
-    
     try {
       // 🆕 SINCRONIZAR COM SUPABASE PRIMEIRO
       const result = await FlowService.moveFlowToFolder(flowId, targetFolderId);
-      
-      if (result.success) {
-        console.log('✅ Fluxo movido com sucesso no Supabase');
-      } else {
-        console.error('❌ Erro ao mover fluxo no Supabase:', result.error);
-      }
       
       // Atualizar estado local independentemente do resultado do Supabase
       setPublishedFlows(prev => 
@@ -405,11 +380,7 @@ export const useAppState = () => {
       );
       localStorage.setItem('publishedFlows', JSON.stringify(updatedFlows));
       
-      console.log('✅ Estado local atualizado após mover fluxo');
-      
     } catch (error) {
-      console.error('❌ Erro inesperado ao mover fluxo:', error);
-      
       // Ainda assim, atualizar estado local
       setPublishedFlows(prev => 
         prev.map(flow =>
@@ -520,17 +491,10 @@ export const useAppState = () => {
   
   const handleSyncWithSupabase = useCallback(async () => {
     try {
-      console.log('🔄 Sincronizando dados com Supabase...');
-      
       // Usar o método syncAll que carrega flows e folders
       const result = await FlowService.syncAll();
       
       if (result.success) {
-        console.log('✅ Sincronização bem-sucedida:', {
-          flows: result.flows?.length || 0,
-          folders: result.folders?.length || 0
-        });
-        
         // Atualizar estado com os dados sincronizados
         if (result.flows) {
           const mappedFlows: PublishedFlow[] = result.flows.map((flow: any) => ({
@@ -559,11 +523,9 @@ export const useAppState = () => {
         
         setSupabaseConnected(true);
       } else {
-        console.error('❌ Erro na sincronização:', result.error);
         setSupabaseConnected(false);
       }
     } catch (error) {
-      console.error('❌ Erro ao sincronizar com Supabase:', error);
       setSupabaseConnected(false);
     }
   }, []);
@@ -593,7 +555,7 @@ export const useAppState = () => {
       }
       
     } catch (error) {
-      console.error('Erro ao carregar dados do localStorage:', error);
+      // Error handling for localStorage issues
     }
   }, []);
 
@@ -670,18 +632,8 @@ export const useAppState = () => {
 
   // Carregar dados pendentes quando loadCanvasDataFunc estiver disponível
   useEffect(() => {
-    console.log('🔎 useEffect pendingFlowData trigger:', {
-      hasPendingData: !!pendingFlowData,
-      hasLoadFunc: !!loadCanvasDataFuncRef.current,
-      pendingNodes: pendingFlowData?.nodes?.length || 0,
-      pendingEdges: pendingFlowData?.edges?.length || 0
-    });
-    
     if (pendingFlowData && loadCanvasDataFuncRef.current) {
-      console.log('⚡ Executando carregamento via useEffect');
       loadCanvasDataFuncRef.current(pendingFlowData.nodes, pendingFlowData.edges);
-      
-      console.log('🧼 Limpando pendingFlowData após carregamento bem-sucedido');
       setPendingFlowData(null);
     }
   }, [pendingFlowData, loadCanvasDataFuncRef.current]);
@@ -722,7 +674,7 @@ export const useAppState = () => {
           setPublishedFlows(supabaseFlows);
         }
       } catch (error) {
-        console.warn('Erro ao carregar fluxos iniciais:', error);
+        // Error handling for initial flows loading
       }
     };
 

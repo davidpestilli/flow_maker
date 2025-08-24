@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import CustomNode from "../../components/CustomNode";
 import ContainerNode from '../../components/ContainerNode';
 
@@ -6,41 +6,49 @@ export const useNodeFactory = (
   handleNodeTextUpdate: Function,
   handleContainerDataUpdate: Function
 ) => {
+  // Usar refs para manter referências estáveis das funções
+  const textUpdateRef = useRef(handleNodeTextUpdate);
+  const containerUpdateRef = useRef(handleContainerDataUpdate);
+
+  // Atualizar refs quando as funções mudarem
+  textUpdateRef.current = handleNodeTextUpdate;
+  containerUpdateRef.current = handleContainerDataUpdate;
+
   const nodeTypes = useMemo(() => {
     return {
       custom: (props: any) => {
-        return <CustomNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />;
+        return <CustomNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />;
       },
       
       containerSimple: (props: any) => {
         return (
-          <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+          <ContainerNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />
         );
       },
       
       poolHorizontal3: (props: any) => {
         return (
-          <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+          <ContainerNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />
         );
       },
       
       poolHorizontalAlt: (props: any) => (
-        <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+        <ContainerNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />
       ),
       
       poolVertical3: (props: any) => (
-        <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+        <ContainerNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />
       ),
       
       poolVerticalAlt: (props: any) => (
-        <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+        <ContainerNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />
       ),
       
       listContainer: (props: any) => (
-        <ContainerNode {...props} onTextUpdate={handleNodeTextUpdate} onContainerDataUpdate={handleContainerDataUpdate} />
+        <ContainerNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />
       )
     };
-  }, [handleNodeTextUpdate, handleContainerDataUpdate]);
+  }, []); // Dependências vazias já que usamos refs
 
   return { nodeTypes };
 };

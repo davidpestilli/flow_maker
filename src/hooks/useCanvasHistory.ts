@@ -95,10 +95,6 @@ export const useCanvasHistory = (
       setTimeout(() => {
         shouldAddToHistory.current = true;
       }, 100);
-      
-      console.log('↶ Undo executado - Indo para estado:', currentHistoryIndex - 1);
-    } else {
-      console.log('↶ Undo: Não há mais estados anteriores');
     }
   }, [currentHistoryIndex, history, setNodes, setEdges]);
 
@@ -118,17 +114,12 @@ export const useCanvasHistory = (
       setTimeout(() => {
         shouldAddToHistory.current = true;
       }, 100);
-      
-      console.log('↷ Redo executado - Indo para estado:', currentHistoryIndex + 1);
-    } else {
-      console.log('↷ Redo: Não há mais estados futuros');
     }
   }, [currentHistoryIndex, history, setNodes, setEdges]);
 
   // Função para copiar seleção (Ctrl+C)
   const copySelection = useCallback(() => {
     if (selectedNodes.length === 0 && selectedEdges.length === 0) {
-      console.log('📋 Copy: Nenhum elemento selecionado');
       return;
     }
 
@@ -169,13 +160,11 @@ export const useCanvasHistory = (
     // Também salvar no clipboard nativo para funcionar entre abas
     saveToNativeClipboard(copiedNodes, copiedEdges, 'copy');
 
-    console.log('📋 Copiado (local + nativo):', { nodes: copiedNodes.length, edges: copiedEdges.length });
   }, [selectedNodes, selectedEdges, edges, saveToNativeClipboard]);
 
   // Função para recortar seleção (Ctrl+X)
   const cutSelection = useCallback(() => {
     if (selectedNodes.length === 0 && selectedEdges.length === 0) {
-      console.log('✂️ Cut: Nenhum elemento selecionado');
       return;
     }
 
@@ -206,7 +195,6 @@ export const useCanvasHistory = (
       saveToNativeClipboard(clipboard.nodes, clipboard.edges, 'cut');
     }
 
-    console.log('✂️ Recortado:', { nodes: selectedNodes.length, edges: selectedEdges.length });
   }, [selectedNodes, selectedEdges, copySelection, addToHistory, setNodes, setEdges, clipboard, saveToNativeClipboard]);
 
   // Função auxiliar para colar do clipboard local
@@ -257,7 +245,6 @@ export const useCanvasHistory = (
     setNodes(prev => [...prev, ...pastedNodes]);
     setEdges(prev => [...prev, ...pastedEdges]);
 
-    console.log('📄 Colado (local):', { nodes: pastedNodes.length, edges: pastedEdges.length });
   }, [clipboard, addToHistory, setNodes, setEdges]);
 
   // Função auxiliar para colar do clipboard nativo (entre abas)
@@ -272,18 +259,12 @@ export const useCanvasHistory = (
     setNodes(prev => [...prev, ...nativeData.nodes]);
     setEdges(prev => [...prev, ...nativeData.edges]);
 
-    console.log('📄 Colado (nativo):', { 
-      nodes: nativeData.nodes.length, 
-      edges: nativeData.edges.length,
-      operation: nativeData.operation 
-    });
   }, [addToHistory, setNodes, setEdges]);
 
   // Função para colar (Ctrl+V) - Sistema híbrido local + entre abas
   const pasteSelection = useCallback(async () => {
     // Primeiro tentar clipboard local (prioridade para mesma aba)
     if (clipboard && (clipboard.nodes.length > 0 || clipboard.edges.length > 0)) {
-      console.log('📄 Usando clipboard local');
       // Usar lógica original do clipboard local
       pasteFromLocalClipboard();
       return;
@@ -292,18 +273,14 @@ export const useCanvasHistory = (
     // Se não há clipboard local, tentar clipboard nativo (entre abas)
     const nativeClipboardData = await loadFromNativeClipboard();
     if (nativeClipboardData) {
-      console.log('📄 Usando clipboard nativo (entre abas)');
       await pasteFromNativeClipboard(nativeClipboardData);
       return;
     }
-
-    console.log('📄 Paste: Nenhum clipboard disponível');
   }, [clipboard, loadFromNativeClipboard, pasteFromLocalClipboard, pasteFromNativeClipboard]);
 
   // Função para deletar seleção (Delete/Backspace)
   const deleteSelection = useCallback(() => {
     if (selectedNodes.length === 0 && selectedEdges.length === 0) {
-      console.log('🗑️ Delete: Nenhum elemento selecionado');
       return;
     }
 
@@ -322,7 +299,6 @@ export const useCanvasHistory = (
       !selectedNodeIds.has(edge.target)
     ));
 
-    console.log('🗑️ Deletado:', { nodes: selectedNodes.length, edges: selectedEdges.length });
   }, [selectedNodes, selectedEdges, addToHistory, setNodes, setEdges]);
 
   return {

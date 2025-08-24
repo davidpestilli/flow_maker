@@ -25,7 +25,6 @@ export const useClipboardSync = () => {
    */
   const saveToNativeClipboard = useCallback(async (nodes: Node[], edges: Edge[], operation: 'copy' | 'cut'): Promise<boolean> => {
     if (!isClipboardSupported()) {
-      console.warn('📋 Clipboard API não suportada neste navegador');
       return false;
     }
 
@@ -58,16 +57,9 @@ export const useClipboardSync = () => {
 
       await navigator.clipboard.writeText(JSON.stringify(clipboardData));
       
-      console.log('📋 Dados salvos no clipboard nativo:', {
-        nodes: normalizedNodes.length,
-        edges: edges.length,
-        operation,
-        from: window.location.href
-      });
 
       return true;
     } catch (error) {
-      console.error('❌ Erro ao salvar no clipboard nativo:', error);
       return false;
     }
   }, [isClipboardSupported]);
@@ -92,13 +84,11 @@ export const useClipboardSync = () => {
       try {
         clipboardData = JSON.parse(clipboardText);
       } catch {
-        console.log('📋 Dados do clipboard não são JSON válido - usando clipboard local');
         return null;
       }
 
       // Verificar se é um formato válido do FlowMaker
       if (clipboardData.type !== 'flow-elements' || !clipboardData.nodes || !clipboardData.edges) {
-        console.log('📋 Dados do clipboard não são elementos de fluxograma válidos - usando clipboard local');
         return null;
       }
 
@@ -138,14 +128,6 @@ export const useClipboardSync = () => {
         selected: true // Selecionar edges colados
       }));
 
-      console.log('📋 Dados carregados do clipboard nativo:', {
-        nodes: newNodes.length,
-        edges: newEdges.length,
-        operation: clipboardData.operation,
-        from: clipboardData.origin,
-        to: window.location.href,
-        timestamp: clipboardData.timestamp
-      });
 
       return { 
         nodes: newNodes, 
@@ -154,7 +136,6 @@ export const useClipboardSync = () => {
       };
 
     } catch (error) {
-      console.error('❌ Erro ao carregar do clipboard nativo:', error);
       return null;
     }
   }, [isClipboardSupported]);

@@ -11,7 +11,8 @@
       "Bash(rm:*)",
       "Bash(npm run lint)",
       "Bash(git commit:*)",
-      "Bash(git checkout:*)"
+      "Bash(git checkout:*)",
+      "Read(/C:\\mnt\\c\\Users\\david\\Downloads\\flow_maker/**)"
     ],
     "deny": [],
     "defaultMode": "acceptEdits"

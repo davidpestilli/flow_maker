@@ -279,7 +279,6 @@ export class FlowService {
    */
   static async syncAll(includeAllFlows: boolean = true) {
     try {
-      console.log('🔄 Sincronizando flows e folders...', includeAllFlows ? '(todos)' : '(usuário atual)')
       
       const [flowsResult, foldersResult] = await Promise.all([
         includeAllFlows ? FlowCoreOperations.getAllFlows() : FlowCoreOperations.loadFlows(),
@@ -294,7 +293,6 @@ export class FlowService {
       }
       
     } catch (error: any) {
-      console.error('❌ Erro na sincronização completa:', error)
       return {
         success: false,
         flows: [],
