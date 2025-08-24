@@ -70,10 +70,7 @@ const FlowCard: React.FC<FlowCardProps> = ({
         ? availableFolders.find(f => f.value === targetFolderId)?.label || 'Pasta'
         : 'Raiz';
       
-      console.log(`Fluxo "${flow.title}" movido para ${targetName}`);
-      
     } catch (error) {
-      console.error('Erro ao mover fluxo:', error);
     } finally {
       setIsMoving(false);
     }

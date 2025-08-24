@@ -87,20 +87,13 @@ export const useFolderState = ({
   // Sincronizar folders quando initialFolders muda
   // 🔧 CORRIGIDO: Não resetar folders automaticamente para evitar perda de estado de navegação
   useEffect(() => {
-    console.log('🔄 useFolderState: Verificando mudanças em initialFolders', {
-      initialFolders: initialFolders.length,
-      currentFolders: folders.length
-    });
     
     // Só atualizar se for a primeira vez (folders vazio) ou se houver mudanças reais
     if (folders.length === 0 && initialFolders.length > 0) {
-      console.log('🔄 useFolderState: Inicializando folders pela primeira vez');
       setFolders(initialFolders);
     } else if (folders.length > 0 && initialFolders.length !== folders.length) {
-      console.log('🔄 useFolderState: Detectada mudança real no número de folders');
       setFolders(initialFolders);
     } else {
-      console.log('🔄 useFolderState: Não é necessário atualizar folders');
     }
   }, [initialFolders, folders.length]);
   
@@ -116,11 +109,6 @@ export const useFolderState = ({
   // Pastas com estatísticas calculadas
   const foldersWithStats = useMemo(() => {
     const stats = calculateAllFolderStats(folders, flows);
-    console.log('📊 useFolderState: Calculando estatísticas', {
-      folders: folders.length,
-      flows: flows.length,
-      foldersWithStats: stats.length
-    });
     return stats;
   }, [folders, flows]);
   
@@ -139,12 +127,6 @@ export const useFolderState = ({
   // Pastas na localização atual
   const foldersInCurrentLocation = useMemo(() => {
     const filtered = foldersWithStats.filter(folder => folder.parentId === navigationState.currentFolderId);
-    console.log('📍 useFolderState: Filtrando pastas por localização', {
-      currentFolderId: navigationState.currentFolderId,
-      totalFolders: foldersWithStats.length,
-      foldersInLocation: filtered.length,
-      allFolders: foldersWithStats.map(f => ({ name: f.name, parentId: f.parentId }))
-    });
     return filtered;
   }, [foldersWithStats, navigationState.currentFolderId]);
   
@@ -162,11 +144,6 @@ export const useFolderState = ({
   // =============== AÇÕES DE NAVEGAÇÃO ===============
   
   const navigateToFolder = useCallback((folderId: string | null) => {
-    console.log('🔄 useFolderState: navigateToFolder chamado', {
-      from: navigationState.currentFolderId,
-      to: folderId,
-      timestamp: new Date().toISOString()
-    });
     
     setNavigationState(prev => ({
       ...prev,
@@ -175,7 +152,6 @@ export const useFolderState = ({
       isViewingFolderContent: false
     }));
     
-    console.log('🔄 useFolderState: Navegação concluída para:', folderId);
   }, [navigationState.currentFolderId]);
   
   const navigateToParent = useCallback(() => {
@@ -237,7 +213,6 @@ export const useFolderState = ({
         return { success: false, error: result.error || 'Erro ao criar pasta' };
       }
     } catch (error: any) {
-      console.error('Erro ao criar pasta:', error);
       return { success: false, error: error.message || 'Erro inesperado ao criar pasta' };
     }
   }, [folders, navigationState.currentFolderId, onFoldersChange]);
@@ -373,7 +348,6 @@ export const useFolderState = ({
   // =============== AÇÕES DE FLUXO ===============
   
   const moveFlowToFolder = useCallback(async (flowId: string, targetFolderId: string | null, options?: { followFlow?: boolean }) => {
-    console.log('🔄 useFolderState: Movendo fluxo:', { flowId, targetFolderId, currentFolderId: navigationState.currentFolderId });
     
     try {
       // 🆕 CHAMAR SERVIÇO DO SUPABASE PRIMEIRO
@@ -381,10 +355,8 @@ export const useFolderState = ({
       const result = await FlowService.moveFlowToFolder(flowId, targetFolderId);
       
       if (!result.success) {
-        console.error('❌ Erro ao mover fluxo no Supabase:', result.error);
         // Ainda assim, atualizar o estado local como fallback
       } else {
-        console.log('✅ Fluxo movido com sucesso no Supabase');
       }
       
       // Atualizar estado local independentemente do resultado do Supabase
@@ -399,19 +371,14 @@ export const useFolderState = ({
       
       if (followFlow) {
         if (targetFolderId) {
-          console.log('🔄 Seguindo fluxo para pasta de destino:', targetFolderId);
           navigateToFolder(targetFolderId);
         } else {
-          console.log('🔄 Seguindo fluxo para Raiz');
           navigateToRoot();
         }
       } else {
-        console.log('📍 Mantendo usuário na localização atual após mover fluxo');
       }
       
-      console.log('🔄 useFolderState: Após mover fluxo, currentFolderId:', navigationState.currentFolderId);
     } catch (error) {
-      console.error('❌ Erro inesperado ao mover fluxo:', error);
       
       // Ainda assim, tentar atualizar o estado local
       const updatedFlows = flows.map(flow =>

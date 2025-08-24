@@ -33,25 +33,19 @@ export const useFlowHandlers = ({
   }, [setViewingFlow]);
 
   const handleEditFlow = useCallback((flowId: string) => {
-    console.log('📝 Publisher: Solicitando edição do fluxo:', flowId);
-    
     if (!flowId) {
-      console.error('❌ ID do fluxo inválido');
       return;
     }
     
     if (!onEditFlow) {
-      console.error('❌ Função onEditFlow não disponível');
       alert('Erro: Função de edição não está disponível');
       return;
     }
     
-    console.log('⚡ Chamando onEditFlow...');
     onEditFlow(flowId);
   }, [onEditFlow]);
 
   const handleCloneFlow = useCallback(async (originalFlow: PublishedFlow) => {
-    console.log('📄 Publisher: Iniciando clonagem do fluxo:', originalFlow.id);
     
     try {
       // Gerar ID único para o clone
@@ -91,7 +85,6 @@ export const useFlowHandlers = ({
         folderId: null // 🆕 Clones vão para Raiz por padrão
       };
 
-      console.log('✅ Flow clonado criado:', clonedFlow);
 
       // Notificar o componente pai
       if (onCloneFlow) {
@@ -102,7 +95,6 @@ export const useFlowHandlers = ({
       alert(`✅ Fluxograma "${originalFlow.title}" clonado com sucesso!\n\n📝 O clone foi criado como "${clonedFlow.title}"`);
       
     } catch (error) {
-      console.error('❌ Erro ao clonar flow:', error);
       alert('❌ Erro ao clonar o fluxograma. Tente novamente.');
     }
   }, [onCloneFlow]);

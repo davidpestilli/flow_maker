@@ -26,7 +26,6 @@ export class FolderOperations {
    */
   static async getAllFolders(): Promise<FolderListResult> {
     try {
-      console.log('🗂️ Buscando todas as pastas...')
       
       // Tentar usar função SQL primeiro, se falhar usar query direta
       try {
@@ -45,13 +44,11 @@ export class FolderOperations {
             path: record.path || record.name
           }))
           
-          console.log(`✅ ${folders.length} pastas carregadas via função SQL`)
           return { success: true, folders }
         } else {
           throw error || new Error('Função SQL não retornou dados')
         }
       } catch (sqlError) {
-        console.log('⚠️ Função SQL falhou, usando query direta...')
         
         // Fallback: Query direta
         const { data, error } = await supabase
@@ -60,7 +57,6 @@ export class FolderOperations {
           .order('created_at', { ascending: true })
         
         if (error) {
-          console.error('❌ Erro ao buscar pastas:', error)
           return { 
             success: false, 
             error: error.message 
@@ -68,7 +64,6 @@ export class FolderOperations {
         }
         
         if (!data) {
-          console.log('📁 Nenhuma pasta encontrada')
           return { 
             success: true, 
             folders: [] 
@@ -97,12 +92,10 @@ export class FolderOperations {
           })
         )
         
-        console.log(`✅ ${folders.length} pastas carregadas via query direta`)
         return { success: true, folders }
       }
       
     } catch (error: any) {
-      console.error('❌ Erro inesperado ao buscar pastas:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor'
@@ -115,7 +108,6 @@ export class FolderOperations {
    */
   static async createFolder(name: string, parentId: string | null = null): Promise<FolderCreateResult> {
     try {
-      console.log('📁 Criando pasta:', { name, parentId })
       
       // Validações básicas
       if (!name || name.trim().length === 0) {
@@ -143,7 +135,6 @@ export class FolderOperations {
           const result = data as { success: boolean; error?: string; folderId?: string; message?: string }
           
           if (result.success && result.folderId) {
-            console.log('✅ Pasta criada com sucesso via função SQL:', result.folderId)
             return {
               success: true,
               folderId: result.folderId
@@ -155,7 +146,6 @@ export class FolderOperations {
           throw error || new Error('Função SQL falhou')
         }
       } catch (sqlError) {
-        console.log('⚠️ Função SQL falhou, usando INSERT direto...')
         
         // Fallback: INSERT direto
         const { data, error } = await supabase
@@ -170,7 +160,6 @@ export class FolderOperations {
           .single()
         
         if (error) {
-          console.error('❌ Erro ao criar pasta:', error)
           return {
             success: false,
             error: error.message
@@ -178,7 +167,6 @@ export class FolderOperations {
         }
         
         if (data) {
-          console.log('✅ Pasta criada com sucesso via INSERT direto:', data.id)
           return {
             success: true,
             folderId: data.id
@@ -192,7 +180,6 @@ export class FolderOperations {
       }
       
     } catch (error: any) {
-      console.error('❌ Erro inesperado ao criar pasta:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor'
@@ -205,7 +192,6 @@ export class FolderOperations {
    */
   static async createFolderAnonymous(name: string, parentId: string | null = null): Promise<FolderCreateResult> {
     try {
-      console.log('📁 Criando pasta anônima:', { name, parentId })
       
       // Validações básicas
       if (!name || name.trim().length === 0) {
@@ -223,7 +209,6 @@ export class FolderOperations {
       }
       
       // Usar função SQL sem autenticação (usando INSERT direto para evitar conflito)
-      console.log('⚠️ Usando INSERT direto para evitar conflito de funções...')
       
       const { data, error } = await supabase
         .from('folders')
@@ -237,7 +222,6 @@ export class FolderOperations {
         .single()
       
       if (error) {
-        console.error('❌ Erro ao criar pasta anônima:', error)
         return {
           success: false,
           error: error.message
@@ -245,7 +229,6 @@ export class FolderOperations {
       }
       
       if (data) {
-        console.log('✅ Pasta anônima criada com sucesso:', data.id)
         return {
           success: true,
           folderId: data.id
@@ -258,7 +241,6 @@ export class FolderOperations {
       }
       
     } catch (error: any) {
-      console.error('❌ Erro inesperado ao criar pasta anônima:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor'
@@ -271,13 +253,11 @@ export class FolderOperations {
    */
   static async listFoldersAnonymous(): Promise<FolderListResult> {
     try {
-      console.log('🗂️ Buscando pastas anônimas...')
       
       // Usar função SQL sem autenticação
       const { data, error } = await supabase.rpc('get_all_folders') as { data: any[] | null; error: any }
       
       if (error) {
-        console.error('❌ Erro ao buscar pastas anônimas:', error)
         return { 
           success: false, 
           error: error.message 
@@ -285,7 +265,6 @@ export class FolderOperations {
       }
       
       if (!data) {
-        console.log('📁 Nenhuma pasta anônima encontrada')
         return { 
           success: true, 
           folders: [] 
@@ -304,11 +283,9 @@ export class FolderOperations {
         path: record.path || record.name
       }))
       
-      console.log(`✅ ${folders.length} pastas anônimas carregadas`)
       return { success: true, folders }
       
     } catch (error: any) {
-      console.error('❌ Erro inesperado ao buscar pastas anônimas:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor'
@@ -321,7 +298,6 @@ export class FolderOperations {
    */
   static async moveFlowToFolder(flowId: string, folderId: string | null = null): Promise<FolderMoveResult> {
     try {
-      console.log('🔄 Movendo flow para pasta:', { flowId, folderId })
       
       // Tentar função SQL primeiro
       try {
@@ -334,7 +310,6 @@ export class FolderOperations {
           const result = data as { success: boolean; error?: string; message?: string }
           
           if (result.success) {
-            console.log('✅ Flow movido com sucesso via função SQL')
             return {
               success: true,
               message: result.message || 'Flow movido com sucesso'
@@ -346,7 +321,6 @@ export class FolderOperations {
           throw error || new Error('Função SQL falhou')
         }
       } catch (sqlError) {
-        console.log('⚠️ Função SQL falhou, tentando UPDATE direto...')
         
         // Fallback: UPDATE direto
         const { error: updateError } = await supabase
@@ -361,7 +335,6 @@ export class FolderOperations {
           throw updateError
         }
         
-        console.log('✅ Flow movido com sucesso via UPDATE direto')
         return {
           success: true,
           message: 'Flow movido com sucesso'
@@ -369,7 +342,6 @@ export class FolderOperations {
       }
       
     } catch (error: any) {
-      console.error('❌ Erro ao mover flow:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor'
@@ -382,7 +354,6 @@ export class FolderOperations {
    */
   static async renameFolder(folderId: string, newName: string): Promise<FolderResult> {
     try {
-      console.log('✏️ Renomeando pasta:', { folderId, newName })
       
       // Validações básicas
       if (!newName || newName.trim().length === 0) {
@@ -410,7 +381,6 @@ export class FolderOperations {
           const result = data as { success: boolean; error?: string; message?: string }
           
           if (result.success) {
-            console.log('✅ Pasta renomeada com sucesso via função SQL')
             return { success: true }
           } else {
             throw new Error(result.error || 'Erro na função SQL')
@@ -419,7 +389,6 @@ export class FolderOperations {
           throw error || new Error('Função SQL falhou')
         }
       } catch (sqlError) {
-        console.log('⚠️ Função SQL falhou, tentando UPDATE direto...')
         
         // Fallback: UPDATE direto
         const { error: updateError } = await supabase
@@ -434,12 +403,10 @@ export class FolderOperations {
           throw updateError
         }
         
-        console.log('✅ Pasta renomeada com sucesso via UPDATE direto')
         return { success: true }
       }
       
     } catch (error: any) {
-      console.error('❌ Erro ao renomear pasta:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor'
@@ -452,7 +419,6 @@ export class FolderOperations {
    */
   static async deleteFolder(folderId: string): Promise<FolderResult> {
     try {
-      console.log('🗑️ Deletando pasta:', folderId)
       
       // Tentar função SQL primeiro
       try {
@@ -464,7 +430,6 @@ export class FolderOperations {
           const result = data as { success: boolean; error?: string; message?: string }
           
           if (result.success) {
-            console.log('✅ Pasta deletada com sucesso via função SQL')
             return { success: true }
           } else {
             throw new Error(result.error || 'Erro na função SQL')
@@ -473,7 +438,6 @@ export class FolderOperations {
           throw error || new Error('Função SQL falhou')
         }
       } catch (sqlError) {
-        console.log('⚠️ Função SQL falhou, tentando DELETE direto...')
         
         // Verificar se pasta está vazia antes de deletar
         const { data: subfolders } = await supabase
@@ -512,12 +476,10 @@ export class FolderOperations {
           throw deleteError
         }
         
-        console.log('✅ Pasta deletada com sucesso via DELETE direto')
         return { success: true }
       }
       
     } catch (error: any) {
-      console.error('❌ Erro ao deletar pasta:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor'
@@ -530,7 +492,6 @@ export class FolderOperations {
    */
   static async getFolderStats(): Promise<FolderResult<any>> {
     try {
-      console.log('📊 Buscando estatísticas de pastas...')
       
       // Contar pastas
       const { data: foldersData, error: foldersError } = await supabase
@@ -573,7 +534,6 @@ export class FolderOperations {
         organizationPercentage: totalFlows > 0 ? Math.round((organizedFlows / totalFlows) * 100) : 0
       }
       
-      console.log('✅ Estatísticas carregadas:', stats)
       
       return {
         success: true,
@@ -581,7 +541,6 @@ export class FolderOperations {
       }
       
     } catch (error: any) {
-      console.error('❌ Erro ao buscar estatísticas:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor'
@@ -594,7 +553,6 @@ export class FolderOperations {
    */
   static async moveFolderToParent(folderId: string, newParentId: string | null): Promise<FolderResult> {
     try {
-      console.log('📁➡️📁 Movendo pasta para novo pai:', { folderId, newParentId })
       
       // Validar se não está tentando mover para si mesma ou para uma subpasta
       if (newParentId === folderId) {
@@ -627,11 +585,9 @@ export class FolderOperations {
         throw error
       }
       
-      console.log('✅ Pasta movida com sucesso')
       return { success: true }
       
     } catch (error: any) {
-      console.error('❌ Erro ao mover pasta:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor'
@@ -665,7 +621,6 @@ export class FolderOperations {
       
       return false
     } catch (error) {
-      console.error('Erro ao verificar hierarquia:', error)
       return false
     }
   }
@@ -675,7 +630,6 @@ export class FolderOperations {
    */
   static async getFlowsByFolder(folderId: string | null): Promise<FolderResult<any[]>> {
     try {
-      console.log('📋 Buscando flows da pasta:', folderId)
       
       const query = supabase
         .from('flows')
@@ -695,7 +649,6 @@ export class FolderOperations {
         throw error
       }
       
-      console.log(`✅ ${data?.length || 0} flows encontrados`)
       
       return {
         success: true,
@@ -703,7 +656,6 @@ export class FolderOperations {
       }
       
     } catch (error: any) {
-      console.error('❌ Erro ao buscar flows da pasta:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor',
@@ -717,7 +669,6 @@ export class FolderOperations {
    */
   static async getFolderPath(folderId: string): Promise<FolderResult<string[]>> {
     try {
-      console.log('🗂️ Obtendo caminho da pasta:', folderId)
       
       const path: string[] = []
       let currentId: string | null = folderId
@@ -744,7 +695,6 @@ export class FolderOperations {
         }
       }
       
-      console.log('✅ Caminho obtido:', path)
       
       return {
         success: true,
@@ -752,7 +702,6 @@ export class FolderOperations {
       }
       
     } catch (error: any) {
-      console.error('❌ Erro ao obter caminho da pasta:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor',
@@ -766,7 +715,6 @@ export class FolderOperations {
    */
   static async syncFoldersAndFlows(): Promise<FolderResult<{ folders: FolderData[], flowsByFolder: Record<string, any[]> }>> {
     try {
-      console.log('🔄 Sincronizando folders e flows...')
       
       // Buscar todas as pastas
       const foldersResult = await this.getAllFolders()
@@ -793,7 +741,6 @@ export class FolderOperations {
         })
       )
       
-      console.log('✅ Sincronização completa finalizada')
       
       return {
         success: true,
@@ -804,7 +751,6 @@ export class FolderOperations {
       }
       
     } catch (error: any) {
-      console.error('❌ Erro na sincronização:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor',
@@ -823,16 +769,13 @@ export class FolderOperations {
       
       if (user) {
         // Usuário autenticado - usar método normal
-        console.log('👤 Usuário autenticado, usando método padrão')
         return await this.createFolder(name, parentId)
       } else {
         // Usuário não autenticado - usar método anônimo
-        console.log('🔓 Usuário não autenticado, usando método anônimo')
         return await this.createFolderAnonymous(name, parentId)
       }
       
     } catch (error: any) {
-      console.error('❌ Erro no método híbrido de criação:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor'
@@ -850,16 +793,13 @@ export class FolderOperations {
       
       if (user) {
         // Usuário autenticado - usar método normal
-        console.log('👤 Usuário autenticado, usando método padrão')
         return await this.getAllFolders()
       } else {
         // Usuário não autenticado - usar método anônimo
-        console.log('🔓 Usuário não autenticado, usando método anônimo')
         return await this.listFoldersAnonymous()
       }
       
     } catch (error: any) {
-      console.error('❌ Erro no método híbrido de listagem:', error)
       return {
         success: false,
         error: error.message || 'Erro interno do servidor'

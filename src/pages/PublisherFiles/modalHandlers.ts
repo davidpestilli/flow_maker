@@ -22,11 +22,8 @@ export const useModalHandlers = ({
 }: ModalHandlersProps): ModalHandlersHook => {
 
   const handleShareFlow = useCallback((flow: PublishedFlow) => {
-    console.log('handleShareFlow called with flow:', flow.id, flow.title);
-    
     try {
       if (!flow || !flow.id || !flow.title) {
-        console.error('Flow data invalid:', flow);
         alert('Erro: Dados do fluxograma inválidos');
         return;
       }
@@ -36,16 +33,13 @@ export const useModalHandlers = ({
         isPublic: Boolean(flow.isPublic)
       };
 
-      console.log('Setting shareModalFlow to:', safeFlow);
       setShareModalFlow(safeFlow);
     } catch (error) {
-      console.error('Error in handleShareFlow:', error);
       alert('Erro ao abrir modal de compartilhamento');
     }
   }, [setShareModalFlow]);
 
   const handleCloseShareModal = useCallback(() => {
-    console.log('handleCloseShareModal called');
     setShareModalFlow(null);
   }, [setShareModalFlow]);
 
@@ -54,11 +48,8 @@ export const useModalHandlers = ({
   }, [setViewingFlow]);
 
   const handleToggleFlowPublic = useCallback((flowId: string, isPublic: boolean) => {
-    console.log('handleToggleFlowPublic called:', { flowId, isPublic });
-    
     try {
       if (!flowId || typeof isPublic !== 'boolean') {
-        console.error('Invalid parameters:', { flowId, isPublic });
         return;
       }
 
@@ -67,10 +58,7 @@ export const useModalHandlers = ({
       }
       
       setShareModalFlow(null);
-      
-      console.log('Flow public status updated successfully');
     } catch (error) {
-      console.error('Error in handleToggleFlowPublic:', error);
       alert('Erro ao alterar status público do fluxograma');
     }
   }, [onUpdateFlowPublicStatus, setShareModalFlow]);

@@ -99,25 +99,11 @@ const Publisher = ({
       
       // Sincronizar com Supabase em background
       syncFoldersWithSupabase().catch(error => {
-        console.error('Erro na sincronização automática:', error);
+        // Error handling for automatic sync
       });
     },
     onFlowsChange: (updatedFlows: PublishedFlow[]) => {
-      console.log('🔄 Publisher: onFlowsChange chamado', {
-        flowsCount: updatedFlows.length,
-        currentFolderId: folderState.navigationState.currentFolderId,
-        timestamp: new Date().toISOString()
-      });
-      console.log('🔄 Publisher: Pasta atual antes de onFlowsChange:', folderState.navigationState.currentFolderId);
-      
       onFlowsChange(updatedFlows);
-      
-      console.log('🔄 Publisher: Pasta atual depois de onFlowsChange:', folderState.navigationState.currentFolderId);
-      
-      // Verificar se o estado foi alterado após onFlowsChange
-      setTimeout(() => {
-        console.log('🔄 Publisher: Estado após timeout (50ms):', folderState.navigationState.currentFolderId);
-      }, 50);
     }
   });
 
@@ -140,25 +126,19 @@ const Publisher = ({
 
   // 🔧 CORRIGIDO - Handlers de fluxo simplificados sem publishedFlows
   const handleEditFlow = useCallback((flowId: string) => {
-    console.log('📝 Publisher: Solicitando edição do fluxo:', flowId);
-    
     if (!flowId) {
-      console.error('❌ ID do fluxo inválido');
       return;
     }
     
     if (!onEditFlow) {
-      console.error('❌ Função onEditFlow não disponível');
       alert('Erro: Função de edição não está disponível');
       return;
     }
     
-    console.log('⚡ Chamando onEditFlow...');
     onEditFlow(flowId);
   }, [onEditFlow]);
 
   const handleCloneFlow = useCallback(async (originalFlow: PublishedFlow) => {
-    console.log('📄 Publisher: Iniciando clonagem do fluxo:', originalFlow.id);
     
     try {
       // Gerar ID único para o clone
@@ -198,7 +178,6 @@ const Publisher = ({
         folderId: null // 🆕 Clones vão para Raiz por padrão
       };
 
-      console.log('✅ Flow clonado criado:', clonedFlow);
 
       // Notificar o componente pai
       if (onCloneFlow) {
@@ -209,7 +188,6 @@ const Publisher = ({
       alert(`✅ Fluxograma "${originalFlow.title}" clonado com sucesso!\n\n📝 O clone foi criado como "${clonedFlow.title}"`);
       
     } catch (error) {
-      console.error('❌ Erro ao clonar flow:', error);
       alert('❌ Erro ao clonar o fluxograma. Tente novamente.');
     }
   }, [onCloneFlow]);
@@ -241,11 +219,6 @@ const Publisher = ({
 
   // 🆕 COMUNICAR MUDANÇAS NA PASTA ATUAL
   useEffect(() => {
-    console.log('🔄 Publisher: useEffect currentFolderId disparado', {
-      currentFolderId: folderState.navigationState.currentFolderId,
-      timestamp: new Date().toISOString()
-    });
-    console.log('🔄 Publisher: Comunicando mudança de pasta atual:', folderState.navigationState.currentFolderId);
     onCurrentFolderChange(folderState.navigationState.currentFolderId);
   }, [folderState.navigationState.currentFolderId, onCurrentFolderChange]);
 

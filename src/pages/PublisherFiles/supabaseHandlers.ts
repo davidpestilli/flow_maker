@@ -55,10 +55,9 @@ export const useSupabaseHandlers = ({
       const result = await FlowService.testConnection();
       setSupabaseConnected(result.success);
       if (!result.success) {
-        console.warn('Supabase não conectado:', result.error);
+        // Connection failed but error handling is preserved
       }
     } catch (error) {
-      console.error('Erro ao verificar conexão Supabase:', error);
       setSupabaseConnected(false);
     }
   }, [setSupabaseConnected]);
@@ -96,7 +95,6 @@ export const useSupabaseHandlers = ({
         alert(`Erro ao carregar fluxos: ${result.error}`);
       }
     } catch (error) {
-      console.error('Erro ao carregar fluxos:', error);
       alert('Erro inesperado ao carregar fluxos do Supabase');
     } finally {
       setLoadingFromSupabase(false);
@@ -134,7 +132,6 @@ export const useSupabaseHandlers = ({
         }]]));
       }
     } catch (error) {
-      console.error('Erro ao salvar fluxo:', error);
       setSaveResults(prev => new Map([...prev, [flow.id, { 
         success: false, 
         message: 'Erro inesperado ao salvar' 
@@ -171,7 +168,6 @@ export const useSupabaseHandlers = ({
       await Promise.all(savePromises);
       alert('Todos os fluxos foram processados! Verifique os status individuais.');
     } catch (error) {
-      console.error('Erro ao salvar fluxos em lote:', error);
       alert('Erro ao salvar alguns fluxos. Verifique os status individuais.');
     }
   }, [supabaseConnected, publishedFlows, handleSaveToSupabase]);
@@ -203,7 +199,6 @@ export const useSupabaseHandlers = ({
   
   const handleLoadFolders = useCallback(async (): Promise<FolderData[]> => {
   if (!supabaseConnected) {
-      console.warn('Supabase não conectado ao carregar folders');
       return [];
     }
 
@@ -211,14 +206,11 @@ export const useSupabaseHandlers = ({
       const result = await FlowService.getAllFoldersHybrid();
       
       if (result.success && result.folders) {
-        console.log(`✅ ${result.folders.length} folders carregados`);
         return result.folders;
       } else {
-        console.error('Erro ao carregar folders:', result.error);
         return [];
       }
     } catch (error) {
-      console.error('Erro inesperado ao carregar folders:', error);
       return [];
     }
   }, [supabaseConnected]);
@@ -233,14 +225,12 @@ export const useSupabaseHandlers = ({
       const result = await FlowService.createFolderHybrid(name, parentId);
       
       if (result.success && result.folderId) {
-        console.log('✅ Folder criado com sucesso:', result.folderId);
         return result.folderId;
       } else {
         alert(`Erro ao criar pasta: ${result.error}`);
         return null;
       }
     } catch (error) {
-      console.error('Erro ao criar folder:', error);
       alert('Erro inesperado ao criar pasta');
       return null;
     }
@@ -256,14 +246,12 @@ export const useSupabaseHandlers = ({
       const result = await FlowService.moveFlowToFolder(flowId, folderId);
       
       if (result.success) {
-        console.log('✅ Flow movido para folder com sucesso');
         return true;
       } else {
         alert(`Erro ao mover fluxo: ${result.error}`);
         return false;
       }
     } catch (error) {
-      console.error('Erro ao mover flow:', error);
       alert('Erro inesperado ao mover fluxo');
       return false;
     }
@@ -279,14 +267,12 @@ export const useSupabaseHandlers = ({
       const result = await FlowService.renameFolder(folderId, newName);
       
       if (result.success) {
-        console.log('✅ Folder renomeado com sucesso');
         return true;
       } else {
         alert(`Erro ao renomear pasta: ${result.error}`);
         return false;
       }
     } catch (error) {
-      console.error('Erro ao renomear folder:', error);
       alert('Erro inesperado ao renomear pasta');
       return false;
     }
@@ -308,7 +294,6 @@ export const useSupabaseHandlers = ({
       const result = await FlowService.deleteFolder(folderId);
       
       if (result.success) {
-        console.log('✅ Folder deletado com sucesso');
         alert('Pasta excluída com sucesso!');
         return true;
       } else {
@@ -316,7 +301,6 @@ export const useSupabaseHandlers = ({
         return false;
       }
     } catch (error) {
-      console.error('Erro ao deletar folder:', error);
       alert('Erro inesperado ao excluir pasta');
       return false;
     }
@@ -347,8 +331,6 @@ export const useSupabaseHandlers = ({
           folderId: flow.folderId // 🆕 Incluir folderId
         }));
 
-        console.log(`✅ Sincronização completa: ${flows.length} flows, ${result.folders?.length || 0} folders`);
-        
         return {
           flows,
           folders: result.folders || []
@@ -358,7 +340,6 @@ export const useSupabaseHandlers = ({
         return null;
       }
     } catch (error) {
-      console.error('Erro na sincronização completa:', error);
       alert('Erro inesperado na sincronização');
       return null;
     } finally {
@@ -377,14 +358,12 @@ export const useSupabaseHandlers = ({
       const result = await FlowService.syncFoldersAndFlows();
       
       if (result.success && result.data) {
-        console.log('✅ Sincronização completa de folders e flows realizada');
         return result.data;
       } else {
         alert(`Erro na sincronização: ${result.error}`);
         return null;
       }
     } catch (error) {
-      console.error('Erro na sincronização de folders e flows:', error);
       alert('Erro inesperado na sincronização');
       return null;
     } finally {
@@ -402,14 +381,12 @@ export const useSupabaseHandlers = ({
       const result = await FlowService.moveFolderToParent(folderId, newParentId);
       
       if (result.success) {
-        console.log('✅ Pasta movida para novo pai com sucesso');
         return true;
       } else {
         alert(`Erro ao mover pasta: ${result.error}`);
         return false;
       }
     } catch (error) {
-      console.error('Erro ao mover pasta:', error);
       alert('Erro inesperado ao mover pasta');
       return false;
     }
@@ -417,7 +394,6 @@ export const useSupabaseHandlers = ({
 
   const handleGetFlowsByFolder = useCallback(async (folderId: string | null): Promise<any[]> => {
     if (!supabaseConnected) {
-      console.warn('Supabase não conectado ao buscar flows por pasta');
       return [];
     }
 
@@ -425,21 +401,17 @@ export const useSupabaseHandlers = ({
       const result = await FlowService.getFlowsByFolder(folderId);
       
       if (result.success && result.data) {
-        console.log(`✅ ${result.data.length} flows encontrados na pasta`);
         return result.data;
       } else {
-        console.error('Erro ao buscar flows por pasta:', result.error);
         return [];
       }
     } catch (error) {
-      console.error('Erro inesperado ao buscar flows:', error);
       return [];
     }
   }, [supabaseConnected]);
 
   const handleGetFolderPath = useCallback(async (folderId: string): Promise<string[]> => {
     if (!supabaseConnected) {
-      console.warn('Supabase não conectado ao buscar caminho da pasta');
       return [];
     }
 
@@ -447,21 +419,17 @@ export const useSupabaseHandlers = ({
       const result = await FlowService.getFolderPath(folderId);
       
       if (result.success && result.data) {
-        console.log('✅ Caminho da pasta obtido:', result.data);
         return result.data;
       } else {
-        console.error('Erro ao obter caminho da pasta:', result.error);
         return [];
       }
     } catch (error) {
-      console.error('Erro inesperado ao obter caminho:', error);
       return [];
     }
   }, [supabaseConnected]);
 
   const handleGetFolderStats = useCallback(async (): Promise<any> => {
     if (!supabaseConnected) {
-      console.warn('Supabase não conectado ao buscar estatísticas');
       return null;
     }
 
@@ -469,14 +437,11 @@ export const useSupabaseHandlers = ({
       const result = await FlowService.getFolderStats();
       
       if (result.success && result.data) {
-        console.log('✅ Estatísticas de pastas obtidas:', result.data);
         return result.data;
       } else {
-        console.error('Erro ao buscar estatísticas:', result.error);
         return null;
       }
     } catch (error) {
-      console.error('Erro inesperado ao buscar estatísticas:', error);
       return null;
     }
   }, [supabaseConnected]);

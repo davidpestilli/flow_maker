@@ -23,7 +23,6 @@ export const usePublisherFolderState = (): PublisherFolderStateHook => {
           const parsedFolders = JSON.parse(savedFolders);
           setFolders(parsedFolders);
         } catch (error) {
-          console.error('Erro ao carregar pastas do localStorage:', error);
           setFolders([]);
         }
       }
@@ -32,7 +31,6 @@ export const usePublisherFolderState = (): PublisherFolderStateHook => {
 
   const syncFoldersWithSupabase = async () => {
     try {
-      console.log('🔄 Sincronizando pastas com Supabase...');
       
       const result = await FlowService.getAllFoldersHybrid();
       
@@ -46,16 +44,13 @@ export const usePublisherFolderState = (): PublisherFolderStateHook => {
           updatedAt: folderData.updatedAt
         }));
         
-        console.log(`✅ ${convertedFolders.length} pastas sincronizadas do Supabase`);
         setFolders(convertedFolders);
         
         // Salvar no localStorage como backup
         localStorage.setItem('publisherFolders', JSON.stringify(convertedFolders));
       } else {
-        console.error('Erro ao sincronizar pastas:', result.error);
       }
     } catch (error) {
-      console.error('Erro na sincronização com Supabase:', error);
       throw error;
     }
   };
