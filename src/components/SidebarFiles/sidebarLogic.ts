@@ -200,13 +200,7 @@ export const useSidebarHandlers = (props: SidebarProps, states: any) => {
         
         edgeUpdates.labelStyle = {
           ...edgeUpdates.labelStyle,
-          fontSize: `${fontSize}px`,
-          textAnchor: 'middle',
-          dominantBaseline: 'alphabetic',
-          textAlign: 'center',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center'
+          fontSize: fontSize
         };
         
         edgeUpdates.labelBgPadding = [fontSize * 0.8, fontSize * 0.6];

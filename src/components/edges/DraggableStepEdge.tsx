@@ -74,6 +74,15 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
   };
   
   /**
+   * Usa uma abordagem mais generosa para garantir que o texto sempre caiba
+   */
+  const getTextWidth = (text: string, fontSize: number) => {
+    // Usar uma estimativa mais generosa para evitar overflow
+    const averageCharWidth = fontSize * 0.7; // Mais generoso
+    return text.length * averageCharWidth;
+  };
+
+  /**
    * Calcula a posição do ponto de controle arrastável
    */
   const getDragPoint = () => {
@@ -453,32 +462,59 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
       {data.label && data.label.length > 0 && !isEditing && (
         <>
           {/* Fundo branco com borda igual às conexões normais */}
-          <rect
-            x={dragPoint.x - (data.label.length * (data.labelFontSize || 12) * 0.3) - ((data.labelFontSize || 12) * 0.6)}
-            y={dragPoint.y - (data.labelFontSize || 12) * 0.7}
-            width={data.label.length * (data.labelFontSize || 12) * 0.6 + ((data.labelFontSize || 12) * 1.2)}
-            height={(data.labelFontSize || 12) * 1.4}
-            fill="rgba(255, 255, 255, 0.9)"
-            stroke="rgba(0,0,0,0.1)"
-            strokeWidth={1}
-            rx={(data.labelFontSize || 12) * 0.2}
-            ry={(data.labelFontSize || 12) * 0.2}
-            style={{ pointerEvents: 'all', cursor: 'pointer' }}
-            onDoubleClick={handleLabelDoubleClick}
-          />
+          {(() => {
+            const fontSize = data.labelFontSize || 14;
+            const textWidth = getTextWidth(data.label, fontSize);
+            // Aumentar padding para compensar possíveis imprecisões na estimativa
+            const padding = fontSize * 0.5;
+            const height = fontSize * 1.4;
+            
+            return (
+              <rect
+                x={dragPoint.x - textWidth / 2 - padding}
+                y={dragPoint.y - height / 2}
+                width={textWidth + padding * 2}
+                height={height}
+                fill="rgba(255, 255, 255, 0.9)"
+                stroke="rgba(0,0,0,0.1)"
+                strokeWidth={1}
+                rx={fontSize * 0.15}
+                ry={fontSize * 0.15}
+                style={{ pointerEvents: 'all', cursor: 'pointer' }}
+                onDoubleClick={handleLabelDoubleClick}
+              />
+            );
+          })()}
           {/* Texto centralizado */}
-          <text
-            x={dragPoint.x}
-            y={dragPoint.y}
-            textAnchor="middle"
-            dominantBaseline="middle"
-            fontSize={data.labelFontSize || 12}
-            fill={data.labelColor || '#374151'}
-            style={{ pointerEvents: 'all', userSelect: 'none', cursor: 'pointer' }}
-            onDoubleClick={handleLabelDoubleClick}
-          >
-            {data.label}
-          </text>
+          {(() => {
+            const fontSize = data.labelFontSize || 14;
+            const textWidth = getTextWidth(data.label, fontSize);
+            const padding = fontSize * 0.4;
+            const height = fontSize * 1.4;
+            
+            // Calcular o centro exato do retângulo
+            const rectCenterX = dragPoint.x;
+            const rectCenterY = dragPoint.y;
+            
+            return (
+              <text
+                x={rectCenterX}
+                y={rectCenterY}
+                dy="0.35em"
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={fontSize}
+                fill={data.labelColor || '#374151'}
+                fontWeight={data.labelBold ? 'bold' : 'normal'}
+                fontStyle={data.labelItalic ? 'italic' : 'normal'}
+                textDecoration={data.labelUnderline ? 'underline' : 'none'}
+                style={{ pointerEvents: 'all', userSelect: 'none', cursor: 'pointer' }}
+                onDoubleClick={handleLabelDoubleClick}
+              >
+                {data.label}
+              </text>
+            );
+          })()}
         </>
       )}
 
@@ -534,7 +570,7 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
               onBlur={handleBlur}
               style={{
                 padding: '4px 8px',
-                fontSize: `${data.labelFontSize || 12}px`,
+                fontSize: data.labelFontSize || 14,
                 color: data.labelColor || '#374151',
                 backgroundColor: 'white',
                 border: '2px solid #3B82F6',

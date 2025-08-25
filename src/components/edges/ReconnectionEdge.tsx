@@ -140,7 +140,7 @@ export const ReconnectionEdge: React.FC<ReconnectionEdgeProps> = ({
               background: 'rgba(255, 255, 255, 0.9)',
               padding: '2px 6px',
               borderRadius: '3px',
-              fontSize: `${data.labelSize || 12}px`,
+              fontSize: data.labelFontSize || 14,
               color: data.labelColor || '#374151',
               fontWeight: data.labelBold ? 'bold' : 'normal',
               fontStyle: data.labelItalic ? 'italic' : 'normal',

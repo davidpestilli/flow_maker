@@ -45,8 +45,10 @@ export const useSidebarEdgeStates = (selectedEdge: Edge | null) => {
       if (typeof fontSize === 'number') {
         setEdgeLabelFontSize(fontSize);
       } else if (typeof fontSize === 'string') {
-        const parsedSize = parseInt(fontSize.replace('px', ''));
-        setEdgeLabelFontSize(isNaN(parsedSize) ? 14 : parsedSize);
+        // Remove 'px' e qualquer espaço em branco, tenta converter para número
+        const cleanedFontSize = fontSize.toString().replace(/px|em|rem|\s/g, '');
+        const parsedSize = parseFloat(cleanedFontSize);
+        setEdgeLabelFontSize(isNaN(parsedSize) ? 14 : Math.round(parsedSize));
       } else {
         setEdgeLabelFontSize(14);
       }
