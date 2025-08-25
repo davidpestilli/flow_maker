@@ -164,13 +164,10 @@ useEffect(() => {
   const renderLucideIconComponent = (IconComponent: React.ComponentType<any>, iconName: string, fallbackText?: string) => {
     const { width, height } = getDimensions(120, 120);
     const iconSize = Math.min(width, height) * 0.5; // Ícone ocupa 50% do container
-    const selectedClass = selected ? 'ring-2 ring-blue-400 ring-offset-1' : '';
+    const selectedClass = (selected && !isInteractiveMode) ? 'ring-2 ring-blue-400 ring-offset-1' : '';
     
     const interactiveStyle = isInteractiveMode && isClickable ? {
-      cursor: 'pointer',
-      boxShadow: hasShadow ? 
-        `0 4px 6px rgba(0, 0, 0, ${shadowOpacity}), 0 0 0 2px rgba(59, 130, 246, 0.3)` : 
-        '0 0 0 2px rgba(59, 130, 246, 0.3)'
+      cursor: 'pointer'
     } : {};
 
     const exportModeStyle = isExportMode ? {
@@ -180,11 +177,11 @@ useEffect(() => {
 
     const baseStyle = {
       backgroundColor,
-      borderColor: selected ? '#3b82f6' : borderColor,
-      borderWidth: `${selected ? Math.max(borderWidth, 2) : borderWidth}px`,
+      borderColor: (selected && !isInteractiveMode) ? '#3b82f6' : borderColor,
+      borderWidth: `${(selected && !isInteractiveMode) ? Math.max(borderWidth, 2) : borderWidth}px`,
       borderStyle: 'solid' as const,
       padding: `${padding}px`,
-      boxShadow: hasShadow ? `0 4px 6px rgba(0, 0, 0, ${shadowOpacity})` : 'none',
+      filter: hasShadow ? `drop-shadow(0 4px 6px rgba(0, 0, 0, ${shadowOpacity}))` : 'none',
       opacity: nodeOpacity,
       cursor: isInteractiveMode && isClickable ? 'pointer' : 'default',
       transition: 'all 0.2s ease',
@@ -300,14 +297,11 @@ const renderTextContent = () => {
 };
 
   const renderShape = () => {
-    const selectedClass = selected ? 'ring-2 ring-blue-400 ring-offset-1' : '';
+    const selectedClass = (selected && !isInteractiveMode) ? 'ring-2 ring-blue-400 ring-offset-1' : '';
     
     // CORREÇÃO: Adicionar estilo para nós clicáveis no modo interativo
     const interactiveStyle = isInteractiveMode && isClickable ? {
-      cursor: 'pointer',
-      boxShadow: hasShadow ? 
-        `0 4px 6px rgba(0, 0, 0, ${shadowOpacity}), 0 0 0 2px rgba(59, 130, 246, 0.3)` : 
-        '0 0 0 2px rgba(59, 130, 246, 0.3)'
+      cursor: 'pointer'
     } : {};
 
   // CORREÇÃO: Estilo específico para modo de exportação
@@ -320,11 +314,10 @@ const renderTextContent = () => {
     // Estilo base comum a todos os elementos
     const baseStyle = {
       backgroundColor,
-      borderColor: selected ? '#3b82f6' : borderColor,
-      borderWidth: `${selected ? Math.max(borderWidth, 2) : borderWidth}px`,
+      borderColor: (selected && !isInteractiveMode) ? '#3b82f6' : borderColor,
+      borderWidth: `${(selected && !isInteractiveMode) ? Math.max(borderWidth, 2) : borderWidth}px`,
       borderStyle: 'solid' as const,
       padding: `${padding}px`,
-      boxShadow: hasShadow ? `0 4px 6px rgba(0, 0, 0, ${shadowOpacity})` : 'none',
       opacity: nodeOpacity,
       cursor: isInteractiveMode && isClickable ? 'pointer' : 'default',
       transition: 'all 0.2s ease',
@@ -332,6 +325,7 @@ const renderTextContent = () => {
       alignItems: 'center',
       justifyContent: 'center',
       overflow: 'hidden',
+      filter: hasShadow ? `drop-shadow(0 4px 6px rgba(0, 0, 0, ${shadowOpacity}))` : 'none',
       ...interactiveStyle,
       ...exportModeStyle
     };
@@ -448,8 +442,8 @@ case "triangle": {
         <polygon
           points={`${triangleSize/2},0 ${triangleSize},${triangleHeight} 0,${triangleHeight}`}
           fill={backgroundColor}
-          stroke={selected ? "#3b82f6" : borderColor}
-          strokeWidth={selected ? Math.max(borderWidth, 3) : borderWidth}
+          stroke={(selected && !isInteractiveMode) ? "#3b82f6" : borderColor}
+          strokeWidth={(selected && !isInteractiveMode) ? Math.max(borderWidth, 3) : borderWidth}
           className="transition-all duration-200"
         />
       </svg>
@@ -545,8 +539,8 @@ case "diamond": {
         <polygon
           points={`${diamondSize/2},0 ${diamondSize},${diamondHeight/2} ${diamondSize/2},${diamondHeight} 0,${diamondHeight/2}`}
           fill={backgroundColor}
-          stroke={selected ? "#3b82f6" : borderColor}
-          strokeWidth={selected ? Math.max(borderWidth, 3) : borderWidth}
+          stroke={(selected && !isInteractiveMode) ? "#3b82f6" : borderColor}
+          strokeWidth={(selected && !isInteractiveMode) ? Math.max(borderWidth, 3) : borderWidth}
           className="transition-all duration-200"
         />
       </svg>
@@ -651,8 +645,8 @@ case 'parallelogram': {
         <polygon
           points={`${20},${height * 0.175} ${width * 0.9},${height * 0.175} ${width * 0.9 - 20},${height * 0.825} ${0},${height * 0.825}`}
           fill={backgroundColor}
-          stroke={selected ? "#3b82f6" : borderColor}
-          strokeWidth={selected ? Math.max(borderWidth, 3) : borderWidth}
+          stroke={(selected && !isInteractiveMode) ? "#3b82f6" : borderColor}
+          strokeWidth={(selected && !isInteractiveMode) ? Math.max(borderWidth, 3) : borderWidth}
           className="transition-all duration-200"
         />
       </svg>

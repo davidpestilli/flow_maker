@@ -165,3 +165,9 @@ html, body {
 .react-flow__panel.react-flow__attribution {
   display: none !important;
 }
+
+/* REGRA QUE FUNCIONAVA - Remove box-shadow (contornos) mas preserva filter (drop-shadow) */
+div[style*="position: fixed"] * {
+  box-shadow: none !important;
+  outline: none !important;
+}
