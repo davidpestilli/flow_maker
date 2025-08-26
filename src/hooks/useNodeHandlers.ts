@@ -100,9 +100,16 @@ export const useNodeHandlers = ({
     });
 
     if (nodeData.actionType === 'custom') {
-      // Mostrar conteúdo personalizado
+      // Verificar se há um link configurado primeiro
       const content = nodeData.customContent || {};
-      console.log('📝 Abrindo conteúdo personalizado:', content);
+      
+      if (content.linkUrl) {
+        // Se há um link, abrir em nova aba em vez do modal
+        window.open(content.linkUrl, '_blank', 'noopener,noreferrer');
+        return; // Não abrir o modal
+      }
+      
+      // Se não há link, mostrar conteúdo personalizado no modal
       setModalContent(content);
       setShowContentModal(true);
     } else if (nodeData.actionType === 'subflow') {

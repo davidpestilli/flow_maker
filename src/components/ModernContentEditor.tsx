@@ -1,7 +1,7 @@
 // components/ModernContentEditor.tsx
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Save, FileText, Image, Video, Maximize2, Minimize2, Palette, Zap, Upload, Trash2, Clipboard } from 'lucide-react';
+import { X, Save, FileText, Image, Video, Maximize2, Minimize2, Palette, Zap, Upload, Trash2, Clipboard, ExternalLink } from 'lucide-react';
 import { RichTextEditor } from './RichTextEditor';
 import { FlowService } from '../services/flowService';
 
@@ -9,6 +9,7 @@ interface CustomContent {
   text?: string;
   imageUrl?: string;
   videoUrl?: string;
+  linkUrl?: string;
 }
 
 interface ModernContentEditorProps {
@@ -18,7 +19,7 @@ interface ModernContentEditorProps {
   nodeId: string; // ID do nó para associar o vídeo
 }
 
-type TabType = 'text' | 'image' | 'video';
+type TabType = 'text' | 'image' | 'video' | 'link';
 
 export const ModernContentEditor = ({ initialContent, onSave, onCancel, nodeId }: ModernContentEditorProps) => {
   const [activeTab, setActiveTab] = useState<TabType>('text');
@@ -368,6 +369,12 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel, nodeId }
       label: 'Vídeos', 
       icon: <Video size={18} />,
       description: 'Upload de vídeos ou incorpore vídeos externos'
+    },
+    { 
+      id: 'link' as TabType, 
+      label: 'Link', 
+      icon: <ExternalLink size={18} />,
+      description: 'Adicione um link para redirecionar em nova aba'
     }
   ];
 
@@ -875,6 +882,118 @@ export const ModernContentEditor = ({ initialContent, onSave, onCancel, nodeId }
                             Hospedado no Supabase Storage
                           </div>
                         )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'link' && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2 mb-4">
+                    <ExternalLink size={24} />
+                    Adicionar Link de Redirecionamento
+                  </h2>
+                  
+                  {/* Configuração do Link */}
+                  <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+                    <h3 className="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                      <ExternalLink size={20} />
+                      URL do Link
+                    </h3>
+                    
+                    <div className="space-y-4">
+                      <div>
+                        <label htmlFor="linkUrl" className="block text-sm font-medium text-gray-700 mb-2">
+                          URL de Destino
+                        </label>
+                        <input
+                          id="linkUrl"
+                          type="url"
+                          value={content.linkUrl || ''}
+                          onChange={(e) => updateContent('linkUrl', e.target.value)}
+                          placeholder="https://exemplo.com"
+                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                        />
+                        <p className="text-sm text-gray-500 mt-2">
+                          Insira a URL completa que será aberta em uma nova aba quando o usuário clicar no nó no modo interativo.
+                        </p>
+                      </div>
+
+                      {/* Validação da URL */}
+                      {content.linkUrl && (
+                        <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                          <h4 className="font-semibold text-blue-800 mb-2 flex items-center gap-2">
+                            <ExternalLink size={16} />
+                            Preview do Link
+                          </h4>
+                          <div className="flex items-center gap-3">
+                            <p className="text-sm text-blue-700 break-all flex-1">
+                              {content.linkUrl}
+                            </p>
+                            <button
+                              onClick={() => window.open(content.linkUrl, '_blank')}
+                              className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-md transition-colors flex items-center gap-1"
+                            >
+                              <ExternalLink size={14} />
+                              Testar
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Instruções */}
+                  <div className="bg-gradient-to-br from-green-50 to-blue-50 border border-green-200 rounded-xl p-6">
+                    <h3 className="text-lg font-semibold text-green-800 mb-3 flex items-center gap-2">
+                      <Zap size={20} />
+                      Como Funciona
+                    </h3>
+                    <div className="space-y-3 text-sm text-green-700">
+                      <p>
+                        <strong>No Modo Interativo:</strong> Quando um usuário clicar neste nó, será redirecionado 
+                        automaticamente para o link configurado em uma nova aba do navegador.
+                      </p>
+                      <p>
+                        <strong>Formatos Aceitos:</strong>
+                      </p>
+                      <ul className="ml-4 space-y-1 text-green-600">
+                        <li>• <strong>Websites:</strong> https://exemplo.com</li>
+                        <li>• <strong>E-mail:</strong> mailto:contato@exemplo.com</li>
+                        <li>• <strong>Telefone:</strong> tel:+5511999999999</li>
+                        <li>• <strong>WhatsApp:</strong> https://wa.me/5511999999999</li>
+                        <li>• <strong>Arquivos:</strong> https://exemplo.com/arquivo.pdf</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* Status do Link */}
+                  {content.linkUrl && (
+                    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                      <h3 className="text-lg font-semibold text-gray-800 mb-3">Status da Configuração</h3>
+                      
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                          <span className="text-sm font-medium text-green-700">Link configurado com sucesso</span>
+                        </div>
+                        
+                        <div className="flex items-center gap-3">
+                          <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+                          <span className="text-sm text-gray-700">
+                            Será aberto em nova aba no modo interativo
+                          </span>
+                        </div>
+                        
+                        <div className="flex items-center gap-3">
+                          <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
+                          <span className="text-sm text-gray-700">
+                            Disponível apenas para visualizadores
+                          </span>
+                        </div>
                       </div>
                     </div>
                   )}
