@@ -40,11 +40,7 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
       setError(null);
 
       try {
-        console.log('🔍 Tentando carregar fluxo público:', flowId);
-        console.log('🔍 URL atual:', window.location.href);
-        
         const result = await FlowService.loadPublicFlow(flowId);
-        console.log('🔍 Resultado loadPublicFlow:', result);
         
         if (result.success && result.flow) {
           const publicFlow: PublicFlow = {
@@ -79,8 +75,6 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
                 hasNewFlows = false;
                 const newSubFlowIds = new Set<string>();
                 
-                console.log(`🔄 Buscando subfluxos no nível ${recursionLevel + 1}...`);
-                
                 // Buscar linkedFlowIds em TODOS os fluxos já carregados
                 allFlows.forEach(flow => {
                   flow.nodes.forEach(node => {
@@ -89,7 +83,6 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
                         node.data.linkedFlowId && 
                         !processedIds.has(node.data.linkedFlowId)) {
                       newSubFlowIds.add(node.data.linkedFlowId);
-                      console.log(`🔍 Encontrado novo subfluxo: ${node.data.linkedFlowId} (nível ${recursionLevel + 2})`);
                     }
                   });
                 });
@@ -112,13 +105,11 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
                       allFlows.push(subFlow);
                       processedIds.add(subFlowId);
                       hasNewFlows = true;
-                      
-                      console.log(`✅ Subfluxo carregado: "${subFlow.title}" (${subFlowId})`);
                     } else {
-                      console.warn(`⚠️ Sub-fluxo ${subFlowId} não é público ou não existe`);
+                      console.warn(`Sub-fluxo ${subFlowId} não é público ou não existe`);
                     }
                   } catch (err) {
-                    console.warn(`❌ Erro ao carregar sub-fluxo ${subFlowId}:`, err);
+                    console.warn(`Erro ao carregar sub-fluxo ${subFlowId}:`, err);
                   }
                 }
                 
@@ -126,10 +117,9 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
               }
               
               if (recursionLevel >= maxRecursionLevel) {
-                console.warn(`⚠️ Limite de recursão atingido (${maxRecursionLevel} níveis). Possível loop circular detectado.`);
+                console.warn(`Limite de recursão atingido (${maxRecursionLevel} níveis). Possível loop circular detectado.`);
               }
               
-              console.log(`🎯 Carregamento recursivo concluído. Total de fluxos: ${allFlows.length} (${recursionLevel} níveis processados)`);
               return allFlows;
             };
             
