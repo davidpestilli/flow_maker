@@ -64,45 +64,80 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
             console.warn('Falha ao registrar visualização:', err);
           });
           
-          // Carregar sub-fluxos se necessário
+          // Carregar sub-fluxos de forma recursiva (todos os níveis)
           const loadSubFlows = async () => {
-            const subFlowIds = new Set<string>();
-            
-            // Encontrar todos os linkedFlowIds nos nós interativos
-            publicFlow.nodes.forEach(node => {
-              if (node.data.isInteractive && 
-                  node.data.actionType === 'subflow' && 
-                  node.data.linkedFlowId) {
-                subFlowIds.add(node.data.linkedFlowId);
-              }
-            });
-            
-            // Carregar todos os sub-fluxos públicos
-            const subFlows: PublicFlow[] = [];
-            for (const subFlowId of subFlowIds) {
-              try {
-                const subResult = await FlowService.loadPublicFlow(subFlowId);
-                if (subResult.success && subResult.flow) {
-                  const subFlow: PublicFlow = {
-                    id: subResult.flow.id,
-                    title: subResult.flow.title,
-                    nodes: subResult.flow.nodes,
-                    edges: subResult.flow.edges,
-                    description: subResult.flow.description,
-                    tags: subResult.flow.tags,
-                    category: subResult.flow.category
-                  };
-                  subFlows.push(subFlow);
-                } else {
-                  console.warn(`Sub-fluxo ${subFlowId} não é público ou não existe`);
+            // Função recursiva para carregar subfluxos em todos os níveis
+            const loadSubFlowsRecursively = async (flowsToProcess: PublicFlow[]): Promise<PublicFlow[]> => {
+              const allFlows: PublicFlow[] = [...flowsToProcess];
+              const processedIds = new Set(flowsToProcess.map(f => f.id));
+              
+              let hasNewFlows = true;
+              let recursionLevel = 0;
+              const maxRecursionLevel = 10; // Proteção contra loops infinitos
+              
+              while (hasNewFlows && recursionLevel < maxRecursionLevel) {
+                hasNewFlows = false;
+                const newSubFlowIds = new Set<string>();
+                
+                console.log(`🔄 Buscando subfluxos no nível ${recursionLevel + 1}...`);
+                
+                // Buscar linkedFlowIds em TODOS os fluxos já carregados
+                allFlows.forEach(flow => {
+                  flow.nodes.forEach(node => {
+                    if (node.data.isInteractive && 
+                        node.data.actionType === 'subflow' && 
+                        node.data.linkedFlowId && 
+                        !processedIds.has(node.data.linkedFlowId)) {
+                      newSubFlowIds.add(node.data.linkedFlowId);
+                      console.log(`🔍 Encontrado novo subfluxo: ${node.data.linkedFlowId} (nível ${recursionLevel + 2})`);
+                    }
+                  });
+                });
+                
+                // Carregar novos subfluxos encontrados
+                for (const subFlowId of newSubFlowIds) {
+                  try {
+                    const subResult = await FlowService.loadPublicFlow(subFlowId);
+                    if (subResult.success && subResult.flow) {
+                      const subFlow: PublicFlow = {
+                        id: subResult.flow.id,
+                        title: subResult.flow.title,
+                        nodes: subResult.flow.nodes,
+                        edges: subResult.flow.edges,
+                        description: subResult.flow.description,
+                        tags: subResult.flow.tags,
+                        category: subResult.flow.category
+                      };
+                      
+                      allFlows.push(subFlow);
+                      processedIds.add(subFlowId);
+                      hasNewFlows = true;
+                      
+                      console.log(`✅ Subfluxo carregado: "${subFlow.title}" (${subFlowId})`);
+                    } else {
+                      console.warn(`⚠️ Sub-fluxo ${subFlowId} não é público ou não existe`);
+                    }
+                  } catch (err) {
+                    console.warn(`❌ Erro ao carregar sub-fluxo ${subFlowId}:`, err);
+                  }
                 }
-              } catch (err) {
-                console.warn(`Erro ao carregar sub-fluxo ${subFlowId}:`, err);
+                
+                recursionLevel++;
               }
-            }
+              
+              if (recursionLevel >= maxRecursionLevel) {
+                console.warn(`⚠️ Limite de recursão atingido (${maxRecursionLevel} níveis). Possível loop circular detectado.`);
+              }
+              
+              console.log(`🎯 Carregamento recursivo concluído. Total de fluxos: ${allFlows.length} (${recursionLevel} níveis processados)`);
+              return allFlows;
+            };
             
-            // Definir fluxo principal + sub-fluxos
-            setPublishedFlows([publicFlow, ...subFlows]);
+            // Iniciar carregamento recursivo com o fluxo principal
+            const allFlows = await loadSubFlowsRecursively([publicFlow]);
+            
+            // Definir todos os fluxos carregados
+            setPublishedFlows(allFlows);
           };
 
           // Executar carregamento de sub-fluxos
