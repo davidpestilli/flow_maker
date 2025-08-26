@@ -180,9 +180,27 @@ export const useCanvasUtils = () => {
       newNodeData.text = "parallelogram";
     }
 
+    // Configurações específicas para TextBox
+    if (type === 'textBox') {
+      newNodeData = {
+        ...newNodeData,
+        label: 'textBox',
+        text: 'Digite seu texto aqui...',
+        width: 200,
+        height: 100,
+        minWidth: 100,
+        minHeight: 50,
+        backgroundColor: 'transparent',
+        borderColor: 'transparent',
+        borderWidth: 0,
+        padding: 8,
+        hasShadow: false,
+      };
+    }
+
     const newNode: Node = {
       id: `${type}-${Date.now()}`,
-      type: isContainer ? type : "custom",
+      type: isContainer ? type : (type === 'textBox' ? 'textBox' : "custom"),
       position,
       data: newNodeData,
       zIndex: isContainer ? Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES

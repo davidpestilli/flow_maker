@@ -17,13 +17,25 @@ export const useCanvasKeyboard = (handlers: KeyboardHandlers, enabled: boolean =
     // Não processar se não estiver habilitado
     if (!enabled) return;
 
-    // Não processar se estiver digitando em um input
+    const { ctrlKey, metaKey, shiftKey, key, code } = event;
+
+    // Não processar se estiver digitando em um input (exceto para Delete/Backspace)
     const target = event.target as HTMLElement;
-    if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.contentEditable === 'true') {
-      return;
+    const isInputElement = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.contentEditable === 'true';
+    
+    // Para inputs, só permitir Delete/Backspace se não estiver editando
+    if (isInputElement) {
+      // Se for Delete/Backspace, verificar se é um TextBox readonly (não editando)
+      if (key === 'Delete' || key === 'Backspace') {
+        const isReadOnlyTextarea = target.tagName === 'TEXTAREA' && (target as HTMLTextAreaElement).readOnly;
+        if (!isReadOnlyTextarea) {
+          return; // Bloquear Delete/Backspace em inputs editáveis
+        }
+      } else {
+        return; // Bloquear todos os outros atalhos em inputs
+      }
     }
 
-    const { ctrlKey, metaKey, shiftKey, key, code } = event;
     const isCtrlOrCmd = ctrlKey || metaKey; // Suporte para Mac (Cmd) e Windows/Linux (Ctrl)
 
     // Undo - Ctrl+Z

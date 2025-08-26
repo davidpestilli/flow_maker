@@ -28,3 +28,23 @@ export interface GenerationOptions {
   complexity?: 'simple' | 'medium' | 'complex';
   [key: string]: any;
 }
+
+export interface TextBoxNodeData {
+  label: 'textBox';
+  text?: string;
+  width?: number;
+  height?: number;
+  minWidth?: number;
+  minHeight?: number;
+  backgroundColor?: string;
+  borderColor?: string;
+  borderWidth?: number;
+  textColor?: string;
+  fontSize?: number;
+  fontFamily?: string;
+  textAlign?: 'left' | 'center' | 'right';
+  padding?: number;
+  _isInteractiveMode?: boolean;
+  _isExportMode?: boolean;
+  _isClickable?: boolean;
+}

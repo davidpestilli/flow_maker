@@ -113,6 +113,7 @@ export const CriacaoCanvas = ({
   // Handlers do canvas
   const {
     handleNodeTextUpdate,
+    handleNodeResize,
     handleContainerDataUpdate,
     handleUpdateNode,
     handleUpdateEdge,
@@ -166,7 +167,7 @@ export const CriacaoCanvas = ({
   }, [edges, detachableMode, handleEdgeClickWithMode]);
 
   // Atualizar nodeTypes com os handlers corretos
-  const { nodeTypes: updatedNodeTypes } = useNodeFactory(handleNodeTextUpdate, handleContainerDataUpdate);
+  const { nodeTypes: updatedNodeTypes } = useNodeFactory(handleNodeTextUpdate, handleContainerDataUpdate, handleNodeResize);
 
   // Registrar funções de atualização
   useEffect(() => {

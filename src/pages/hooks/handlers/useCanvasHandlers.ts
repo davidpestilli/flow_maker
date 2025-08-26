@@ -96,6 +96,7 @@ export const useCanvasHandlers = (
   return {
     // Node update handlers
     handleNodeTextUpdate: nodeUpdateHandlers.handleNodeTextUpdate,
+    handleNodeResize: nodeUpdateHandlers.handleNodeResize,
     handleContainerDataUpdate: nodeUpdateHandlers.handleContainerDataUpdate,
     handleUpdateNode: nodeUpdateHandlers.handleUpdateNode,
     handleUpdateEdge: nodeUpdateHandlers.handleUpdateEdge,

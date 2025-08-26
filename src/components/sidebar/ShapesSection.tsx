@@ -142,6 +142,19 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
                   </svg>
                   <span className="text-gray-700">Paralelogramo</span>
                 </div>
+
+                {/* Caixa de Texto */}
+                <div
+                  className="p-3 bg-white border rounded text-center cursor-move hover:bg-gray-50 transition-colors text-xs flex flex-col items-center space-y-1"
+                  onDragStart={(e) => onDragStart(e, "textBox")}
+                  draggable
+                >
+                  <svg width="20" height="16" viewBox="0 0 20 16" className="text-indigo-500">
+                    <rect x="1" y="1" width="18" height="14" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3,3" rx="2"/>
+                    <text x="10" y="9" textAnchor="middle" fontSize="8" fill="currentColor">T</text>
+                  </svg>
+                  <span className="text-gray-700">Caixa Texto</span>
+                </div>
               </div>
             </div>
           )}

@@ -27,6 +27,25 @@ export const useNodeUpdateHandlers = (
     );
   }, [setNodes]);
 
+  // Handler para redimensionamento de TextBox
+  const handleNodeResize = useCallback((nodeId: string, width: number, height: number) => {
+    setNodes((nodes: Node[]) =>
+      nodes.map((node) =>
+        node.id === nodeId
+          ? {
+              ...node,
+              data: {
+                ...node.data,
+                width,
+                height,
+                lastUpdate: Date.now(), // Forçar re-render
+              },
+            }
+          : node
+      )
+    );
+  }, [setNodes]);
+
   // ✅ VERSÃO CORRIGIDA: handleContainerDataUpdate sem problemas de tipo
   const handleContainerDataUpdate = useCallback((nodeId: string, newContainerData: ContainerData) => {
     console.log('🔄 handleContainerDataUpdate:', { nodeId, newContainerData });
@@ -187,6 +206,7 @@ export const useNodeUpdateHandlers = (
 
   return {
     handleNodeTextUpdate,
+    handleNodeResize,
     handleContainerDataUpdate,
     handleUpdateNode,
     handleUpdateEdge
