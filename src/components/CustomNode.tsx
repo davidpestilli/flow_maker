@@ -448,7 +448,7 @@ case "triangle": {
         />
       </svg>
       <div 
-        className="absolute inset-0 flex items-center justify-center pointer-events-none"
+        className={`absolute inset-0 flex items-center justify-center ${isInteractiveMode && isClickable ? 'pointer-events-auto' : 'pointer-events-none'}`}
         style={{
           padding: `${padding}px`,
           paddingTop: `${padding + 20}px`, // Ajuste para posicionamento no triângulo
@@ -545,7 +545,7 @@ case "diamond": {
         />
       </svg>
       <div 
-        className="absolute inset-0 flex items-center justify-center pointer-events-none"
+        className={`absolute inset-0 flex items-center justify-center ${isInteractiveMode && isClickable ? 'pointer-events-auto' : 'pointer-events-none'}`}
         style={{
           padding: `${padding}px`,
         }}
@@ -652,7 +652,7 @@ case 'parallelogram': {
       </svg>
       
       <div 
-        className="absolute inset-0 flex items-center justify-center pointer-events-none"
+        className={`absolute inset-0 flex items-center justify-center ${isInteractiveMode && isClickable ? 'pointer-events-auto' : 'pointer-events-none'}`}
         style={{
           padding: `${padding}px`,
         }}
