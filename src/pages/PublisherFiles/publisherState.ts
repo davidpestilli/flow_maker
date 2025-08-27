@@ -1,6 +1,7 @@
 // PainelResumo/publisherState.ts - Gerenciamento de Estados do Publisher
 import { useState } from 'react';
 import type { PublishedFlow } from '../Publisher';
+import type { PublishedDocument } from '../../types/publishedDocument';
 
 export interface PublisherStateHook {
   // Estados para Supabase
@@ -20,6 +21,10 @@ export interface PublisherStateHook {
   setViewingFlow: (flow: PublishedFlow | null) => void;
   shareModalFlow: PublishedFlow | null;
   setShareModalFlow: (flow: PublishedFlow | null) => void;
+  
+  // Estados para Modais de Documentos
+  viewingDocument: PublishedDocument | null;
+  setViewingDocument: (document: PublishedDocument | null) => void;
 }
 
 export const usePublisherState = (): PublisherStateHook => {
@@ -33,6 +38,9 @@ export const usePublisherState = (): PublisherStateHook => {
   // Estados para Modais
   const [viewingFlow, setViewingFlow] = useState<PublishedFlow | null>(null);
   const [shareModalFlow, setShareModalFlow] = useState<PublishedFlow | null>(null);
+  
+  // Estados para Modais de Documentos
+  const [viewingDocument, setViewingDocument] = useState<PublishedDocument | null>(null);
 
   return {
     supabaseConnected,
@@ -48,6 +56,8 @@ export const usePublisherState = (): PublisherStateHook => {
     viewingFlow,
     setViewingFlow,
     shareModalFlow,
-    setShareModalFlow
+    setShareModalFlow,
+    viewingDocument,
+    setViewingDocument
   };
 };

@@ -10,6 +10,7 @@ import EmptyState from '../components/EmptyStateComponent';
 import FeaturesInfo from '../components/FeaturesInfo';
 import FlowViewerModal from '../components/FlowViewerModal';
 import ShareFlowModal from '../components/ShareFlowModal';
+import HtmlDocumentViewerModal from '../components/HtmlDocumentViewerModal';
 
 // 🆕 NOVOS IMPORTS para sistema de pastas
 import FolderNavigator from '../components/FolderNavigator';
@@ -276,9 +277,8 @@ const Publisher = ({
   }, [onCloneDocument]);
 
   const handleViewDocument = (document: PublishedDocument) => {
-    // Por enquanto, apenas log - depois pode ser implementado um modal viewer
-    console.log('Visualizando documento:', document.title);
-    alert(`Visualização do documento "${document.title}" será implementada em breve.`);
+    console.log('Abrindo modal de visualização para documento:', document.title);
+    publisherState.setViewingDocument(document);
   };
 
   const handleShareDocument = (document: PublishedDocument) => {
@@ -500,6 +500,12 @@ const Publisher = ({
             onTogglePublic={(isPublic) => handleToggleFlowPublic(shareModalFlow.id, isPublic)}
           />
         )}
+
+        {/* Modal do Visualizador de Documentos HTML */}
+        <HtmlDocumentViewerModal
+          viewingDocument={publisherState.viewingDocument}
+          onClose={() => publisherState.setViewingDocument(null)}
+        />
 
       </div>
     </>

@@ -1,0 +1,271 @@
+// HtmlDocumentViewerModal.tsx - Modal para visualização interativa de documentos HTML
+import { useEffect, useState } from 'react';
+import { X, Download, Eye, Clock, FileText, Tag } from 'lucide-react';
+import type { PublishedDocument } from '../types/publishedDocument';
+
+interface HtmlDocumentViewerModalProps {
+  viewingDocument: PublishedDocument | null;
+  onClose: () => void;
+}
+
+const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewerModalProps) => {
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  // Handler para download HTML
+  const handleDownloadHtml = async () => {
+    if (!viewingDocument) return;
+    
+    setIsDownloading(true);
+    
+    try {
+      // Criar HTML completo com estilos
+      const fullHtml = `
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${viewingDocument.title}</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+            background: #fff;
+            color: #333;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            color: #2d3748;
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+        }
+        h1 { border-bottom: 3px solid #3182ce; padding-bottom: 0.5rem; }
+        h2 { border-bottom: 2px solid #63b3ed; padding-bottom: 0.3rem; }
+        h3 { border-bottom: 1px solid #bee3f8; padding-bottom: 0.2rem; }
+        p { margin-bottom: 1rem; }
+        img { max-width: 100%; height: auto; border-radius: 8px; margin: 1rem 0; }
+        video { max-width: 100%; height: auto; border-radius: 8px; margin: 1rem 0; }
+        blockquote {
+            border-left: 4px solid #3182ce;
+            margin: 1rem 0;
+            padding: 0.5rem 1rem;
+            background: #f7fafc;
+            border-radius: 0 8px 8px 0;
+        }
+        code {
+            background: #f7fafc;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+        }
+        pre {
+            background: #2d3748;
+            color: #fff;
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+        a { color: #3182ce; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .document-meta {
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 1rem;
+            margin-bottom: 2rem;
+            color: #718096;
+            font-size: 0.9rem;
+        }
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        .tag {
+            background: #3182ce;
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="document-meta">
+        <h1>${viewingDocument.title}</h1>
+        ${viewingDocument.description ? `<p><strong>Descrição:</strong> ${viewingDocument.description}</p>` : ''}
+        <p><strong>Publicado em:</strong> ${new Date(viewingDocument.publishedAt || '').toLocaleDateString()}</p>
+        <p><strong>Tempo de leitura:</strong> ${viewingDocument.reading_time_minutes || 1} minuto${(viewingDocument.reading_time_minutes || 1) > 1 ? 's' : ''}</p>
+        <p><strong>Palavras:</strong> ${viewingDocument.word_count || 0}</p>
+        ${viewingDocument.tags && viewingDocument.tags.length > 0 ? `
+        <div class="tags">
+            ${viewingDocument.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+        </div>
+        ` : ''}
+    </div>
+    
+    <div class="document-content">
+        ${viewingDocument.content}
+    </div>
+    
+    <script>
+        // Adicionar controles aos vídeos se existirem
+        document.addEventListener('DOMContentLoaded', function() {
+            const videos = document.querySelectorAll('video');
+            videos.forEach(video => {
+                video.controls = true;
+                video.style.borderRadius = '8px';
+            });
+        });
+    </script>
+</body>
+</html>
+      `.trim();
+      
+      // Criar blob e download
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${viewingDocument.title.replace(/[^a-zA-Z0-9]/g, '_')}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+    } catch (error) {
+      alert(`Erro ao baixar documento HTML:\n\n${error instanceof Error ? error.message : 'Erro desconhecido'}`);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  // Fechar com ESC
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && viewingDocument) {
+        onClose();
+      }
+    };
+
+    if (viewingDocument) {
+      document.addEventListener('keydown', handleKeyDown);
+    }
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [viewingDocument, onClose]);
+
+  if (!viewingDocument) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg shadow-2xl max-w-6xl max-h-[90vh] w-full flex flex-col">
+        {/* Header */}
+        <div className="flex items-center justify-between p-4 border-b border-gray-200">
+          <div className="flex items-center space-x-3">
+            <div className="bg-blue-100 p-2 rounded-full">
+              <FileText className="w-6 h-6 text-blue-600" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-gray-900">
+                {viewingDocument.title}
+              </h2>
+              <div className="flex items-center space-x-4 text-sm text-gray-500">
+                <span className="flex items-center space-x-1">
+                  <Clock className="w-4 h-4" />
+                  <span>{viewingDocument.reading_time_minutes || 1} min de leitura</span>
+                </span>
+                <span className="flex items-center space-x-1">
+                  <FileText className="w-4 h-4" />
+                  <span>{viewingDocument.word_count || 0} palavras</span>
+                </span>
+                {viewingDocument.tags && viewingDocument.tags.length > 0 && (
+                  <span className="flex items-center space-x-1">
+                    <Tag className="w-4 h-4" />
+                    <span>{viewingDocument.tags.length} tag{viewingDocument.tags.length > 1 ? 's' : ''}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+          
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={handleDownloadHtml}
+              disabled={isDownloading}
+              className="flex items-center space-x-2 px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              <span>{isDownloading ? 'Baixando...' : 'Baixar HTML'}</span>
+            </button>
+            
+            <button
+              onClick={onClose}
+              className="flex items-center justify-center w-10 h-10 bg-gray-100 text-gray-600 rounded-md hover:bg-gray-200 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Tags (se existirem) */}
+        {viewingDocument.tags && viewingDocument.tags.length > 0 && (
+          <div className="px-4 py-2 border-b border-gray-100">
+            <div className="flex flex-wrap gap-2">
+              {viewingDocument.tags.map((tag, index) => (
+                <span key={index} className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Descrição (se existir) */}
+        {viewingDocument.description && (
+          <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
+            <p className="text-gray-700 text-sm italic">
+              {viewingDocument.description}
+            </p>
+          </div>
+        )}
+        
+        {/* Conteúdo do documento */}
+        <div className="flex-1 overflow-y-auto p-6">
+          <div 
+            className="prose prose-lg max-w-none"
+            style={{
+              fontSize: '16px',
+              lineHeight: '1.7',
+              color: '#374151'
+            }}
+            dangerouslySetInnerHTML={{ 
+              __html: viewingDocument.content 
+            }} 
+          />
+        </div>
+
+        {/* Footer com informações do documento */}
+        <div className="border-t border-gray-200 p-4 bg-gray-50">
+          <div className="flex items-center justify-between text-sm text-gray-500">
+            <div>
+              Publicado em {new Date(viewingDocument.publishedAt || '').toLocaleDateString()}
+              {viewingDocument.folder_name && (
+                <span> • Pasta: {viewingDocument.folder_name}</span>
+              )}
+            </div>
+            <div className="flex items-center space-x-2">
+              <Eye className="w-4 h-4" />
+              <span>Visualização interativa</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default HtmlDocumentViewerModal;

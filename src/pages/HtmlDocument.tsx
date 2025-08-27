@@ -15,13 +15,13 @@ import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
 
 interface HtmlDocumentProps {
-  // Props futuras para integração
+  onPublishDocument?: (document: HtmlDocumentDetailed) => void;
 }
 
 // Usar interface do serviço para consistência
 type DocumentData = HtmlDocumentDetailed;
 
-const HtmlDocument: React.FC<HtmlDocumentProps> = () => {
+const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
   // Estados principais
   const [documents, setDocuments] = useState<DocumentData[]>([]);
   const [currentDocument, setCurrentDocument] = useState<DocumentData | null>(null);
@@ -406,7 +406,12 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = () => {
             prev.map(d => d.id === result.document!.id ? result.document! : d)
           );
           
-          alert('✅ Documento publicado com sucesso!');
+          // ⭐ NOVO: Integrar com Publisher via useAppState
+          if (onPublishDocument) {
+            onPublishDocument(result.document);
+          }
+          
+          alert('✅ Documento publicado com sucesso! Verifique a aba Publisher.');
           console.log('📤 Documento publicado:', result.document.title);
         } else {
           throw new Error(result.error || 'Erro ao publicar documento');

@@ -296,7 +296,9 @@ const AppContent: React.FC = () => {
           
         ) : appState.currentRoute === 'htmldocument' ? (
           // =============== ABA HTMLDOCUMENT STUDIO ===============
-          <HtmlDocument />
+          <HtmlDocument 
+            onPublishDocument={appState.handlePublishDocument}
+          />
           
         ) : null}
       </div>

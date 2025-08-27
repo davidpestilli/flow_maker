@@ -358,6 +358,35 @@ export const useAppState = () => {
     localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
   }, [publishedDocuments]);
 
+  const handlePublishDocument = useCallback((document: HtmlDocumentDetailed) => {
+    // Converter HtmlDocumentDetailed para PublishedDocument
+    const publishedDocument: PublishedDocument = {
+      ...document,
+      publishedAt: document.published_at ? new Date(document.published_at) : new Date(),
+      folderId: document.folder_id || null,
+      description: document.description || '',
+      tags: document.tags || [],
+      isPublic: document.is_public || false
+    };
+    
+    setPublishedDocuments(prev => {
+      // Verificar se já existe (update) ou é novo (create)
+      const existingIndex = prev.findIndex(d => d.id === document.id);
+      
+      if (existingIndex >= 0) {
+        // Update: substituir documento existente
+        const updatedDocs = [...prev];
+        updatedDocs[existingIndex] = publishedDocument;
+        return updatedDocs;
+      } else {
+        // Create: adicionar novo documento no início
+        return [publishedDocument, ...prev];
+      }
+    });
+    
+    console.log('📊 Documento adicionado ao Publisher:', document.title);
+  }, []);
+
   const handleUpdateDocumentPublicStatus = useCallback((documentId: string, isPublic: boolean) => {
     setPublishedDocuments(prev => 
       prev.map(doc => 
@@ -834,6 +863,7 @@ export const useAppState = () => {
     handleEditDocument,
     handleDeleteDocument,
     handleCloneDocument,
+    handlePublishDocument,
     handleUpdateDocumentPublicStatus,
 
     // 🆕 Handlers de folders
