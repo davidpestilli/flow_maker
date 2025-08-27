@@ -1,6 +1,6 @@
 // pages/HtmlDocument.tsx - Editor de Documentos HTML Ricos
 import React, { useState, useRef, useEffect } from 'react';
-import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify } from 'lucide-react';
+import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette } from 'lucide-react';
 import { ImageOperations } from '../services/FlowServiceFiles/imageOperations';
 import { VideoOperations } from '../services/FlowServiceFiles/videoOperations';
 import { HtmlDocumentService, type HtmlDocumentDetailed } from '../services/htmlDocumentService';
@@ -13,6 +13,11 @@ import { TextStyle } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
+import ListItem from '@tiptap/extension-list-item';
+import BulletList from '@tiptap/extension-bullet-list';
+import OrderedList from '@tiptap/extension-ordered-list';
+import FontFamily from '@tiptap/extension-font-family';
+import Heading from '@tiptap/extension-heading';
 import { Video as VideoExtension } from '../extensions/VideoExtension';
 
 interface HtmlDocumentProps {
@@ -51,6 +56,12 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
   // Estados para controle de dados
   const [isLoadingDocuments, setIsLoadingDocuments] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  // Estados para formatação avançada
+  const [selectedFont, setSelectedFont] = useState('Inter');
+  const [selectedColor, setSelectedColor] = useState('#000000');
+  const [showColorPicker, setShowColorPicker] = useState(false);
+  const [showFontPicker, setShowFontPicker] = useState(false);
 
   // Refs
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -61,8 +72,15 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
-        // Remover Link padrão para usar configuração customizada
+        // Remover extensões padrão para usar configurações customizadas
         link: false,
+        bulletList: false,
+        orderedList: false,
+        listItem: false,
+        heading: false,
+      }),
+      Heading.configure({
+        levels: [1, 2, 3, 4, 5, 6],
       }),
       Placeholder.configure({
         placeholder: 'Comece a escrever seu documento...',
@@ -71,7 +89,23 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
         types: ['heading', 'paragraph'],
       }),
       TextStyle,
-      Color,
+      Color.configure({
+        types: ['textStyle'],
+      }),
+      FontFamily.configure({
+        types: ['textStyle'],
+      }),
+      BulletList.configure({
+        HTMLAttributes: {
+          class: 'my-bullet-list',
+        },
+      }),
+      OrderedList.configure({
+        HTMLAttributes: {
+          class: 'my-ordered-list',
+        },
+      }),
+      ListItem,
       Image.configure({
         HTMLAttributes: {
           class: 'max-w-full h-auto rounded-lg shadow-sm',
@@ -104,6 +138,17 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
     loadUserDocuments();
   }, []);
 
+  // Fechar dropdowns quando clicar fora
+  useEffect(() => {
+    const handleClickOutside = () => {
+      setShowColorPicker(false);
+      setShowFontPicker(false);
+    };
+
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
+
   // Função para carregar documentos do usuário
   const loadUserDocuments = async () => {
     setIsLoadingDocuments(true);
@@ -128,68 +173,169 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
     }
   };
 
-  // Templates básicos
+  // Templates inspiradores
   const documentTemplates = [
     {
       id: 'blank',
       title: 'Documento em Branco',
       description: 'Comece do zero com um documento vazio',
-      content: '<h1>Novo Documento</h1><p>Comece a escrever aqui...</p>',
+      content: `
+        <h1 style="color: #2563eb; font-family: 'Georgia'; text-align: center; margin-bottom: 2rem;">
+          ✨ Novo Documento
+        </h1>
+        <p style="font-family: 'Inter'; color: #374151; text-align: center; font-size: 18px; line-height: 1.6;">
+          Comece a escrever aqui e crie algo incrível...
+        </p>
+      `,
       preview: '📄'
     },
     {
       id: 'article',
-      title: 'Artigo',
-      description: 'Template para artigos e posts de blog',
+      title: 'Artigo Moderno',
+      description: 'Template elegante para artigos e posts de blog',
       content: `
-        <h1>Título do Artigo</h1>
-        <p><em>Por: Autor • Data: ${new Date().toLocaleDateString()}</em></p>
-        
-        <h2>Introdução</h2>
-        <p>Escreva uma introdução cativante para seu artigo...</p>
-        
-        <h2>Desenvolvimento</h2>
-        <p>Desenvolva suas ideias principais aqui...</p>
-        
-        <h2>Conclusão</h2>
-        <p>Finalize com uma conclusão impactante...</p>
+        <div style="max-width: 800px; margin: 0 auto; padding: 2rem;">
+          <h1 style="color: #1e293b; font-family: 'Georgia'; font-size: 3rem; line-height: 1.2; text-align: center; margin-bottom: 1rem; font-weight: bold;">
+            🎯 O Título do Seu Artigo Vai Aqui
+          </h1>
+          
+          <p style="text-align: center; color: #64748b; font-family: 'Inter'; font-style: italic; margin-bottom: 3rem; font-size: 1.1rem;">
+            <span style="color: #3b82f6;">✍️ Por: Seu Nome</span> • 
+            <span style="color: #059669;">📅 ${new Date().toLocaleDateString('pt-BR')}</span> • 
+            <span style="color: #dc2626;">⏱️ 5 min de leitura</span>
+          </p>
+
+          <h2 style="color: #0ea5e9; font-family: 'Georgia'; font-size: 1.8rem; margin-top: 2.5rem; margin-bottom: 1rem; border-left: 4px solid #0ea5e9; padding-left: 1rem;">
+            🚀 Introdução Impactante
+          </h2>
+          <p style="font-family: 'Inter'; color: #374151; font-size: 1.1rem; line-height: 1.7; text-align: justify;">
+            Comece com uma <strong style="color: #1e293b;">introdução que prenda a atenção</strong> do leitor. Use estatísticas surpreendentes, perguntas provocativas ou histórias interessantes para fisgar seu público desde as primeiras linhas.
+          </p>
+
+          <h2 style="color: #16a34a; font-family: 'Georgia'; font-size: 1.8rem; margin-top: 2.5rem; margin-bottom: 1rem; border-left: 4px solid #16a34a; padding-left: 1rem;">
+            💡 Desenvolvimento das Ideias
+          </h2>
+          <p style="font-family: 'Inter'; color: #374151; font-size: 1.1rem; line-height: 1.7; text-align: justify;">
+            Desenvolva suas ideias principais aqui. Use <em style="color: #7c3aed;">exemplos práticos</em>, dados concretos e argumentos sólidos para sustentar seus pontos de vista.
+          </p>
+
+          <ul style="font-family: 'Inter'; color: #374151; font-size: 1.1rem; line-height: 1.7; margin: 1.5rem 0; padding-left: 1.5rem;">
+            <li style="margin-bottom: 0.5rem;">📌 <strong>Ponto chave 1:</strong> Explicação detalhada</li>
+            <li style="margin-bottom: 0.5rem;">📌 <strong>Ponto chave 2:</strong> Com exemplos práticos</li>
+            <li style="margin-bottom: 0.5rem;">📌 <strong>Ponto chave 3:</strong> Dados e evidências</li>
+          </ul>
+
+          <h2 style="color: #dc2626; font-family: 'Georgia'; font-size: 1.8rem; margin-top: 2.5rem; margin-bottom: 1rem; border-left: 4px solid #dc2626; padding-left: 1rem;">
+            ✨ Conclusão Memorável
+          </h2>
+          <p style="font-family: 'Inter'; color: #374151; font-size: 1.1rem; line-height: 1.7; text-align: justify;">
+            Finalize com uma <strong style="background: linear-gradient(120deg, #f59e0b 0%, #dc2626 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">conclusão que inspire ação</strong>. Resuma os pontos principais e deixe o leitor com algo valioso para levar consigo.
+          </p>
+
+          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 1.5rem; border-radius: 12px; margin-top: 2rem; text-align: center;">
+            <p style="color: white; font-family: 'Inter'; font-size: 1.1rem; margin: 0; font-weight: 500;">
+              💬 <strong>O que você achou deste artigo? Compartilhe sua opinião nos comentários!</strong>
+            </p>
+          </div>
+        </div>
       `,
       preview: '📰'
     },
     {
       id: 'report',
-      title: 'Relatório',
-      description: 'Template estruturado para relatórios',
+      title: 'Relatório Executivo',
+      description: 'Template profissional para relatórios corporativos',
       content: `
-        <h1>Relatório: [Título]</h1>
-        <p><strong>Data:</strong> ${new Date().toLocaleDateString()}</p>
-        <p><strong>Responsável:</strong> [Nome]</p>
-        
-        <h2>Resumo Executivo</h2>
-        <p>Resumo dos principais pontos...</p>
-        
-        <h2>Objetivos</h2>
-        <ul>
-          <li>Objetivo 1</li>
-          <li>Objetivo 2</li>
-          <li>Objetivo 3</li>
-        </ul>
-        
-        <h2>Metodologia</h2>
-        <p>Descreva a metodologia utilizada...</p>
-        
-        <h2>Resultados</h2>
-        <p>Apresente os resultados obtidos...</p>
-        
-        <h2>Conclusões</h2>
-        <p>Principais conclusões e recomendações...</p>
+        <div style="max-width: 900px; margin: 0 auto; font-family: 'Inter'; color: #1e293b;">
+          <!-- Header -->
+          <div style="text-align: center; padding: 2rem 0; border-bottom: 3px solid #0ea5e9; margin-bottom: 2rem;">
+            <h1 style="color: #0f172a; font-family: 'Georgia'; font-size: 2.5rem; margin-bottom: 0.5rem; font-weight: bold;">
+              📊 RELATÓRIO EXECUTIVO
+            </h1>
+            <h2 style="color: #64748b; font-size: 1.5rem; margin: 0; font-weight: 400;">
+              [Título do Projeto/Análise]
+            </h2>
+          </div>
+
+          <!-- Info Box -->
+          <div style="background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); padding: 1.5rem; border-radius: 12px; margin-bottom: 2rem; border-left: 6px solid #3b82f6;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+              <p style="margin: 0; font-size: 1rem;"><strong style="color: #1e40af;">📅 Data:</strong> <span style="color: #475569;">${new Date().toLocaleDateString('pt-BR')}</span></p>
+              <p style="margin: 0; font-size: 1rem;"><strong style="color: #1e40af;">👤 Responsável:</strong> <span style="color: #475569;">[Seu Nome]</span></p>
+              <p style="margin: 0; font-size: 1rem;"><strong style="color: #1e40af;">📋 Departamento:</strong> <span style="color: #475569;">[Departamento]</span></p>
+              <p style="margin: 0; font-size: 1rem;"><strong style="color: #1e40af;">🎯 Status:</strong> <span style="background: #dcfce7; color: #166534; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.875rem; font-weight: 500;">Concluído</span></p>
+            </div>
+          </div>
+
+          <!-- Resumo Executivo -->
+          <div style="margin-bottom: 2.5rem;">
+            <h2 style="color: #dc2626; font-family: 'Georgia'; font-size: 1.8rem; margin-bottom: 1rem; display: flex; align-items: center;">
+              <span style="background: #dc2626; color: white; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; margin-right: 1rem;">✨</span>
+              Resumo Executivo
+            </h2>
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 1.5rem;">
+              <p style="margin: 0; font-size: 1.1rem; line-height: 1.6; color: #7f1d1d;">
+                <strong>Este relatório apresenta uma análise abrangente dos principais resultados obtidos no período analisado.</strong> Os dados coletados revelam insights importantes que impactam diretamente as estratégias futuras da organização.
+              </p>
+            </div>
+          </div>
+
+          <!-- Objetivos -->
+          <h2 style="color: #059669; font-family: 'Georgia'; font-size: 1.8rem; margin-bottom: 1rem; display: flex; align-items: center;">
+            <span style="background: #059669; color: white; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; margin-right: 1rem;">🎯</span>
+            Objetivos Estratégicos
+          </h2>
+          <ol style="font-size: 1.1rem; line-height: 1.7; padding-left: 1.5rem;">
+            <li style="margin-bottom: 0.75rem; color: #374151;"><strong style="color: #059669;">Objetivo Principal:</strong> Análise detalhada dos indicadores de performance</li>
+            <li style="margin-bottom: 0.75rem; color: #374151;"><strong style="color: #059669;">Objetivo Secundário:</strong> Identificação de oportunidades de melhoria</li>
+            <li style="margin-bottom: 0.75rem; color: #374151;"><strong style="color: #059669;">Objetivo Complementar:</strong> Proposição de estratégias inovadoras</li>
+          </ol>
+
+          <!-- Metodologia -->
+          <h2 style="color: #7c3aed; font-family: 'Georgia'; font-size: 1.8rem; margin-top: 2.5rem; margin-bottom: 1rem; display: flex; align-items: center;">
+            <span style="background: #7c3aed; color: white; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; margin-right: 1rem;">🔬</span>
+            Metodologia Aplicada
+          </h2>
+          <div style="background: #f8fafc; border-left: 4px solid #7c3aed; padding: 1.5rem;">
+            <p style="margin: 0; font-size: 1.1rem; line-height: 1.7; color: #374151;">
+              A metodologia empregada baseou-se em <strong style="color: #7c3aed;">análise quantitativa e qualitativa</strong>, utilizando ferramentas estatísticas avançadas e entrevistas estruturadas com stakeholders chave. O período de coleta compreendeu [período] com amostra de [tamanho] participantes.
+            </p>
+          </div>
+
+          <!-- Resultados -->
+          <h2 style="color: #ea580c; font-family: 'Georgia'; font-size: 1.8rem; margin-top: 2.5rem; margin-bottom: 1rem; display: flex; align-items: center;">
+            <span style="background: #ea580c; color: white; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; margin-right: 1rem;">📈</span>
+            Principais Resultados
+          </h2>
+          <ul style="font-size: 1.1rem; line-height: 1.7; padding-left: 1.5rem;">
+            <li style="margin-bottom: 0.75rem; color: #374151;">📊 <strong style="color: #ea580c;">Indicador A:</strong> Crescimento de 25% em relação ao período anterior</li>
+            <li style="margin-bottom: 0.75rem; color: #374151;">📊 <strong style="color: #ea580c;">Indicador B:</strong> Redução de custos operacionais em 15%</li>
+            <li style="margin-bottom: 0.75rem; color: #374151;">📊 <strong style="color: #ea580c;">Indicador C:</strong> Aumento da satisfação do cliente para 92%</li>
+          </ul>
+
+          <!-- Conclusões -->
+          <div style="background: linear-gradient(135deg, #1e293b 0%, #334155 100%); color: white; padding: 2rem; border-radius: 12px; margin-top: 2.5rem;">
+            <h2 style="color: #f1f5f9; font-family: 'Georgia'; font-size: 1.8rem; margin-bottom: 1rem; display: flex; align-items: center;">
+              <span style="background: #f59e0b; color: #1e293b; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; margin-right: 1rem;">🎯</span>
+              Conclusões e Recomendações
+            </h2>
+            <p style="margin: 0 0 1rem 0; font-size: 1.1rem; line-height: 1.7;">
+              Os resultados obtidos demonstram <strong style="color: #fbbf24;">tendências altamente positivas</strong> nos principais indicadores monitorados. Com base na análise realizada, recomenda-se:
+            </p>
+            <ol style="font-size: 1rem; line-height: 1.6; padding-left: 1.5rem; color: #e2e8f0;">
+              <li style="margin-bottom: 0.5rem;">Manutenção das estratégias implementadas</li>
+              <li style="margin-bottom: 0.5rem;">Expansão das práticas bem-sucedidas</li>
+              <li style="margin-bottom: 0.5rem;">Monitoramento contínuo dos indicadores</li>
+            </ol>
+          </div>
+        </div>
       `,
       preview: '📊'
     },
     {
       id: 'tutorial',
-      title: 'Tutorial/Guia',
-      description: 'Template para tutoriais passo a passo',
+      title: 'Tutorial Interativo',
+      description: 'Template moderno para tutoriais e guias passo a passo',
       content: `
         <h1>Como [Fazer Algo]: Guia Completo</h1>
         <p><em>Tempo estimado: X minutos • Nível: Iniciante/Intermediário/Avançado</em></p>
@@ -1012,6 +1158,119 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                         >
                           <AlignJustify size={16} />
                         </button>
+                      </div>
+                      
+                      {/* Botões de listas */}
+                      <div className="flex flex-wrap gap-1">
+                        <button
+                          onClick={() => editor.chain().focus().toggleBulletList().run()}
+                          className={`p-2 rounded hover:bg-gray-100 ${
+                            editor.isActive('bulletList') ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                          }`}
+                          title="Lista com marcadores"
+                        >
+                          <List size={16} />
+                        </button>
+                        
+                        <button
+                          onClick={() => editor.chain().focus().toggleOrderedList().run()}
+                          className={`p-2 rounded hover:bg-gray-100 ${
+                            editor.isActive('orderedList') ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                          }`}
+                          title="Lista numerada"
+                        >
+                          <ListOrdered size={16} />
+                        </button>
+                      </div>
+                      
+                      {/* Seletor de fonte */}
+                      <div className="relative">
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Fonte</label>
+                        <div className="relative">
+                          <button
+                            onClick={() => setShowFontPicker(!showFontPicker)}
+                            className="w-full p-2 border border-gray-300 rounded-md bg-white text-left hover:border-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 flex items-center justify-between"
+                          >
+                            <div className="flex items-center space-x-2">
+                              <Type size={16} className="text-gray-500" />
+                              <span style={{ fontFamily: selectedFont }}>{selectedFont}</span>
+                            </div>
+                            <svg className="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                            </svg>
+                          </button>
+                          
+                          {showFontPicker && (
+                            <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-md shadow-lg">
+                              {['Inter', 'Arial', 'Helvetica', 'Georgia', 'Times New Roman', 'Courier New', 'Verdana', 'Comic Sans MS'].map(font => (
+                                <button
+                                  key={font}
+                                  onClick={() => {
+                                    setSelectedFont(font);
+                                    setShowFontPicker(false);
+                                    editor.chain().focus().setFontFamily(font).run();
+                                  }}
+                                  className="w-full p-2 text-left hover:bg-gray-50 first:rounded-t-md last:rounded-b-md"
+                                  style={{ fontFamily: font }}
+                                >
+                                  {font}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      
+                      {/* Seletor de cor */}
+                      <div className="relative">
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Cor do Texto</label>
+                        <div className="relative">
+                          <button
+                            onClick={() => setShowColorPicker(!showColorPicker)}
+                            className="w-full p-2 border border-gray-300 rounded-md bg-white hover:border-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 flex items-center space-x-2"
+                          >
+                            <Palette size={16} className="text-gray-500" />
+                            <div 
+                              className="w-6 h-6 rounded border border-gray-300" 
+                              style={{ backgroundColor: selectedColor }}
+                            ></div>
+                            <span>{selectedColor}</span>
+                          </button>
+                          
+                          {showColorPicker && (
+                            <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-md shadow-lg p-3">
+                              <div className="grid grid-cols-8 gap-2 mb-3">
+                                {[
+                                  '#000000', '#374151', '#6B7280', '#9CA3AF',
+                                  '#DC2626', '#EA580C', '#D97706', '#CA8A04',
+                                  '#65A30D', '#16A34A', '#059669', '#0D9488',
+                                  '#0EA5E9', '#3B82F6', '#6366F1', '#8B5CF6',
+                                  '#A855F7', '#D946EF', '#EC4899', '#F43F5E'
+                                ].map(color => (
+                                  <button
+                                    key={color}
+                                    onClick={() => {
+                                      setSelectedColor(color);
+                                      editor.chain().focus().setColor(color).run();
+                                    }}
+                                    className="w-8 h-8 rounded border-2 hover:scale-110 transition-transform"
+                                    style={{ backgroundColor: color, borderColor: selectedColor === color ? '#3B82F6' : '#E5E7EB' }}
+                                    title={color}
+                                  />
+                                ))}
+                              </div>
+                              <input
+                                type="color"
+                                value={selectedColor}
+                                onChange={(e) => {
+                                  setSelectedColor(e.target.value);
+                                  editor.chain().focus().setColor(e.target.value).run();
+                                }}
+                                className="w-full h-8 rounded border border-gray-300"
+                              />
+                            </div>
+                          )}
+                        </div>
                       </div>
                       
                       {/* Botões de cabeçalho */}
