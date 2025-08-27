@@ -23,14 +23,17 @@
 O **HtmlDocument Studio** é um editor de documentos HTML ricos e interativos integrado ao projeto Flow Maker. Permite aos usuários criar, editar, salvar e publicar documentos com formatação avançada, mídia integrada e assistência de IA.
 
 ### Características Principais
-- ✅ **Editor WYSIWYG** com Tiptap
-- ✅ **Templates profissionais** pré-configurados
+- ✅ **Editor WYSIWYG avançado** com Tiptap
+- ✅ **Templates profissionais** com design moderno
 - ✅ **Upload de mídia** para Supabase Storage
-- ✅ **Assistência IA** para melhorar textos
+- ✅ **Assistência IA inteligente** com preservação de mídia
 - ✅ **Sistema de publicação** público/privado
 - ✅ **Cálculo automático** de estatísticas
 - ✅ **Gerenciamento de tags** e metadados
 - ✅ **Interface moderna** e responsiva
+- ✅ **Seção de ícones** com 168+ emojis organizados
+- ✅ **Formatação avançada** com fontes e cores
+- ✅ **Integração Publisher** completa
 
 ---
 
@@ -170,15 +173,43 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = () => {
 
 ## ⚡ Funcionalidades
 
-### 1. 📝 Edição de Texto
+### 1. 📝 Edição de Texto Avançada
 
-**Editor Tiptap** com funcionalidades:
-- Formatação: Negrito, Itálico, Sublinhado, Riscado
-- Alinhamento: Esquerda, Centro, Direita, Justificado
-- Cabeçalhos: H1, H2, Parágrafo
-- Listas: Ordenadas e não-ordenadas
-- Links: Inserção e edição
-- Cores: Texto colorido
+**Editor Tiptap** com funcionalidades completas:
+- **Formatação**: Negrito, Itálico, Sublinhado, Riscado
+- **Alinhamento**: Esquerda, Centro, Direita, Justificado
+- **Cabeçalhos**: H1, H2, Parágrafo
+- **Listas**: Marcadores (BulletList) e Numeradas (OrderedList)
+- **Links**: Inserção e edição
+- **Fontes**: Seletor com 8 fontes (Inter, Arial, Georgia, etc.)
+- **Cores**: Paleta com 20 cores + picker personalizado
+- **Ícones**: 168+ emojis organizados em 7 categorias
+
+#### 🎨 Sistema de Ícones
+
+**Seção de Ícones Organizada**:
+- **💼 Negócios & Trabalho** (24 ícones): 💼 📊 📈 📉 💰 💵 📋 📝 ✅ ❌ ⚠️ 🎯
+- **😊 Pessoas & Emoções** (24 ícones): 😊 😀 😎 🤔 👍 👎 👏 👨‍💼 👩‍💼 🧑‍💻
+- **💻 Tecnologia & Ciência** (24 ícones): 💻 🖥️ 📱 ⌚ 🔧 ⚙️ 🔩 💡 🔋 🔌 🔬 🚀
+- **📚 Educação & Aprendizado** (24 ícones): 📚 📖 📝 ✏️ 🎓 🏫 🔍 💭 💡 🎯 🏆
+- **🔥 Símbolos & Sinais** (24 ícones): 🔥 ⚡ 💎 ✨ 🌟 ⭐ 💫 🎊 🎉 🎈 🎁
+- **🧭 Navegação & Interface** (24 ícones): → ← ↑ ↓ 🔄 🔃 ▶️ ⏸️ 📌 📍 🔗
+- **🚨 Status & Alertas** (24 ícones): ✅ ❌ ⚠️ 🚨 🟢 🔴 🟡 💚 ❤️ 💯
+
+**Interface do Picker**:
+```typescript
+// Organização em categorias com grid 8x3
+<div className="grid grid-cols-8 gap-1">
+  {iconCategory.map(icon => (
+    <button 
+      onClick={() => editor.chain().focus().insertContent(icon).run()}
+      className="hover:bg-gray-100 rounded transition-colors"
+    >
+      {icon}
+    </button>
+  ))}
+</div>
+```
 
 ### 2. 🖼️ Upload de Mídia
 
@@ -203,49 +234,83 @@ if (result.success && result.videoUrl) {
 - `flow-images`: Imagens (até 10MB, compressão automática)
 - `flow-videos`: Vídeos (até 100MB)
 
-### 3. 🤖 Assistência IA
+### 3. 🤖 Assistência IA Inteligente
 
-**Integração completa com Deepseek AI**:
-- **Melhorar Texto**: Torna o texto mais claro e profissional
-- **Continuar Escrevendo**: Completa o texto de forma natural
-- **Corrigir Gramática**: Correções ortográficas e gramaticais
-- **Prompt Personalizado**: Instruções customizadas
+**Integração completa com Deepseek AI** com preservação de mídia:
+
+#### Funcionalidades da IA
+
+| Função | Comportamento | Preservação de Mídia |
+|--------|---------------|---------------------|
+| **✨ Melhorar Texto** | Melhora clareza e profissionalismo | ✅ Preserva imagens/vídeos |
+| **📝 Continuar Escrevendo** | Adiciona texto no final/após seleção | ✅ Nunca substitui conteúdo |
+| **🔍 Corrigir Gramática** | Corrige ortografia e gramática | ✅ Preserva imagens/vídeos |
+| **🎨 Prompt Personalizado** | Instruções customizadas do usuário | ✅ Preserva imagens/vídeos |
+
+#### Lógica Inteligente de Preservação
 
 ```typescript
 const handleAIAssistance = async (type: 'improve' | 'continue' | 'grammar' | 'custom') => {
-  // Verificar configuração da API
-  if (!DeepseekTextService.isConfigured()) {
-    alert('⚠️ API Deepseek não configurada');
-    return;
-  }
-
+  // Obter texto selecionado
   const selectedText = editor.view.state.doc.textBetween(
     editor.view.state.selection.from, 
     editor.view.state.selection.to
   );
   
-  const contentToProcess = selectedText || editor.getText();
-  
-  // Processar com Deepseek real
-  let result;
-  switch (type) {
-    case 'improve':
-      result = await DeepseekTextService.improveText(contentToProcess);
-      break;
-    case 'continue':
-      result = await DeepseekTextService.continueText(contentToProcess);
-      break;
-    case 'grammar':
-      result = await DeepseekTextService.correctGrammar(contentToProcess);
-      break;
-    case 'custom':
-      result = await DeepseekTextService.customProcessing(contentToProcess, customPrompt);
-      break;
-  }
-  
   if (result.success && result.content) {
-    editor.chain().focus().insertContent(result.content).run();
+    if (selectedText) {
+      // COM SELEÇÃO - Trabalhar apenas com a seleção
+      if (type === 'improve' || type === 'grammar' || type === 'custom') {
+        // Substituir apenas texto selecionado
+        editor.chain().focus().deleteSelection().insertContent(result.content).run();
+      } else if (type === 'continue') {
+        // Adicionar após a seleção
+        editor.chain().focus().setTextSelection(selection.to).insertContent(' ' + result.content).run();
+      }
+    } else {
+      // SEM SELEÇÃO - Detectar mídia para preservar
+      const hasMedia = currentHTML.includes('<img') || 
+                      currentHTML.includes('<video') || 
+                      currentHTML.includes('<iframe');
+      
+      if (type === 'continue') {
+        // CONTINUAR: sempre adicionar no final
+        editor.chain().focus().setTextSelection(endPosition).insertContent(' ' + result.content).run();
+      } else if (hasMedia) {
+        // MELHORAR/CORRIGIR com mídia: avisar usuário
+        alert('⚠️ Documento contém imagens/vídeos. Selecione texto específico para preservá-los.');
+      } else {
+        // MELHORAR/CORRIGIR só texto: pode substituir tudo
+        editor.chain().focus().setContent(result.content).run();
+      }
+    }
   }
+}
+```
+
+#### Tooltips Educativos
+
+Cada botão possui tooltips explicativos:
+
+- **💡 Melhorar Texto**: *"Selecione texto específico para melhorá-lo, ou use sem seleção em documentos apenas de texto. Imagens/vídeos são preservados quando você seleciona texto."*
+
+- **📝 Continuar Escrevendo**: *"Adiciona texto continuando de onde parou. Com texto selecionado, continua após a seleção. Sem seleção, adiciona no final do documento."*
+
+- **🔍 Corrigir Gramática**: *"Selecione texto para corrigir apenas essa parte, ou use sem seleção em documentos apenas de texto. Mantém imagens/vídeos quando há seleção."*
+
+- **🎨 Prompt Personalizado**: *"Digite sua instrução customizada acima. Funciona como 'Melhorar Texto' - selecione texto específico para preservar imagens/vídeos."*
+
+#### Detecção Automática de Mídia
+
+```typescript
+// Sistema automático de detecção
+const hasMedia = currentHTML.includes('<img') || 
+                 currentHTML.includes('<video') || 
+                 currentHTML.includes('<iframe');
+
+if (hasMedia && !selectedText) {
+  // Proteger mídia automaticamente
+  alert('⚠️ Para preservar imagens e vídeos, selecione apenas o texto que deseja processar.');
 }
 ```
 
@@ -668,18 +733,85 @@ const handleShareDocument = (document: PublishedDocument) => {
 
 ---
 
-## 🗂️ Templates
+## 🗂️ Templates Profissionais
 
-### Templates Disponíveis
+### Templates Disponíveis com Design Moderno
 
-| Template | ID | Descrição |
-|----------|-------|-----------|
-| 📄 **Documento em Branco** | `blank` | Documento vazio para começar do zero |
-| 📰 **Artigo** | `article` | Template para artigos e posts de blog |
-| 📊 **Relatório** | `report` | Estrutura para relatórios profissionais |
-| 📚 **Tutorial/Guia** | `tutorial` | Template para tutoriais passo a passo |
-| 💼 **Proposta** | `proposal` | Template para propostas comerciais |
-| 📝 **Ata de Reunião** | `meeting` | Template para registrar reuniões |
+| Template | ID | Descrição | Design |
+|----------|-------|-----------|--------|
+| 📄 **Documento em Branco** | `blank` | Documento vazio para começar do zero | Minimalista |
+| 📰 **Artigo Moderno** | `article` | Template elegante para artigos e posts | Gradientes, cards, tipografia |
+| 📊 **Relatório Executivo** | `report` | Estrutura profissional para relatórios | Layout corporativo, métricas |
+| 📚 **Tutorial Interativo** | `tutorial` | Template moderno para tutoriais | Steps, badges, cores vibrantes |
+| 💼 **Proposta Comercial** | `proposal` | Template premium para propostas | Header dark, seções coloridas |
+| 📝 **Ata de Reunião** | `meeting` | Template profissional para reuniões | Cards participantes, ações |
+
+### ✨ Características dos Novos Templates
+
+#### 🎨 Design Profissional
+- **Gradientes modernos**: Linear e radial gradients
+- **Tipografia rica**: Mix de Inter e Georgia
+- **Paleta de cores**: Azul, verde, vermelho, roxo coordenados
+- **Espaçamento otimizado**: Padding e margins consistentes
+- **Ícones integrados**: 168+ emojis utilizados estrategicamente
+
+#### 📱 Layout Responsivo
+- **Max-width containers**: 800-900px para leitura otimizada
+- **Grid layouts**: Colunas responsivas
+- **Cards modernos**: Bordered radius 12-16px
+- **Efeitos visuais**: Box shadows, hover states
+
+#### 🏷️ Estrutura dos Templates
+
+**Exemplo: Tutorial Template**
+```html
+<!-- Header com Badge -->
+<div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); padding: 2rem;">
+  <div style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white; display: inline-block; padding: 0.5rem 1.5rem; border-radius: 25px;">
+    📚 TUTORIAL COMPLETO
+  </div>
+  <h1 style="color: #1e293b; font-family: 'Georgia'; font-size: 2.5rem;">
+    🎯 Como Dominar [Sua Skill]: Guia Definitivo
+  </h1>
+</div>
+
+<!-- Objetivos de Aprendizado -->
+<div style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border-left: 6px solid #10b981; padding: 2rem;">
+  <h2 style="color: #065f46; display: flex; align-items: center;">
+    <span style="background: #10b981; color: white; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-right: 1rem;">🎓</span>
+    O Que Você Vai Aprender
+  </h2>
+  <ul>
+    <li><span style="color: #10b981; font-weight: bold;">✨</span> Conceitos fundamentais</li>
+    <li><span style="color: #10b981; font-weight: bold;">🔧</span> Técnicas avançadas</li>
+    <li><span style="color: #10b981; font-weight: bold;">🚀</span> Dicas profissionais</li>
+  </ul>
+</div>
+```
+
+**Exemplo: Proposta Template**
+```html
+<!-- Header Premium -->
+<div style="background: linear-gradient(135deg, #1e293b 0%, #334155 100%); color: white; padding: 3rem 2rem; border-radius: 16px;">
+  <div style="background: rgba(59, 130, 246, 0.2); color: #dbeafe; display: inline-block; padding: 0.5rem 1.5rem; border-radius: 25px; border: 1px solid rgba(59, 130, 246, 0.3);">
+    💼 PROPOSTA COMERCIAL
+  </div>
+  <h1 style="font-family: 'Georgia'; font-size: 2.8rem; font-weight: bold;">
+    🎯 [Nome do Projeto]
+  </h1>
+</div>
+
+<!-- Seção de Investimento -->
+<div style="background: linear-gradient(135deg, #1f2937 0%, #374151 100%); color: white; padding: 3rem; border-radius: 16px;">
+  <h2 style="color: #fbbf24; font-family: 'Georgia'; display: flex; align-items: center;">
+    <span style="background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #1f2937; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-right: 1rem;">💰</span>
+    Investimento Estratégico
+  </h2>
+  <div style="background: rgba(251, 191, 36, 0.1); border: 2px solid #fbbf24; border-radius: 16px; padding: 2rem;">
+    <p style="font-family: 'Georgia'; font-size: 3rem; color: #fbbf24; margin: 0; font-weight: bold;">R$ XX.XXX,XX</p>
+  </div>
+</div>
+```
 
 ### Estrutura de Template
 
@@ -1020,17 +1152,21 @@ console.log('🤖 IA processando:', promptType);
 
 ### Funcionalidades Implementadas: **100%**
 - ✅ CRUD completo de documentos
-- ✅ Sistema de templates
+- ✅ Sistema de templates profissionais com design moderno
 - ✅ Upload de mídia integrado
-- ✅ Editor rico com Tiptap
-- ✅ Assistência IA **real** (Deepseek)
+- ✅ Editor rico com Tiptap + extensões avançadas
+- ✅ Assistência IA **inteligente** com preservação de mídia
 - ✅ Publicação/despublicação
 - ✅ Cálculo de estatísticas
-- ✅ Interface responsiva
+- ✅ Interface responsiva moderna
 - ✅ Integração total com Supabase
 - ✅ **Integração completa com Publisher** 🆕
 - ✅ **Sistema de pastas compartilhado** 🆕
 - ✅ **Cards com paridade ao FlowCard** 🆕
+- ✅ **Seção de ícones com 168+ emojis** 🆕
+- ✅ **Formatação avançada (fontes e cores)** 🆕
+- ✅ **IA com tooltips educativos** 🆕
+- ✅ **Templates com design profissional** 🆕
 
 ### Arquivos Modificados/Criados: **7**
 1. `src/pages/HtmlDocument.tsx` - Componente principal (atualizado)

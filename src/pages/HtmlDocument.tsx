@@ -61,6 +61,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
   const [selectedFont, setSelectedFont] = useState('Inter');
   const [selectedColor, setSelectedColor] = useState('#000000');
   const [showColorPicker, setShowColorPicker] = useState(false);
+  const [showIconPicker, setShowIconPicker] = useState(false);
   const [showFontPicker, setShowFontPicker] = useState(false);
 
   // Refs
@@ -337,33 +338,112 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
       title: 'Tutorial Interativo',
       description: 'Template moderno para tutoriais e guias passo a passo',
       content: `
-        <h1>Como [Fazer Algo]: Guia Completo</h1>
-        <p><em>Tempo estimado: X minutos • Nível: Iniciante/Intermediário/Avançado</em></p>
-        
-        <h2>O que você vai aprender</h2>
-        <ul>
-          <li>Tópico 1</li>
-          <li>Tópico 2</li>
-          <li>Tópico 3</li>
-        </ul>
-        
-        <h2>Pré-requisitos</h2>
-        <ul>
-          <li>Requisito 1</li>
-          <li>Requisito 2</li>
-        </ul>
-        
-        <h2>Passo 1: [Título do Passo]</h2>
-        <p>Explicação detalhada do primeiro passo...</p>
-        
-        <h2>Passo 2: [Título do Passo]</h2>
-        <p>Explicação detalhada do segundo passo...</p>
-        
-        <h2>Passo 3: [Título do Passo]</h2>
-        <p>Explicação detalhada do terceiro passo...</p>
-        
-        <h2>Conclusão</h2>
-        <p>Parabéns! Você aprendeu como...</p>
+        <div style="max-width: 900px; margin: 0 auto; font-family: 'Inter'; background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-radius: 16px; padding: 2rem;">
+          
+          <!-- Header with Badge -->
+          <div style="text-align: center; margin-bottom: 3rem;">
+            <div style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white; display: inline-block; padding: 0.5rem 1.5rem; border-radius: 25px; font-size: 0.875rem; font-weight: 600; margin-bottom: 1rem;">
+              📚 TUTORIAL COMPLETO
+            </div>
+            <h1 style="color: #1e293b; font-family: 'Georgia'; font-size: 2.5rem; line-height: 1.2; margin-bottom: 1rem; font-weight: bold;">
+              🎯 Como Dominar [Sua Skill]: Guia Definitivo
+            </h1>
+            <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 12px; padding: 1rem; display: inline-block; margin: 1rem;">
+              <span style="color: #1e40af; font-weight: 600;">⏱️ Tempo: 15-20 minutos</span>
+              <span style="color: #64748b; margin: 0 0.5rem;">•</span>
+              <span style="background: #dcfce7; color: #166534; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.875rem; font-weight: 500;">🟢 Nível Iniciante</span>
+            </div>
+          </div>
+
+          <!-- Learning Objectives -->
+          <div style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border-left: 6px solid #10b981; border-radius: 12px; padding: 2rem; margin-bottom: 2rem;">
+            <h2 style="color: #065f46; font-family: 'Georgia'; font-size: 1.8rem; margin-bottom: 1.5rem; display: flex; align-items: center;">
+              <span style="background: #10b981; color: white; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-right: 1rem;">🎓</span>
+              O Que Você Vai Aprender
+            </h2>
+            <ul style="font-size: 1.1rem; line-height: 1.8; color: #374151; padding-left: 1.5rem;">
+              <li style="margin-bottom: 0.75rem;"><span style="color: #10b981; font-weight: bold;">✨</span> <strong>Conceitos fundamentais</strong> e melhores práticas</li>
+              <li style="margin-bottom: 0.75rem;"><span style="color: #10b981; font-weight: bold;">🔧</span> <strong>Técnicas avançadas</strong> para otimização</li>
+              <li style="margin-bottom: 0.75rem;"><span style="color: #10b981; font-weight: bold;">🚀</span> <strong>Dicas profissionais</strong> para acelerar resultados</li>
+              <li style="margin-bottom: 0.75rem;"><span style="color: #10b981; font-weight: bold;">💡</span> <strong>Casos práticos</strong> e exemplos reais</li>
+            </ul>
+          </div>
+
+          <!-- Prerequisites -->
+          <div style="background: #fef3c7; border: 1px solid #fcd34d; border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem;">
+            <h3 style="color: #92400e; font-family: 'Georgia'; font-size: 1.4rem; margin-bottom: 1rem; display: flex; align-items: center;">
+              <span style="background: #f59e0b; color: white; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; margin-right: 0.75rem;">⚡</span>
+              Pré-requisitos
+            </h3>
+            <ul style="font-size: 1rem; line-height: 1.6; color: #451a03; padding-left: 1.5rem;">
+              <li style="margin-bottom: 0.5rem;">📋 Conhecimento básico em [área relacionada]</li>
+              <li style="margin-bottom: 0.5rem;">💻 Acesso a [ferramenta/software necessário]</li>
+              <li style="margin-bottom: 0.5rem;">⏰ 15-20 minutos de tempo focado</li>
+            </ul>
+          </div>
+
+          <!-- Step 1 -->
+          <div style="background: white; border-radius: 12px; padding: 2rem; margin-bottom: 2rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+            <div style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white; display: inline-flex; align-items: center; padding: 0.75rem 1.5rem; border-radius: 25px; margin-bottom: 1.5rem;">
+              <span style="background: white; color: #3b82f6; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.875rem; font-weight: bold; margin-right: 0.75rem;">1</span>
+              <span style="font-weight: 600;">PASSO 1: Preparação e Setup</span>
+            </div>
+            <h3 style="color: #1e293b; font-family: 'Georgia'; font-size: 1.5rem; margin-bottom: 1rem;">🛠️ Configurando seu Ambiente</h3>
+            <p style="font-size: 1.1rem; line-height: 1.7; color: #374151; text-align: justify; margin-bottom: 1rem;">
+              Comece configurando seu ambiente de trabalho. Este é um passo crucial que <strong style="color: #3b82f6;">determinará o sucesso</strong> de todo o processo. Certifique-se de ter todos os recursos necessários à mão.
+            </p>
+            <div style="background: #f0f9ff; border-left: 4px solid #0ea5e9; padding: 1rem; border-radius: 8px;">
+              <p style="margin: 0; font-size: 1rem; color: #0c4a6e; font-style: italic;">
+                <strong>💡 Dica Pro:</strong> Organize seu workspace antes de começar - isso economizará tempo precioso mais tarde!
+              </p>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div style="background: white; border-radius: 12px; padding: 2rem; margin-bottom: 2rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+            <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; display: inline-flex; align-items: center; padding: 0.75rem 1.5rem; border-radius: 25px; margin-bottom: 1.5rem;">
+              <span style="background: white; color: #10b981; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.875rem; font-weight: bold; margin-right: 0.75rem;">2</span>
+              <span style="font-weight: 600;">PASSO 2: Execução Prática</span>
+            </div>
+            <h3 style="color: #1e293b; font-family: 'Georgia'; font-size: 1.5rem; margin-bottom: 1rem;">⚡ Colocando a Mão na Massa</h3>
+            <p style="font-size: 1.1rem; line-height: 1.7; color: #374151; text-align: justify; margin-bottom: 1rem;">
+              Agora vem a parte prática! Siga cada sub-passo cuidadosamente e <em style="color: #10b981;">não tenha pressa</em>. A qualidade do resultado depende da atenção aos detalhes nesta etapa.
+            </p>
+            <ol style="font-size: 1rem; line-height: 1.6; color: #374151; padding-left: 1.5rem;">
+              <li style="margin-bottom: 0.5rem;">Execute [ação específica A]</li>
+              <li style="margin-bottom: 0.5rem;">Verifique se [condição B] está satisfeita</li>
+              <li style="margin-bottom: 0.5rem;">Ajuste [parâmetro C] conforme necessário</li>
+            </ol>
+          </div>
+
+          <!-- Step 3 -->
+          <div style="background: white; border-radius: 12px; padding: 2rem; margin-bottom: 2rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+            <div style="background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); color: white; display: inline-flex; align-items: center; padding: 0.75rem 1.5rem; border-radius: 25px; margin-bottom: 1.5rem;">
+              <span style="background: white; color: #8b5cf6; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.875rem; font-weight: bold; margin-right: 0.75rem;">3</span>
+              <span style="font-weight: 600;">PASSO 3: Otimização & Testes</span>
+            </div>
+            <h3 style="color: #1e293b; font-family: 'Georgia'; font-size: 1.5rem; margin-bottom: 1rem;">🔍 Refinando os Resultados</h3>
+            <p style="font-size: 1.1rem; line-height: 1.7; color: #374151; text-align: justify; margin-bottom: 1rem;">
+              O último passo é crucial: <strong style="color: #8b5cf6;">teste e otimize</strong> seu trabalho. Esta etapa separa os resultados medianos dos excepcionais.
+            </p>
+          </div>
+
+          <!-- Success Section -->
+          <div style="background: linear-gradient(135deg, #1e293b 0%, #334155 100%); color: white; padding: 2.5rem; border-radius: 16px; text-align: center;">
+            <div style="background: #fbbf24; color: #1e293b; width: 4rem; height: 4rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; margin-bottom: 1rem;">🎉</div>
+            <h2 style="color: #f1f5f9; font-family: 'Georgia'; font-size: 2rem; margin-bottom: 1rem;">Parabéns! Missão Cumprida!</h2>
+            <p style="font-size: 1.2rem; line-height: 1.6; margin-bottom: 1.5rem; color: #e2e8f0;">
+              Você dominou com sucesso <strong style="color: #fbbf24;">[sua nova skill]</strong>! 
+              Agora você possui as ferramentas e conhecimentos para aplicar isso em projetos reais.
+            </p>
+            <div style="background: rgba(251, 191, 36, 0.2); border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 8px; padding: 1rem; margin-top: 1.5rem;">
+              <p style="margin: 0; font-size: 1rem; color: #fbbf24;">
+                <strong>🚀 Próximo Nível:</strong> Que tal compartilhar seu aprendizado com outros ou explorar técnicas mais avançadas?
+              </p>
+            </div>
+          </div>
+
+        </div>
       `,
       preview: '📚'
     },
@@ -372,31 +452,182 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
       title: 'Proposta',
       description: 'Template para propostas comerciais ou projetos',
       content: `
-        <h1>Proposta: [Nome do Projeto]</h1>
-        <p><strong>Para:</strong> [Cliente/Empresa]</p>
-        <p><strong>De:</strong> [Seu Nome/Empresa]</p>
-        <p><strong>Data:</strong> ${new Date().toLocaleDateString()}</p>
-        
-        <h2>Visão Geral</h2>
-        <p>Breve descrição do projeto ou proposta...</p>
-        
-        <h2>Objetivos</h2>
-        <ul>
-          <li>Objetivo principal</li>
-          <li>Objetivos secundários</li>
-        </ul>
-        
-        <h2>Escopo do Trabalho</h2>
-        <p>Detalhamento do que será entregue...</p>
-        
-        <h2>Cronograma</h2>
-        <p>Timeline estimado para execução...</p>
-        
-        <h2>Investimento</h2>
-        <p>Valores e condições de pagamento...</p>
-        
-        <h2>Próximos Passos</h2>
-        <p>Como proceder após aprovação...</p>
+        <div style="max-width: 900px; margin: 0 auto; font-family: 'Inter'; background: white;">
+          
+          <!-- Premium Header -->
+          <div style="background: linear-gradient(135deg, #1e293b 0%, #334155 100%); color: white; padding: 3rem 2rem; border-radius: 16px; text-align: center; margin-bottom: 2rem; position: relative; overflow: hidden;">
+            <div style="position: absolute; top: -50%; right: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, transparent 70%); z-index: 0;"></div>
+            <div style="position: relative; z-index: 1;">
+              <div style="background: rgba(59, 130, 246, 0.2); color: #dbeafe; display: inline-block; padding: 0.5rem 1.5rem; border-radius: 25px; font-size: 0.875rem; font-weight: 600; margin-bottom: 1.5rem; border: 1px solid rgba(59, 130, 246, 0.3);">
+                💼 PROPOSTA COMERCIAL
+              </div>
+              <h1 style="font-family: 'Georgia'; font-size: 2.8rem; margin-bottom: 1rem; font-weight: bold; line-height: 1.1;">
+                🎯 [Nome do Projeto]
+              </h1>
+              <p style="font-size: 1.3rem; color: #cbd5e1; font-weight: 300; margin: 0;">
+                Transformando ideias em resultados excepcionais
+              </p>
+            </div>
+          </div>
+
+          <!-- Client Info Card -->
+          <div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border: 1px solid #e2e8f0; border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+              <div>
+                <h3 style="color: #1e40af; font-family: 'Georgia'; font-size: 1.3rem; margin-bottom: 1rem; display: flex; align-items: center;">
+                  <span style="background: #3b82f6; color: white; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; margin-right: 0.75rem;">👤</span>
+                  Para
+                </h3>
+                <p style="margin: 0.5rem 0; color: #475569; font-size: 1.1rem;"><strong>[Cliente/Empresa]</strong></p>
+                <p style="margin: 0.5rem 0; color: #64748b; font-size: 0.95rem;">Endereço: [Endereço completo]</p>
+                <p style="margin: 0.5rem 0; color: #64748b; font-size: 0.95rem;">Contato: [telefone/email]</p>
+              </div>
+              <div>
+                <h3 style="color: #059669; font-family: 'Georgia'; font-size: 1.3rem; margin-bottom: 1rem; display: flex; align-items: center;">
+                  <span style="background: #10b981; color: white; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; margin-right: 0.75rem;">🏢</span>
+                  De
+                </h3>
+                <p style="margin: 0.5rem 0; color: #475569; font-size: 1.1rem;"><strong>[Seu Nome/Empresa]</strong></p>
+                <p style="margin: 0.5rem 0; color: #64748b; font-size: 0.95rem;">Data: <strong>${new Date().toLocaleDateString('pt-BR')}</strong></p>
+                <p style="margin: 0.5rem 0; color: #64748b; font-size: 0.95rem;">Validade: 30 dias</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Executive Summary -->
+          <div style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border-left: 6px solid #10b981; border-radius: 12px; padding: 2rem; margin-bottom: 2rem;">
+            <h2 style="color: #065f46; font-family: 'Georgia'; font-size: 2rem; margin-bottom: 1.5rem; display: flex; align-items: center;">
+              <span style="background: #10b981; color: white; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-right: 1rem;">🔍</span>
+              Visão Geral
+            </h2>
+            <p style="font-size: 1.2rem; line-height: 1.7; color: #374151; margin-bottom: 1rem;">
+              <strong style="color: #065f46;">Esta proposta apresenta uma solução estratégica</strong> desenvolvida especificamente para atender às necessidades únicas do seu negócio. Nossa abordagem combina <em style="color: #10b981;">inovação tecnológica com experiência comprovada</em> para entregar resultados excepcionais.
+            </p>
+            <p style="font-size: 1.1rem; line-height: 1.7; color: #6b7280; margin: 0;">
+              Estamos comprometidos em transformar seus desafios em oportunidades de crescimento sustentável e duradouro.
+            </p>
+          </div>
+
+          <!-- Objectives -->
+          <h2 style="color: #3b82f6; font-family: 'Georgia'; font-size: 2rem; margin-top: 3rem; margin-bottom: 1.5rem; display: flex; align-items: center;">
+            <span style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-right: 1rem;">🎯</span>
+            Objetivos Estratégicos
+          </h2>
+          <div style="background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #bfdbfe; border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+            <ul style="font-size: 1.1rem; line-height: 1.8; color: #1e293b; padding-left: 1.5rem;">
+              <li style="margin-bottom: 1rem;"><span style="background: #3b82f6; color: white; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; margin-right: 0.75rem;">1</span><strong style="color: #1e40af;">Objetivo Principal:</strong> [Descreva o objetivo principal do projeto]</li>
+              <li style="margin-bottom: 1rem;"><span style="background: #3b82f6; color: white; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; margin-right: 0.75rem;">2</span><strong style="color: #1e40af;">Objetivos Secundários:</strong> [Liste os objetivos específicos a serem alcançados]</li>
+              <li style="margin-bottom: 1rem;"><span style="background: #3b82f6; color: white; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; margin-right: 0.75rem;">3</span><strong style="color: #1e40af;">Métricas de Sucesso:</strong> [Defina como o sucesso será medido]</li>
+            </ul>
+          </div>
+
+          <!-- Scope -->
+          <h2 style="color: #dc2626; font-family: 'Georgia'; font-size: 2rem; margin-top: 3rem; margin-bottom: 1.5rem; display: flex; align-items: center;">
+            <span style="background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); color: white; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-right: 1rem;">📋</span>
+            Escopo do Trabalho
+          </h2>
+          <div style="background: linear-gradient(135deg, #fef2f2 0%, #fecaca 30%); border: 1px solid #fca5a5; border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+            <p style="font-size: 1.1rem; line-height: 1.7; color: #7f1d1d; margin-bottom: 1.5rem;">
+              <strong>Detalhamento completo do que será entregue:</strong>
+            </p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+              <div>
+                <h4 style="color: #991b1b; margin-bottom: 1rem; font-size: 1.2rem;">✅ Entregas Principais:</h4>
+                <ul style="font-size: 1rem; line-height: 1.6; color: #7f1d1d; padding-left: 1.5rem;">
+                  <li style="margin-bottom: 0.5rem;">Análise e planejamento detalhado</li>
+                  <li style="margin-bottom: 0.5rem;">Desenvolvimento/Implementação</li>
+                  <li style="margin-bottom: 0.5rem;">Testes e validação</li>
+                  <li style="margin-bottom: 0.5rem;">Documentação completa</li>
+                </ul>
+              </div>
+              <div>
+                <h4 style="color: #991b1b; margin-bottom: 1rem; font-size: 1.2rem;">🎁 Benefícios Inclusos:</h4>
+                <ul style="font-size: 1rem; line-height: 1.6; color: #7f1d1d; padding-left: 1.5rem;">
+                  <li style="margin-bottom: 0.5rem;">Suporte técnico especializado</li>
+                  <li style="margin-bottom: 0.5rem;">Treinamento da equipe</li>
+                  <li style="margin-bottom: 0.5rem;">Garantia de qualidade</li>
+                  <li style="margin-bottom: 0.5rem;">Acompanhamento pós-entrega</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Timeline -->
+          <h2 style="color: #7c3aed; font-family: 'Georgia'; font-size: 2rem; margin-top: 3rem; margin-bottom: 1.5rem; display: flex; align-items: center;">
+            <span style="background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%); color: white; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-right: 1rem;">⏰</span>
+            Cronograma de Execução
+          </h2>
+          <div style="background: linear-gradient(135deg, #faf5ff 0%, #e9d5ff 30%); border: 1px solid #d8b4fe; border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+            <p style="font-size: 1.1rem; line-height: 1.7; color: #581c87; margin-bottom: 1.5rem;">
+              <strong>Timeline estimado para execução completa do projeto:</strong>
+            </p>
+            <div style="background: rgba(124, 58, 237, 0.1); border-radius: 12px; padding: 1.5rem;">
+              <p style="color: #374151; font-size: 1rem; line-height: 1.6; margin: 0;">
+                📅 <strong style="color: #7c3aed;">Duração Total:</strong> [X semanas/meses]<br>
+                🚀 <strong style="color: #7c3aed;">Início Previsto:</strong> [Data de início]<br>
+                🎯 <strong style="color: #7c3aed;">Entrega Final:</strong> [Data de conclusão]<br>
+                ⚡ <strong style="color: #7c3aed;">Marcos Principais:</strong> [Listar principais entregas intermediárias]
+              </p>
+            </div>
+          </div>
+
+          <!-- Investment -->
+          <div style="background: linear-gradient(135deg, #1f2937 0%, #374151 100%); color: white; padding: 3rem; border-radius: 16px; margin-top: 3rem; position: relative; overflow: hidden;">
+            <div style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(234, 88, 12, 0.1) 0%, transparent 70%); z-index: 0;"></div>
+            <div style="position: relative; z-index: 1;">
+              <h2 style="color: #fbbf24; font-family: 'Georgia'; font-size: 2rem; margin-bottom: 2rem; display: flex; align-items: center;">
+                <span style="background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #1f2937; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-right: 1rem;">💰</span>
+                Investimento
+              </h2>
+              
+              <div style="text-align: center; margin-bottom: 2rem;">
+                <p style="font-size: 1.2rem; color: #d1d5db; margin-bottom: 1rem;">Valor do Investimento:</p>
+                <div style="background: rgba(251, 191, 36, 0.1); border: 2px solid #fbbf24; border-radius: 16px; padding: 2rem; display: inline-block;">
+                  <p style="font-family: 'Georgia'; font-size: 3rem; color: #fbbf24; margin: 0; font-weight: bold;">[Valor Total]</p>
+                  <p style="color: #9ca3af; font-size: 1rem; margin: 0.5rem 0 0 0;">*Consulte condições especiais de pagamento</p>
+                </div>
+              </div>
+
+              <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; padding: 1.5rem;">
+                <h3 style="color: #34d399; margin-bottom: 1rem; font-size: 1.2rem;">💳 Condições de Pagamento</h3>
+                <p style="color: #d1d5db; font-size: 1rem; line-height: 1.6; margin: 0;">
+                  [Descreva as formas de pagamento aceitas, parcelamento, descontos para pagamento à vista, etc.]
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Next Steps -->
+          <div style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 2px solid #10b981; border-radius: 16px; padding: 2rem; margin-top: 2rem;">
+            <h2 style="color: #065f46; font-family: 'Georgia'; font-size: 2rem; margin-bottom: 1.5rem; display: flex; align-items: center;">
+              <span style="background: #10b981; color: white; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-right: 1rem;">🚀</span>
+              Próximos Passos
+            </h2>
+            <div style="display: grid; gap: 1rem;">
+              <div style="display: flex; align-items: center; padding: 1rem; background: rgba(16, 185, 129, 0.1); border-radius: 12px; border-left: 4px solid #10b981;">
+                <span style="background: #10b981; color: white; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.875rem; margin-right: 1rem; font-weight: bold;">1</span>
+                <p style="margin: 0; color: #374151; font-size: 1rem;">Análise e aprovação desta proposta</p>
+              </div>
+              <div style="display: flex; align-items: center; padding: 1rem; background: rgba(16, 185, 129, 0.1); border-radius: 12px; border-left: 4px solid #10b981;">
+                <span style="background: #10b981; color: white; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.875rem; margin-right: 1rem; font-weight: bold;">2</span>
+                <p style="margin: 0; color: #374151; font-size: 1rem;">Assinatura do contrato e definição de detalhes</p>
+              </div>
+              <div style="display: flex; align-items: center; padding: 1rem; background: rgba(16, 185, 129, 0.1); border-radius: 12px; border-left: 4px solid #10b981;">
+                <span style="background: #10b981; color: white; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.875rem; margin-right: 1rem; font-weight: bold;">3</span>
+                <p style="margin: 0; color: #374151; font-size: 1rem;">Início imediato do projeto conforme cronograma</p>
+              </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #a7f3d0;">
+              <p style="color: #065f46; font-size: 1.1rem; margin-bottom: 1rem;">
+                <strong>Estamos prontos para começar! Entre em contato:</strong>
+              </p>
+              <div style="background: #10b981; color: white; display: inline-block; padding: 1rem 2rem; border-radius: 12px; font-size: 1rem; font-weight: 600;">
+                📞 [Telefone] | 📧 [Email] | 💬 [WhatsApp/Telegram]
+              </div>
+            </div>
+          </div>
+        </div>
       `,
       preview: '💼'
     },
@@ -405,37 +636,177 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
       title: 'Ata de Reunião',
       description: 'Template para registrar reuniões',
       content: `
-        <h1>Ata de Reunião</h1>
-        <p><strong>Data:</strong> ${new Date().toLocaleDateString()}</p>
-        <p><strong>Horário:</strong> [Início] - [Fim]</p>
-        <p><strong>Local/Plataforma:</strong> [Local ou ferramenta online]</p>
-        
-        <h2>Participantes</h2>
-        <ul>
-          <li>[Nome 1] - [Função]</li>
-          <li>[Nome 2] - [Função]</li>
-          <li>[Nome 3] - [Função]</li>
-        </ul>
-        
-        <h2>Pauta</h2>
-        <ol>
-          <li>Item da pauta 1</li>
-          <li>Item da pauta 2</li>
-          <li>Item da pauta 3</li>
-        </ol>
-        
-        <h2>Discussões e Decisões</h2>
-        <p>Resumo das principais discussões...</p>
-        
-        <h2>Ações Definidas</h2>
-        <ul>
-          <li><strong>[Responsável]:</strong> Ação a ser executada - <em>Prazo: [data]</em></li>
-          <li><strong>[Responsável]:</strong> Ação a ser executada - <em>Prazo: [data]</em></li>
-        </ul>
-        
-        <h2>Próxima Reunião</h2>
-        <p><strong>Data:</strong> [Data da próxima reunião]</p>
-        <p><strong>Pauta prévia:</strong> [Tópicos a discutir]</p>
+        <div style="max-width: 900px; margin: 0 auto; font-family: 'Inter'; background: white;">
+          
+          <!-- Modern Header -->
+          <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: white; padding: 2.5rem 2rem; border-radius: 16px; text-align: center; margin-bottom: 2rem; position: relative; overflow: hidden;">
+            <div style="position: absolute; top: -50%; right: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, transparent 70%); z-index: 0;"></div>
+            <div style="position: relative; z-index: 1;">
+              <div style="background: rgba(16, 185, 129, 0.2); color: #d1fae5; display: inline-block; padding: 0.5rem 1.5rem; border-radius: 25px; font-size: 0.875rem; font-weight: 600; margin-bottom: 1.5rem; border: 1px solid rgba(16, 185, 129, 0.3);">
+                📋 ATA OFICIAL
+              </div>
+              <h1 style="font-family: 'Georgia'; font-size: 2.5rem; margin-bottom: 1rem; font-weight: bold; line-height: 1.1;">
+                📝 Ata de Reunião
+              </h1>
+              <p style="font-size: 1.1rem; color: #cbd5e1; font-weight: 300; margin: 0;">
+                Registro oficial e detalhado da reunião
+              </p>
+            </div>
+          </div>
+
+          <!-- Meeting Info Header -->
+          <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border: 1px solid #bae6fd; border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem;">
+              <div style="text-align: center;">
+                <div style="background: #0ea5e9; color: white; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-bottom: 0.75rem;">📅</div>
+                <h3 style="color: #0c4a6e; font-size: 1rem; margin-bottom: 0.5rem; font-weight: 600;">DATA</h3>
+                <p style="color: #0369a1; font-size: 1.1rem; margin: 0; font-weight: 500;">${new Date().toLocaleDateString('pt-BR')}</p>
+              </div>
+              <div style="text-align: center;">
+                <div style="background: #7c3aed; color: white; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-bottom: 0.75rem;">⏰</div>
+                <h3 style="color: #581c87; font-size: 1rem; margin-bottom: 0.5rem; font-weight: 600;">HORÁRIO</h3>
+                <p style="color: #7c3aed; font-size: 1.1rem; margin: 0; font-weight: 500;">[Início] - [Fim]</p>
+              </div>
+              <div style="text-align: center;">
+                <div style="background: #dc2626; color: white; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-bottom: 0.75rem;">📍</div>
+                <h3 style="color: #991b1b; font-size: 1rem; margin-bottom: 0.5rem; font-weight: 600;">LOCAL/PLATAFORMA</h3>
+                <p style="color: #dc2626; font-size: 1.1rem; margin: 0; font-weight: 500;">[Local ou ferramenta]</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Participants Section -->
+          <div style="margin-bottom: 2.5rem;">
+            <h2 style="color: #059669; font-family: 'Georgia'; font-size: 2rem; margin-bottom: 1.5rem; display: flex; align-items: center;">
+              <span style="background: linear-gradient(135deg, #059669 0%, #047857 100%); color: white; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-right: 1rem;">👥</span>
+              Participantes
+            </h2>
+            <div style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 1px solid #a7f3d0; border-radius: 16px; padding: 2rem;">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; border-radius: 8px; padding: 1rem;">
+                  <p style="margin: 0; color: #065f46; font-weight: 600;">[Nome 1]</p>
+                  <p style="margin: 0.25rem 0 0 0; color: #6b7280; font-size: 0.9rem;">[Função/Departamento]</p>
+                </div>
+                <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; border-radius: 8px; padding: 1rem;">
+                  <p style="margin: 0; color: #065f46; font-weight: 600;">[Nome 2]</p>
+                  <p style="margin: 0.25rem 0 0 0; color: #6b7280; font-size: 0.9rem;">[Função/Departamento]</p>
+                </div>
+                <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; border-radius: 8px; padding: 1rem;">
+                  <p style="margin: 0; color: #065f46; font-weight: 600;">[Nome 3]</p>
+                  <p style="margin: 0.25rem 0 0 0; color: #6b7280; font-size: 0.9rem;">[Função/Departamento]</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Agenda Section -->
+          <h2 style="color: #3b82f6; font-family: 'Georgia'; font-size: 2rem; margin-top: 3rem; margin-bottom: 1.5rem; display: flex; align-items: center;">
+            <span style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-right: 1rem;">📋</span>
+            Pauta da Reunião
+          </h2>
+          <div style="background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #bfdbfe; border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+            <ol style="font-size: 1.1rem; line-height: 1.8; color: #1e293b; padding-left: 1.5rem;">
+              <li style="margin-bottom: 1rem; padding: 0.75rem; background: rgba(59, 130, 246, 0.1); border-radius: 8px; border-left: 4px solid #3b82f6;">
+                <strong style="color: #1e40af;">Item da pauta 1:</strong> [Descreva o primeiro tópico a ser discutido]
+              </li>
+              <li style="margin-bottom: 1rem; padding: 0.75rem; background: rgba(59, 130, 246, 0.1); border-radius: 8px; border-left: 4px solid #3b82f6;">
+                <strong style="color: #1e40af;">Item da pauta 2:</strong> [Descreva o segundo tópico]
+              </li>
+              <li style="margin-bottom: 1rem; padding: 0.75rem; background: rgba(59, 130, 246, 0.1); border-radius: 8px; border-left: 4px solid #3b82f6;">
+                <strong style="color: #1e40af;">Item da pauta 3:</strong> [Descreva o terceiro tópico]
+              </li>
+            </ol>
+          </div>
+
+          <!-- Discussions Section -->
+          <h2 style="color: #dc2626; font-family: 'Georgia'; font-size: 2rem; margin-top: 3rem; margin-bottom: 1.5rem; display: flex; align-items: center;">
+            <span style="background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); color: white; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-right: 1rem;">💬</span>
+            Discussões e Decisões
+          </h2>
+          <div style="background: linear-gradient(135deg, #fef2f2 0%, #fecaca 30%); border: 1px solid #fca5a5; border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+            <div style="background: rgba(220, 38, 38, 0.1); border-radius: 12px; padding: 1.5rem; border-left: 4px solid #dc2626;">
+              <h4 style="color: #991b1b; margin-bottom: 1rem; font-size: 1.2rem;">📝 Resumo das Principais Discussões:</h4>
+              <p style="font-size: 1.1rem; line-height: 1.7; color: #7f1d1d; margin-bottom: 1rem;">
+                [Descreva os pontos principais que foram discutidos durante a reunião, incluindo diferentes perspectivas apresentadas pelos participantes]
+              </p>
+              
+              <h4 style="color: #991b1b; margin: 1.5rem 0 1rem 0; font-size: 1.2rem;">✅ Decisões Tomadas:</h4>
+              <ul style="font-size: 1rem; line-height: 1.6; color: #7f1d1d; padding-left: 1.5rem;">
+                <li style="margin-bottom: 0.75rem;">Decisão 1: [Descreva a decisão e sua justificativa]</li>
+                <li style="margin-bottom: 0.75rem;">Decisão 2: [Descreva a decisão e sua justificativa]</li>
+                <li style="margin-bottom: 0.75rem;">Decisão 3: [Descreva a decisão e sua justificativa]</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Action Items Section -->
+          <h2 style="color: #7c3aed; font-family: 'Georgia'; font-size: 2rem; margin-top: 3rem; margin-bottom: 1.5rem; display: flex; align-items: center;">
+            <span style="background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%); color: white; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-right: 1rem;">⚡</span>
+            Ações Definidas
+          </h2>
+          <div style="background: linear-gradient(135deg, #faf5ff 0%, #e9d5ff 30%); border: 1px solid #d8b4fe; border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+            <div style="display: grid; gap: 1rem;">
+              <div style="display: flex; align-items: center; padding: 1.25rem; background: rgba(124, 58, 237, 0.1); border-radius: 12px; border-left: 4px solid #7c3aed;">
+                <span style="background: #7c3aed; color: white; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.875rem; margin-right: 1rem; font-weight: bold;">1</span>
+                <div style="flex: 1;">
+                  <p style="margin: 0; color: #581c87; font-weight: 600; font-size: 1rem;"><strong>[Responsável 1]:</strong> Ação específica a ser executada</p>
+                  <p style="margin: 0.25rem 0 0 0; color: #6b7280; font-size: 0.9rem;"><em>📅 Prazo: [Data limite]</em> • <span style="background: #dcfce7; color: #166534; padding: 0.25rem 0.5rem; border-radius: 12px; font-size: 0.75rem;">🔴 Alta Prioridade</span></p>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; padding: 1.25rem; background: rgba(124, 58, 237, 0.1); border-radius: 12px; border-left: 4px solid #7c3aed;">
+                <span style="background: #7c3aed; color: white; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.875rem; margin-right: 1rem; font-weight: bold;">2</span>
+                <div style="flex: 1;">
+                  <p style="margin: 0; color: #581c87; font-weight: 600; font-size: 1rem;"><strong>[Responsável 2]:</strong> Ação específica a ser executada</p>
+                  <p style="margin: 0.25rem 0 0 0; color: #6b7280; font-size: 0.9rem;"><em>📅 Prazo: [Data limite]</em> • <span style="background: #fef3c7; color: #92400e; padding: 0.25rem 0.5rem; border-radius: 12px; font-size: 0.75rem;">🟡 Média Prioridade</span></p>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; padding: 1.25rem; background: rgba(124, 58, 237, 0.1); border-radius: 12px; border-left: 4px solid #7c3aed;">
+                <span style="background: #7c3aed; color: white; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.875rem; margin-right: 1rem; font-weight: bold;">3</span>
+                <div style="flex: 1;">
+                  <p style="margin: 0; color: #581c87; font-weight: 600; font-size: 1rem;"><strong>[Responsável 3]:</strong> Ação específica a ser executada</p>
+                  <p style="margin: 0.25rem 0 0 0; color: #6b7280; font-size: 0.9rem;"><em>📅 Prazo: [Data limite]</em> • <span style="background: #e0f2fe; color: #0369a1; padding: 0.25rem 0.5rem; border-radius: 12px; font-size: 0.75rem;">🔵 Baixa Prioridade</span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Next Meeting Section -->
+          <div style="background: linear-gradient(135deg, #1f2937 0%, #374151 100%); color: white; padding: 2.5rem; border-radius: 16px; margin-top: 3rem; position: relative; overflow: hidden;">
+            <div style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, transparent 70%); z-index: 0;"></div>
+            <div style="position: relative; z-index: 1;">
+              <h2 style="color: #34d399; font-family: 'Georgia'; font-size: 2rem; margin-bottom: 1.5rem; display: flex; align-items: center;">
+                <span style="background: linear-gradient(135deg, #34d399 0%, #10b981 100%); color: #1f2937; width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-right: 1rem;">📅</span>
+                Próxima Reunião
+              </h2>
+              
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; padding: 1.5rem;">
+                  <h3 style="color: #6ee7b7; margin-bottom: 1rem; font-size: 1.2rem;">🗓️ Agendamento</h3>
+                  <p style="color: #d1d5db; font-size: 1.1rem; line-height: 1.6; margin: 0;">
+                    <strong style="color: #34d399;">📅 Data:</strong> [Data da próxima reunião]<br>
+                    <strong style="color: #34d399;">⏰ Horário:</strong> [Horário proposto]<br>
+                    <strong style="color: #34d399;">📍 Local:</strong> [Local ou plataforma]
+                  </p>
+                </div>
+                <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 12px; padding: 1.5rem;">
+                  <h3 style="color: #93c5fd; margin-bottom: 1rem; font-size: 1.2rem;">📋 Pauta Prévia</h3>
+                  <ul style="color: #d1d5db; font-size: 0.95rem; line-height: 1.6; padding-left: 1rem;">
+                    <li>[Tópico 1 para próxima reunião]</li>
+                    <li>[Tópico 2 para próxima reunião]</li>
+                    <li>[Follow-up das ações definidas]</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div style="text-align: center; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #e5e7eb;">
+            <p style="color: #6b7280; font-size: 0.9rem; margin: 0;">
+              Ata elaborada por: <strong>[Nome do responsável]</strong> | Data: ${new Date().toLocaleDateString('pt-BR')} | Versão: 1.0
+            </p>
+          </div>
+        </div>
       `,
       preview: '📝'
     }
@@ -771,11 +1142,31 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
       if (result.success && result.content) {
         // Aplicar resultado da IA
         if (selectedText) {
-          // Substituir texto selecionado
-          editor.chain().focus().deleteSelection().insertContent(result.content).run();
+          // Há texto selecionado - trabalhar apenas com a seleção
+          if (type === 'improve' || type === 'grammar' || type === 'custom') {
+            // Substituir texto selecionado
+            editor.chain().focus().deleteSelection().insertContent(result.content).run();
+          } else if (type === 'continue') {
+            // Para continuar escrevendo, adicionar após a seleção
+            editor.chain().focus().setTextSelection(editor.view.state.selection.to).insertContent(' ' + result.content).run();
+          }
         } else {
-          // Substituir todo o conteúdo
-          editor.chain().focus().setContent(result.content).run();
+          // Sem seleção - verificar se documento tem mídia para preservar
+          const currentHTML = editor.getHTML();
+          const hasMedia = currentHTML.includes('<img') || currentHTML.includes('<video') || currentHTML.includes('<iframe');
+          
+          if (type === 'continue') {
+            // Para continuar escrevendo, sempre adicionar no final
+            const endPosition = editor.view.state.doc.content.size;
+            editor.chain().focus().setTextSelection(endPosition).insertContent(' ' + result.content).run();
+          } else if (hasMedia) {
+            // Documento tem mídia - avisar usuário para selecionar texto específico
+            alert('⚠️ Seu documento contém imagens ou vídeos. Para preservá-los, selecione apenas o texto que deseja melhorar/corrigir antes de usar a IA.');
+            return;
+          } else {
+            // Documento é apenas texto - pode substituir tudo
+            editor.chain().focus().setContent(result.content).run();
+          }
         }
         
         console.log('✅ IA processou texto com sucesso');
@@ -1300,6 +1691,197 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                           P - Parágrafo
                         </button>
                       </div>
+                      
+                      {/* Seção de Ícones */}
+                      <div className="relative">
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Ícones</label>
+                        <div className="relative">
+                          <button
+                            onClick={() => setShowIconPicker(!showIconPicker)}
+                            className="w-full p-2 border border-gray-300 rounded-md bg-white hover:border-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 flex items-center space-x-2"
+                          >
+                            <span className="text-lg">😊</span>
+                            <span>Inserir ícone</span>
+                            <svg className="w-5 h-5 text-gray-400 ml-auto" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                            </svg>
+                          </button>
+                          
+                          {showIconPicker && (
+                            <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-md shadow-lg max-h-80 overflow-y-auto">
+                              <div className="p-3">
+                                {/* Categoria: Negócios e Trabalho */}
+                                <div className="mb-4">
+                                  <h4 className="text-sm font-medium text-gray-800 mb-2">💼 Negócios & Trabalho</h4>
+                                  <div className="grid grid-cols-8 gap-1">
+                                    {[
+                                      '💼', '📊', '📈', '📉', '💰', '💵', '💴', '💶',
+                                      '📋', '📝', '✅', '❌', '⚠️', '🎯', '🏆', '📞',
+                                      '📧', '📅', '⏰', '🔔', '📢', '📣', '🎪', '🏢'
+                                    ].map(icon => (
+                                      <button
+                                        key={icon}
+                                        onClick={() => {
+                                          editor?.chain().focus().insertContent(icon).run();
+                                          setShowIconPicker(false);
+                                        }}
+                                        className="w-8 h-8 flex items-center justify-center text-lg hover:bg-gray-100 rounded transition-colors"
+                                        title={`Inserir ${icon}`}
+                                      >
+                                        {icon}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                {/* Categoria: Pessoas e Emoções */}
+                                <div className="mb-4">
+                                  <h4 className="text-sm font-medium text-gray-800 mb-2">😊 Pessoas & Emoções</h4>
+                                  <div className="grid grid-cols-8 gap-1">
+                                    {[
+                                      '😊', '😀', '😎', '🤔', '😮', '👍', '👎', '👏',
+                                      '✋', '👋', '👤', '👥', '👨‍💼', '👩‍💼', '🧑‍💻', '👨‍🔬',
+                                      '👩‍🎨', '👨‍🏫', '👩‍⚕️', '👮‍♂️', '👨‍🚀', '🤝', '💪', '🧠'
+                                    ].map(icon => (
+                                      <button
+                                        key={icon}
+                                        onClick={() => {
+                                          editor?.chain().focus().insertContent(icon).run();
+                                          setShowIconPicker(false);
+                                        }}
+                                        className="w-8 h-8 flex items-center justify-center text-lg hover:bg-gray-100 rounded transition-colors"
+                                        title={`Inserir ${icon}`}
+                                      >
+                                        {icon}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                {/* Categoria: Tecnologia e Ciência */}
+                                <div className="mb-4">
+                                  <h4 className="text-sm font-medium text-gray-800 mb-2">💻 Tecnologia & Ciência</h4>
+                                  <div className="grid grid-cols-8 gap-1">
+                                    {[
+                                      '💻', '🖥️', '📱', '⌚', '🔧', '⚙️', '🔩', '💡',
+                                      '🔋', '🔌', '💾', '💿', '📀', '🖨️', '⌨️', '🖱️',
+                                      '🔬', '🧪', '🧬', '⚗️', '🔭', '📡', '🛰️', '🚀'
+                                    ].map(icon => (
+                                      <button
+                                        key={icon}
+                                        onClick={() => {
+                                          editor?.chain().focus().insertContent(icon).run();
+                                          setShowIconPicker(false);
+                                        }}
+                                        className="w-8 h-8 flex items-center justify-center text-lg hover:bg-gray-100 rounded transition-colors"
+                                        title={`Inserir ${icon}`}
+                                      >
+                                        {icon}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                {/* Categoria: Educação e Aprendizado */}
+                                <div className="mb-4">
+                                  <h4 className="text-sm font-medium text-gray-800 mb-2">📚 Educação & Aprendizado</h4>
+                                  <div className="grid grid-cols-8 gap-1">
+                                    {[
+                                      '📚', '📖', '📝', '✏️', '🖊️', '📄', '📃', '📑',
+                                      '🎓', '🏫', '🎒', '📐', '📏', '🧮', '🔍', '🔎',
+                                      '💭', '💡', '🎯', '🏆', '🥇', '🏅', '⭐', '🌟'
+                                    ].map(icon => (
+                                      <button
+                                        key={icon}
+                                        onClick={() => {
+                                          editor?.chain().focus().insertContent(icon).run();
+                                          setShowIconPicker(false);
+                                        }}
+                                        className="w-8 h-8 flex items-center justify-center text-lg hover:bg-gray-100 rounded transition-colors"
+                                        title={`Inserir ${icon}`}
+                                      >
+                                        {icon}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                {/* Categoria: Símbolos e Sinais */}
+                                <div className="mb-4">
+                                  <h4 className="text-sm font-medium text-gray-800 mb-2">🔥 Símbolos & Sinais</h4>
+                                  <div className="grid grid-cols-8 gap-1">
+                                    {[
+                                      '🔥', '⚡', '💎', '✨', '🌟', '⭐', '💫', '🎊',
+                                      '🎉', '🎈', '🎁', '🏁', '🚩', '🏳️', '⚽', '🏀',
+                                      '🎯', '🎪', '🎨', '🎵', '🎶', '🎤', '📻', '🔊'
+                                    ].map(icon => (
+                                      <button
+                                        key={icon}
+                                        onClick={() => {
+                                          editor?.chain().focus().insertContent(icon).run();
+                                          setShowIconPicker(false);
+                                        }}
+                                        className="w-8 h-8 flex items-center justify-center text-lg hover:bg-gray-100 rounded transition-colors"
+                                        title={`Inserir ${icon}`}
+                                      >
+                                        {icon}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                {/* Categoria: Navegação e Interface */}
+                                <div className="mb-4">
+                                  <h4 className="text-sm font-medium text-gray-800 mb-2">🧭 Navegação & Interface</h4>
+                                  <div className="grid grid-cols-8 gap-1">
+                                    {[
+                                      '→', '←', '↑', '↓', '↗️', '↘️', '↙️', '↖️',
+                                      '🔄', '🔃', '🔁', '🔂', '⏭️', '⏮️', '⏸️', '▶️',
+                                      '⏹️', '⏺️', '📌', '📍', '🧭', '🗺️', '🔗', '🔒'
+                                    ].map(icon => (
+                                      <button
+                                        key={icon}
+                                        onClick={() => {
+                                          editor?.chain().focus().insertContent(icon).run();
+                                          setShowIconPicker(false);
+                                        }}
+                                        className="w-8 h-8 flex items-center justify-center text-lg hover:bg-gray-100 rounded transition-colors"
+                                        title={`Inserir ${icon}`}
+                                      >
+                                        {icon}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                {/* Categoria: Status e Alertas */}
+                                <div className="mb-2">
+                                  <h4 className="text-sm font-medium text-gray-800 mb-2">🚨 Status & Alertas</h4>
+                                  <div className="grid grid-cols-8 gap-1">
+                                    {[
+                                      '✅', '❌', '⚠️', '🚨', '🆘', '🔴', '🟠', '🟡',
+                                      '🟢', '🔵', '🟣', '⚪', '⚫', '🟤', '💚', '❤️',
+                                      '🧡', '💛', '💙', '💜', '🖤', '🤍', '🤎', '💯'
+                                    ].map(icon => (
+                                      <button
+                                        key={icon}
+                                        onClick={() => {
+                                          editor?.chain().focus().insertContent(icon).run();
+                                          setShowIconPicker(false);
+                                        }}
+                                        className="w-8 h-8 flex items-center justify-center text-lg hover:bg-gray-100 rounded transition-colors"
+                                        title={`Inserir ${icon}`}
+                                      >
+                                        {icon}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1364,6 +1946,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                         onClick={() => handleAIAssistance('improve')}
                         disabled={isProcessingAI}
                         className="w-full p-3 bg-gradient-to-r from-purple-500 to-blue-500 text-white rounded-lg hover:from-purple-600 hover:to-blue-600 transition-all disabled:opacity-50"
+                        title="💡 MELHORAR TEXTO: Selecione texto específico para melhorá-lo, ou use sem seleção em documentos apenas de texto. Imagens/vídeos são preservados quando você seleciona texto."
                       >
                         {isProcessingAI ? '⏳ Processando...' : '✨ Melhorar Texto'}
                       </button>
@@ -1371,6 +1954,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                         onClick={() => handleAIAssistance('continue')}
                         disabled={isProcessingAI}
                         className="w-full p-3 bg-gradient-to-r from-green-500 to-teal-500 text-white rounded-lg hover:from-green-600 hover:to-teal-600 transition-all disabled:opacity-50"
+                        title="📝 CONTINUAR ESCREVENDO: Adiciona texto continuando de onde parou. Com texto selecionado, continua após a seleção. Sem seleção, adiciona no final do documento."
                       >
                         {isProcessingAI ? '⏳ Processando...' : '📝 Continuar Escrevendo'}
                       </button>
@@ -1378,6 +1962,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                         onClick={() => handleAIAssistance('grammar')}
                         disabled={isProcessingAI}
                         className="w-full p-3 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:from-orange-600 hover:to-red-600 transition-all disabled:opacity-50"
+                        title="🔍 CORRIGIR GRAMÁTICA: Selecione texto para corrigir apenas essa parte, ou use sem seleção em documentos apenas de texto. Mantém imagens/vídeos quando há seleção."
                       >
                         {isProcessingAI ? '⏳ Processando...' : '🔍 Corrigir Gramática'}
                       </button>
@@ -1395,6 +1980,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                           onClick={() => handleAIAssistance('custom')}
                           disabled={isProcessingAI}
                           className="mt-2 w-full p-2 bg-gray-600 hover:bg-gray-700 text-white text-sm rounded-md transition-colors disabled:opacity-50"
+                          title="🎨 PROMPT PERSONALIZADO: Digite sua instrução customizada acima. Funciona como 'Melhorar Texto' - selecione texto específico para preservar imagens/vídeos."
                         >
                           {isProcessingAI ? '⏳ Processando...' : 'Aplicar Prompt'}
                         </button>
