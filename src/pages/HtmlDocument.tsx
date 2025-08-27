@@ -17,6 +17,7 @@ import ListItem from '@tiptap/extension-list-item';
 import BulletList from '@tiptap/extension-bullet-list';
 import OrderedList from '@tiptap/extension-ordered-list';
 import FontFamily from '@tiptap/extension-font-family';
+import FontSize from '@tiptap/extension-font-size';
 import Heading from '@tiptap/extension-heading';
 import { Video as VideoExtension } from '../extensions/VideoExtension';
 
@@ -60,9 +61,11 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
   // Estados para formatação avançada
   const [selectedFont, setSelectedFont] = useState('Inter');
   const [selectedColor, setSelectedColor] = useState('#000000');
+  const [selectedFontSize, setSelectedFontSize] = useState(16);
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [showIconPicker, setShowIconPicker] = useState(false);
   const [showFontPicker, setShowFontPicker] = useState(false);
+  const [showFontSizePicker, setShowFontSizePicker] = useState(false);
 
   // Refs
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -94,6 +97,9 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
         types: ['textStyle'],
       }),
       FontFamily.configure({
+        types: ['textStyle'],
+      }),
+      FontSize.configure({
         types: ['textStyle'],
       }),
       BulletList.configure({
@@ -1642,7 +1648,8 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                                     key={color}
                                     onClick={() => {
                                       setSelectedColor(color);
-                                      editor.chain().focus().setColor(color).run();
+                                      setShowColorPicker(false);
+                                      editor?.chain().focus().setColor(color).run();
                                     }}
                                     className="w-8 h-8 rounded border-2 hover:scale-110 transition-transform"
                                     style={{ backgroundColor: color, borderColor: selectedColor === color ? '#3B82F6' : '#E5E7EB' }}
@@ -1655,7 +1662,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                                 value={selectedColor}
                                 onChange={(e) => {
                                   setSelectedColor(e.target.value);
-                                  editor.chain().focus().setColor(e.target.value).run();
+                                  editor?.chain().focus().setColor(e.target.value).run();
                                 }}
                                 className="w-full h-8 rounded border border-gray-300"
                               />
@@ -1663,32 +1670,78 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                           )}
                         </div>
                       </div>
+
+                      {/* Seletor de tamanho de fonte */}
+                      <div className="relative">
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Tamanho da Fonte</label>
+                        <div className="relative">
+                          <button
+                            onClick={() => setShowFontSizePicker(!showFontSizePicker)}
+                            className="w-full p-2 border border-gray-300 rounded-md bg-white text-left hover:border-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 flex items-center justify-between"
+                          >
+                            <div className="flex items-center space-x-2">
+                              <span className="text-gray-500 font-mono text-sm">Aa</span>
+                              <span>{selectedFontSize}px</span>
+                            </div>
+                            <svg className="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                            </svg>
+                          </button>
+                          
+                          {showFontSizePicker && (
+                            <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-md shadow-lg max-h-48 overflow-y-auto">
+                              {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72].map(size => (
+                                <button
+                                  key={size}
+                                  onClick={() => {
+                                    setSelectedFontSize(size);
+                                    setShowFontSizePicker(false);
+                                    editor?.chain().focus().setFontSize(`${size}px`).run();
+                                  }}
+                                  className="w-full p-2 text-left hover:bg-gray-50 flex items-center justify-between first:rounded-t-md last:rounded-b-md"
+                                  style={{ fontSize: `${Math.min(size, 20)}px` }}
+                                >
+                                  <span>{size}px</span>
+                                  <span className="text-gray-400">Aa</span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
                       
                       {/* Botões de cabeçalho */}
                       <div className="space-y-1">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Estilos de Texto</label>
                         <button
-                          onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-                          className={`w-full p-2 text-left hover:bg-gray-50 rounded ${
-                            editor.isActive('heading', { level: 1 }) ? 'bg-blue-50 text-blue-700' : 'text-gray-600'
+                          onClick={() => {
+                            editor?.chain().focus().toggleHeading({ level: 1 }).run();
+                          }}
+                          className={`w-full p-2 text-left hover:bg-gray-50 rounded transition-colors ${
+                            editor?.isActive('heading', { level: 1 }) ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'text-gray-600 hover:bg-gray-100'
                           }`}
                         >
-                          H1 - Título Principal
+                          <span className="font-bold text-lg">H1</span> - Título Principal
                         </button>
                         <button
-                          onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-                          className={`w-full p-2 text-left hover:bg-gray-50 rounded ${
-                            editor.isActive('heading', { level: 2 }) ? 'bg-blue-50 text-blue-700' : 'text-gray-600'
+                          onClick={() => {
+                            editor?.chain().focus().toggleHeading({ level: 2 }).run();
+                          }}
+                          className={`w-full p-2 text-left hover:bg-gray-50 rounded transition-colors ${
+                            editor?.isActive('heading', { level: 2 }) ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'text-gray-600 hover:bg-gray-100'
                           }`}
                         >
-                          H2 - Subtítulo
+                          <span className="font-semibold text-base">H2</span> - Subtítulo
                         </button>
                         <button
-                          onClick={() => editor.chain().focus().setParagraph().run()}
-                          className={`w-full p-2 text-left hover:bg-gray-50 rounded ${
-                            editor.isActive('paragraph') ? 'bg-blue-50 text-blue-700' : 'text-gray-600'
+                          onClick={() => {
+                            editor?.chain().focus().setParagraph().run();
+                          }}
+                          className={`w-full p-2 text-left hover:bg-gray-50 rounded transition-colors ${
+                            editor?.isActive('paragraph') ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'text-gray-600 hover:bg-gray-100'
                           }`}
                         >
-                          P - Parágrafo
+                          <span className="text-sm">P</span> - Parágrafo Normal
                         </button>
                       </div>
                       
