@@ -1,6 +1,7 @@
 // utils/nodeUtils.ts - Corrigido
 import { useMemo } from 'react';
-import type { Node } from 'reactflow';
+import type { ComponentType } from 'react';
+import type { Node, NodeProps } from 'reactflow';
 import { ContainerUtils, Z_INDEX_CONFIG } from '../types/containers';
 
 // Função para preparar nós interativos (sem JSX)
@@ -45,30 +46,30 @@ export const useInteractiveNodes = (flowNodes: Node[], isEditMode: boolean) => {
 
 // Factory function para criar nodeTypes (será usado no componente principal)
 export const createNodeTypes = (
-  CustomNode: any, 
-  ContainerNode: any, 
-  handleNodeTextUpdate: Function, 
-  handleContainerDataUpdate: Function
+  CustomNode: ComponentType<NodeProps>, 
+  ContainerNode: ComponentType<NodeProps>, 
+  handleNodeTextUpdate: (nodeId: string, newText: string) => void, 
+  handleContainerDataUpdate: (nodeId: string, data: unknown) => void
 ) => {
   return {
-    custom: (props: any) => CustomNode({ ...props, onTextUpdate: handleNodeTextUpdate }),
+    custom: (props: NodeProps) => CustomNode({ ...props, onTextUpdate: handleNodeTextUpdate }),
     // NOVOS: Containers
-    containerSimple: (props: any) => (
+    containerSimple: (props: NodeProps) => (
       ContainerNode({ ...props, onTextUpdate: handleNodeTextUpdate, onContainerDataUpdate: handleContainerDataUpdate })
     ),
-    poolHorizontal3: (props: any) => (
+    poolHorizontal3: (props: NodeProps) => (
       ContainerNode({ ...props, onTextUpdate: handleNodeTextUpdate, onContainerDataUpdate: handleContainerDataUpdate })
     ),
-    poolHorizontalAlt: (props: any) => (
+    poolHorizontalAlt: (props: NodeProps) => (
       ContainerNode({ ...props, onTextUpdate: handleNodeTextUpdate, onContainerDataUpdate: handleContainerDataUpdate })
     ),
-    poolVertical3: (props: any) => (
+    poolVertical3: (props: NodeProps) => (
       ContainerNode({ ...props, onTextUpdate: handleNodeTextUpdate, onContainerDataUpdate: handleContainerDataUpdate })
     ),
-    poolVerticalAlt: (props: any) => (
+    poolVerticalAlt: (props: NodeProps) => (
       ContainerNode({ ...props, onTextUpdate: handleNodeTextUpdate, onContainerDataUpdate: handleContainerDataUpdate })
     ),
-    listContainer: (props: any) => (
+    listContainer: (props: NodeProps) => (
       ContainerNode({ ...props, onTextUpdate: handleNodeTextUpdate, onContainerDataUpdate: handleContainerDataUpdate })
     )
   };

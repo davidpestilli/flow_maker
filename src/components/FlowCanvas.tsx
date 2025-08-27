@@ -10,6 +10,7 @@ import type { Node, Connection, OnConnect, Edge } from 'reactflow';
 import 'reactflow/dist/style.css';
 import { useCallback, useRef } from 'react';
 
+// Define nodeTypes fora do componente para evitar recriação
 const nodeTypes = {}; // personalize se necessário
 
 function FlowCanvasContent() {

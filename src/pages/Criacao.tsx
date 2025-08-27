@@ -1,5 +1,5 @@
 
-import { ReactFlowProvider } from "reactflow";
+// ReactFlowProvider removed - already provided by App.tsx
 import "reactflow/dist/style.css";
 import { CriacaoCanvas } from "../pages/components/CriacaoCanvas";
 import type { CriacaoCanvasProps } from "../pages/types/criacaoTypes";
@@ -26,27 +26,25 @@ const Criacao = ({
 }: CriacaoCanvasProps) => {
   return (
     <div style={{ width: '100%', height: '100vh', position: 'relative' }}>
-      <ReactFlowProvider>
-        <CriacaoCanvas 
-          selectedNode={selectedNode}
-          selectedEdge={selectedEdge}
-          onNodeSelect={onNodeSelect}
-          onEdgeSelect={onEdgeSelect}
-          setUpdateNodeFunc={setUpdateNodeFunc}
-          setUpdateEdgeFunc={setUpdateEdgeFunc}
-          onMultipleNodesSelect={onMultipleNodesSelect}
-          onMultipleEdgesSelect={onMultipleEdgesSelect}
-          onCanvasDataUpdate={onCanvasDataUpdate}
-          setLoadCanvasDataFunc={setLoadCanvasDataFunc}
-          detachableMode={detachableMode}
-          setDetachableMode={setDetachableMode}
-          onCancelDetachableOperation={onCancelDetachableOperation}
-          activateReconnectionMode={activateReconnectionMode}
-          reconnectionMode={reconnectionMode}
-          startEdgeDetaching={startEdgeDetaching}
-          headerCollapsed={headerCollapsed}
-        />
-      </ReactFlowProvider>
+      <CriacaoCanvas 
+        selectedNode={selectedNode}
+        selectedEdge={selectedEdge}
+        onNodeSelect={onNodeSelect}
+        onEdgeSelect={onEdgeSelect}
+        setUpdateNodeFunc={setUpdateNodeFunc}
+        setUpdateEdgeFunc={setUpdateEdgeFunc}
+        onMultipleNodesSelect={onMultipleNodesSelect}
+        onMultipleEdgesSelect={onMultipleEdgesSelect}
+        onCanvasDataUpdate={onCanvasDataUpdate}
+        setLoadCanvasDataFunc={setLoadCanvasDataFunc}
+        detachableMode={detachableMode}
+        setDetachableMode={setDetachableMode}
+        onCancelDetachableOperation={onCancelDetachableOperation}
+        activateReconnectionMode={activateReconnectionMode}
+        reconnectionMode={reconnectionMode}
+        startEdgeDetaching={startEdgeDetaching}
+        headerCollapsed={headerCollapsed}
+      />
     </div>
   );
 };

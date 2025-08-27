@@ -1,14 +1,6 @@
 // src/utils/downloadFlowImage.ts
 import { toPng } from 'html-to-image';
-import React from 'react';
-import { createRoot } from 'react-dom/client';
-import ReactFlow, { Background, BackgroundVariant } from 'reactflow';
 import type { PublishedFlow } from '../hooks/useAppState';
-import CustomNode from '../components/CustomNode';
-import ContainerNode from '../components/ContainerNode';
-import { normalizeEdgesForViewing } from './edgeNormalization';
-import { useInteractiveNodes, createNodeTypes } from './nodeUtils';
-import { edgeTypes, defaultEdgeOptions } from '../config/reactFlowConfig';
 
 export interface DownloadFlowImageOptions {
   flow: PublishedFlow;
@@ -29,13 +21,9 @@ export const downloadFlowImage = async (options: DownloadFlowImageOptions): Prom
   try {
     // Primeiro, tentar capturar do modal atual se estiver aberto
     await downloadCurrentFlowImage(flow);
-  } catch (error) {
+  } catch {
     // Se falhou, tentar renderização manual (fallback)
-    try {
-      await downloadFlowImageManual(options);
-    } catch (fallbackError) {
-      throw new Error(`Não foi possível gerar PNG do fluxograma: ${fallbackError instanceof Error ? fallbackError.message : 'Erro desconhecido'}`);
-    }
+    await downloadFlowImageManual(options);
   }
 };
 
@@ -43,7 +31,7 @@ export const downloadFlowImage = async (options: DownloadFlowImageOptions): Prom
  * Método manual de renderização para fallback
  */
 const downloadFlowImageManual = async (options: DownloadFlowImageOptions): Promise<void> => {
-  const { flow, width = 1920, height = 1080, quality = 1, backgroundColor = '#ffffff' } = options;
+  const { flow } = options;
 
   // Primeiro abrir o modal e aguardar
   const openModalButton = document.querySelector('[title*="Visualizar"], [title*="visualizar"]') as HTMLButtonElement;
@@ -275,12 +263,15 @@ export const downloadCurrentFlowImage = async (flow: PublishedFlow, containerSel
       link.click();
       document.body.removeChild(link);
       
+    } catch (error) {
+      console.error('Erro ao gerar imagem:', error);
+      throw error;
     } finally {
       // Restaurar transformação original
       viewport.style.transform = originalTransform;
     }
-
   } catch (error) {
+    console.error('Erro ao capturar imagem do fluxograma:', error);
     throw error;
   }
 };

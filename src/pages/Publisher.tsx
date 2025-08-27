@@ -30,10 +30,12 @@ import {
   useModalHandlers
 } from './PublisherFiles/modalHandlers';
 
-// 🔧 CORRIGIDO - Import correto do PublishedFlow
+// 🔧 CORRIGIDO - Import correto do PublishedFlow e PublishedDocument
 import type { PublishedFlow } from '../hooks/useAppState';
+import type { PublishedDocument } from '../types/publishedDocument';
+import HtmlDocumentCard from '../components/HtmlDocumentCard';
 
-// 🆕 PROPS ATUALIZADAS - Incluir handlers de pasta
+// 🆕 PROPS ATUALIZADAS - Incluir handlers de pasta e documentos HTML
 export interface PublisherProps {
   publishedFlows: PublishedFlow[];
   onEditFlow?: (flowId: string) => void;
@@ -42,6 +44,16 @@ export interface PublisherProps {
   onUpdateFlowPublicStatus?: (flowId: string, isPublic: boolean) => void;
   onCloneFlow?: (clonedFlow: PublishedFlow) => void;
   highlightedFlowId?: string | null;
+  
+  // 🆕 PROPS para documentos HTML
+  publishedDocuments?: PublishedDocument[];
+  onEditDocument?: (documentId: string) => void;
+  onDeleteDocument?: (documentId: string) => void;
+  onSyncDocumentsWithSupabase?: (documents: PublishedDocument[]) => void;
+  onUpdateDocumentPublicStatus?: (documentId: string, isPublic: boolean) => void;
+  onCloneDocument?: (clonedDocument: PublishedDocument) => void;
+  highlightedDocumentId?: string | null;
+  
   // 🆕 NOVOS HANDLERS para pastas
   onFoldersChange?: (folders: Folder[]) => void;
   onFlowsChange?: (flows: PublishedFlow[]) => void;
@@ -55,7 +67,16 @@ const Publisher = ({
   onCloneFlow,
   highlightedFlowId = null,
   onUpdateFlowPublicStatus,
-  // 🆕 NOVOS PROPS
+  
+  // 🆕 PROPS para documentos HTML
+  publishedDocuments = [],
+  onEditDocument,
+  onSyncDocumentsWithSupabase,
+  onCloneDocument,
+  highlightedDocumentId = null,
+  onUpdateDocumentPublicStatus,
+  
+  // 🆕 NOVOS PROPS para pastas
   onFoldersChange = () => {},
   onFlowsChange = () => {},
   onCurrentFolderChange = () => {} // 🆕 Para comunicar pasta atual
@@ -211,6 +232,77 @@ const Publisher = ({
     }
   };
 
+  // =============== 🆕 HANDLERS DE DOCUMENTOS HTML ===============
+  
+  const handleEditDocument = useCallback((documentId: string) => {
+    if (!documentId) {
+      return;
+    }
+    
+    if (!onEditDocument) {
+      alert('Erro: Função de edição de documentos não está disponível');
+      return;
+    }
+    
+    onEditDocument(documentId);
+  }, [onEditDocument]);
+
+  const handleCloneDocument = useCallback(async (originalDocument: PublishedDocument) => {
+    try {
+      // Gerar ID único para o clone
+      const cloneId = `doc-${Date.now()}-clone`;
+      
+      // Criar cópia do documento
+      const clonedDocument: PublishedDocument = {
+        ...originalDocument,
+        id: cloneId,
+        title: `${originalDocument.title} (Cópia)`,
+        publishedAt: new Date(),
+        isPublic: false, // Clones começam como privados
+        folderId: null // 🆕 Clones vão para Raiz por padrão
+      };
+
+      // Notificar o componente pai
+      if (onCloneDocument) {
+        onCloneDocument(clonedDocument);
+      }
+
+      // Feedback visual
+      alert(`✅ Documento "${originalDocument.title}" clonado com sucesso!\n\n📝 O clone foi criado como "${clonedDocument.title}"`);
+      
+    } catch (error) {
+      alert('❌ Erro ao clonar o documento. Tente novamente.');
+    }
+  }, [onCloneDocument]);
+
+  const handleViewDocument = (document: PublishedDocument) => {
+    // Por enquanto, apenas log - depois pode ser implementado um modal viewer
+    console.log('Visualizando documento:', document.title);
+    alert(`Visualização do documento "${document.title}" será implementada em breve.`);
+  };
+
+  const handleShareDocument = (document: PublishedDocument) => {
+    // Por enquanto, apenas log - depois pode ser implementado um modal de compartilhamento
+    console.log('Compartilhando documento:', document.title);
+    alert(`Compartilhamento do documento "${document.title}" será implementado em breve.`);
+  };
+
+  const handleToggleDocumentPublic = (documentId: string, isPublic: boolean) => {
+    if (onUpdateDocumentPublicStatus) {
+      onUpdateDocumentPublicStatus(documentId, isPublic);
+    }
+  };
+
+  const handleSaveDocumentToSupabase = (documentId: string) => {
+    console.log('Salvando documento no Supabase:', documentId);
+    alert('Salvamento de documentos no Supabase será implementado em breve.');
+  };
+
+  const handleDeleteDocumentFromSupabase = (documentId: string) => {
+    console.log('Deletando documento do Supabase:', documentId);
+    alert('Exclusão de documentos do Supabase será implementada em breve.');
+  };
+
   // =============== INICIALIZAÇÃO ===============
   useEffect(() => {
     checkSupabaseConnection();
@@ -227,6 +319,11 @@ const Publisher = ({
   const flowsToDisplay = folderState.navigationState.currentFolderId
     ? folderState.currentFolderFlows  // Se está numa pasta específica, mostrar fluxos dessa pasta
     : publishedFlows.filter(flow => flow.folderId === null); // Se está na Raiz, mostrar fluxos sem pasta
+
+  // 🆕 Determinar quais documentos mostrar baseado na pasta atual
+  const documentsToDisplay = folderState.navigationState.currentFolderId
+    ? publishedDocuments.filter(doc => doc.folderId === folderState.navigationState.currentFolderId)
+    : publishedDocuments.filter(doc => doc.folderId === null); // Se está na Raiz, mostrar documentos sem pasta
 
   // =============== RENDER ===============
   return (
@@ -279,37 +376,102 @@ const Publisher = ({
 
           <div style={{ marginTop: '32px' }}>
             
-            {/* =============== ÁREA DE FLUXOGRAMAS =============== */}
-            {flowsToDisplay.length === 0 ? (
+            {/* =============== ÁREA DE CONTEÚDO =============== */}
+            {flowsToDisplay.length === 0 && documentsToDisplay.length === 0 ? (
               <EmptyState />
             ) : (
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', 
-                gap: '24px' 
-              }}>
-                {flowsToDisplay.map((flow) => (
-                  <FlowCard
-                    key={flow.id}
-                    flow={flow}
-                    isSaving={savingFlows.has(flow.id)}
-                    saveResult={saveResults.get(flow.id)}
-                    supabaseConnected={supabaseConnected}
-                    onView={handleViewFlow}
-                    onEdit={handleEditFlow}
-                    onShare={handleShareFlow}
-                    onClone={handleCloneFlow}
-                    onSaveToSupabase={handleSaveToSupabase}
-                    onDeleteSupabase={handleDeleteFromSupabase}
-                    allFlows={publishedFlows}
-                    isHighlighted={highlightedFlowId === flow.id}
-                    // 🆕 PROPS para sistema de pastas
-                    availableFolders={folderState.dropdownOptions}
-                    onMoveToFolder={folderState.moveFlowToFolder}
-                    currentFolderId={flow.folderId}
-                  />
-                ))}
-              </div>
+              <>
+                {/* Seção de Fluxogramas */}
+                {flowsToDisplay.length > 0 && (
+                  <div style={{ marginBottom: '32px' }}>
+                    <h3 style={{ 
+                      fontSize: '1.25rem', 
+                      fontWeight: '600', 
+                      color: '#1f2937', 
+                      marginBottom: '16px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px'
+                    }}>
+                      🔄 Fluxogramas ({flowsToDisplay.length})
+                    </h3>
+                    <div style={{ 
+                      display: 'grid', 
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', 
+                      gap: '24px' 
+                    }}>
+                      {flowsToDisplay.map((flow) => (
+                        <FlowCard
+                          key={flow.id}
+                          flow={flow}
+                          isSaving={savingFlows.has(flow.id)}
+                          saveResult={saveResults.get(flow.id)}
+                          supabaseConnected={supabaseConnected}
+                          onView={handleViewFlow}
+                          onEdit={handleEditFlow}
+                          onShare={handleShareFlow}
+                          onClone={handleCloneFlow}
+                          onSaveToSupabase={handleSaveToSupabase}
+                          onDeleteSupabase={handleDeleteFromSupabase}
+                          allFlows={publishedFlows}
+                          isHighlighted={highlightedFlowId === flow.id}
+                          // 🆕 PROPS para sistema de pastas
+                          availableFolders={folderState.dropdownOptions}
+                          onMoveToFolder={folderState.moveFlowToFolder}
+                          currentFolderId={flow.folderId}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 🆕 Seção de Documentos HTML */}
+                {documentsToDisplay.length > 0 && (
+                  <div style={{ marginBottom: '32px' }}>
+                    <h3 style={{ 
+                      fontSize: '1.25rem', 
+                      fontWeight: '600', 
+                      color: '#1f2937', 
+                      marginBottom: '16px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px'
+                    }}>
+                      📄 Documentos HTML ({documentsToDisplay.length})
+                    </h3>
+                    <div style={{ 
+                      display: 'grid', 
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', 
+                      gap: '24px' 
+                    }}>
+                      {documentsToDisplay.map((document) => (
+                        <HtmlDocumentCard
+                          key={document.id}
+                          document={document}
+                          isSaving={false} // TODO: implementar sistema de saving para documentos
+                          saveResult={undefined} // TODO: implementar sistema de resultados para documentos
+                          supabaseConnected={supabaseConnected}
+                          onView={handleViewDocument}
+                          onEdit={handleEditDocument}
+                          onShare={handleShareDocument}
+                          onClone={handleCloneDocument}
+                          onSaveToSupabase={handleSaveDocumentToSupabase}
+                          onDeleteSupabase={handleDeleteDocumentFromSupabase}
+                          allDocuments={publishedDocuments}
+                          isHighlighted={highlightedDocumentId === document.id}
+                          // 🆕 PROPS para sistema de pastas
+                          availableFolders={folderState.dropdownOptions}
+                          onMoveToFolder={(docId, folderId) => {
+                            // TODO: implementar moveDocumentToFolder similar ao moveFlowToFolder
+                            console.log('Movendo documento', docId, 'para pasta', folderId);
+                          }}
+                          currentFolderId={document.folderId}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             {/* Informações sobre Funcionalidades */}

@@ -4,6 +4,7 @@ import type { Node, Edge } from "reactflow";
 import { FlowService } from '../services/flowService';
 import type { Folder } from '../types/folderTypes';
 import { useTemplateLogic } from './useTemplateLogic';
+import type { PublishedDocument } from '../types/publishedDocument';
 // import { useSupabaseFolderSync } from './useSupabaseFolderSync'; // Comentado temporariamente
 
 export interface PublishedFlow {
@@ -39,9 +40,9 @@ export const useAppState = () => {
   } = useSupabaseFolderSync()
   */
   // =============== ESTADOS DE ROTEAMENTO ===============
-  const [currentRoute, setCurrentRoute] = useState<'creator' | 'publisher' | 'public-view'>('creator');
+  const [currentRoute, setCurrentRoute] = useState<'creator' | 'publisher' | 'htmldocument' | 'public-view'>('creator');
   const [publicFlowId, setPublicFlowId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'creator' | 'publisher'>('creator');
+  const [activeTab, setActiveTab] = useState<'creator' | 'publisher' | 'htmldocument'>('creator');
 
   // =============== ESTADOS DE SELEÇÃO ===============
   const [selectedNode, setSelectedNode] = useState<Node | null>(null);
@@ -64,6 +65,10 @@ export const useAppState = () => {
   const [editingFlowId, setEditingFlowId] = useState<string | null>(null);
   const [globalTemplate, setGlobalTemplate] = useState<any>(null);
   const [highlightedFlowId, setHighlightedFlowId] = useState<string | null>(null);
+
+  // =============== 🆕 ESTADOS DE HTML DOCUMENTS ===============
+  const [publishedDocuments, setPublishedDocuments] = useState<PublishedDocument[]>([]);
+  const [highlightedDocumentId, setHighlightedDocumentId] = useState<string | null>(null);
 
   // =============== 🆕 ESTADOS DE FOLDERS ===============
   const [folders, setFolders] = useState<Folder[]>([]);
@@ -312,6 +317,61 @@ export const useAppState = () => {
     }
   }, []);
 
+  // =============== 🆕 HANDLERS DE DOCUMENTOS HTML ===============
+  
+  const handleEditDocument = useCallback((documentId: string) => {
+    const document = publishedDocuments.find(d => d.id === documentId);
+    if (document) {
+      // Navegar para a aba HtmlDocument para editar
+      setActiveTab('htmldocument');
+      setCurrentRoute('htmldocument');
+      
+      // Aqui você pode adicionar lógica adicional para carregar o documento no editor
+      console.log('Editando documento:', document.title);
+    }
+  }, [publishedDocuments]);
+
+  const handleDeleteDocument = useCallback((documentId: string) => {
+    if (window.confirm('Tem certeza que deseja excluir este documento?')) {
+      setPublishedDocuments(prev => prev.filter(doc => doc.id !== documentId));
+      
+      // Salvar no localStorage
+      const updatedDocs = publishedDocuments.filter(doc => doc.id !== documentId);
+      localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
+    }
+  }, [publishedDocuments]);
+
+  const handleCloneDocument = useCallback((document: PublishedDocument) => {
+    const clonedDocument: PublishedDocument = {
+      ...document,
+      id: `doc-${Date.now()}`,
+      title: `${document.title} (Cópia)`,
+      publishedAt: new Date(),
+      folderId: null, // Clones vão para Raiz por padrão
+      isPublic: false // Clones começam como privados
+    };
+    
+    setPublishedDocuments(prev => [clonedDocument, ...prev]);
+    
+    // Salvar no localStorage
+    const updatedDocs = [clonedDocument, ...publishedDocuments];
+    localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
+  }, [publishedDocuments]);
+
+  const handleUpdateDocumentPublicStatus = useCallback((documentId: string, isPublic: boolean) => {
+    setPublishedDocuments(prev => 
+      prev.map(doc => 
+        doc.id === documentId ? { ...doc, isPublic } : doc
+      )
+    );
+    
+    // Salvar no localStorage
+    const updatedDocs = publishedDocuments.map(doc => 
+      doc.id === documentId ? { ...doc, isPublic } : doc
+    );
+    localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
+  }, [publishedDocuments]);
+
   // =============== 🆕 HANDLERS DE FOLDERS ===============
   
   const generateFolderId = (): string => {
@@ -401,7 +461,7 @@ export const useAppState = () => {
 
   // =============== HANDLERS DE ROTA ===============
   
-  const handleTabChange = useCallback((tab: 'creator' | 'publisher') => {
+  const handleTabChange = useCallback((tab: 'creator' | 'publisher' | 'htmldocument') => {
     setActiveTab(tab);
     
     if (currentRoute !== 'public-view') {
@@ -716,6 +776,12 @@ export const useAppState = () => {
     highlightedFlowId,
     setHighlightedFlowId,
     
+    // 🆕 Estados de documentos HTML
+    publishedDocuments,
+    setPublishedDocuments,
+    highlightedDocumentId,
+    setHighlightedDocumentId,
+    
     // 🆕 Estados de folders
     folders,
     setFolders,
@@ -763,6 +829,12 @@ export const useAppState = () => {
     handleCloneFlow,
     handleUpdateFlowPublicStatus,
     handleCancelEdit,
+
+    // 🆕 Handlers de documentos HTML
+    handleEditDocument,
+    handleDeleteDocument,
+    handleCloneDocument,
+    handleUpdateDocumentPublicStatus,
 
     // 🆕 Handlers de folders
     handleCreateFolder,

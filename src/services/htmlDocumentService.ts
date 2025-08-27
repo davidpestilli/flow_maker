@@ -1,0 +1,504 @@
+// htmlDocumentService.ts - Serviço para integração com a tabela html_documents
+import { supabase } from './supabase';
+
+export interface HtmlDocumentData {
+  id?: string;
+  title: string;
+  content: string;
+  description?: string;
+  tags?: string[];
+  template_id?: string;
+  is_public?: boolean;
+  published_at?: string | null;
+  folder_id?: string | null;
+  user_id?: string;
+  created_at?: string;
+  updated_at?: string;
+  word_count?: number;
+  character_count?: number;
+  reading_time_minutes?: number;
+  settings?: Record<string, any>;
+}
+
+export interface HtmlDocumentDetailed extends HtmlDocumentData {
+  folder_name?: string;
+  folder_path?: string;
+  author_email?: string;
+  reading_difficulty?: 'quick' | 'medium' | 'long';
+  publication_status?: 'published' | 'pending_publish' | 'private';
+}
+
+export interface SaveDocumentResult {
+  success: boolean;
+  error?: string;
+  document?: HtmlDocumentDetailed;
+}
+
+export interface LoadDocumentsResult {
+  success: boolean;
+  error?: string;
+  documents?: HtmlDocumentDetailed[];
+  total?: number;
+}
+
+export class HtmlDocumentService {
+  /**
+   * Salva um documento no Supabase (create ou update)
+   */
+  static async saveDocument(documentData: HtmlDocumentData): Promise<SaveDocumentResult> {
+    try {
+      console.log('💾 Salvando documento HTML:', documentData.title);
+
+      // Preparar dados para inserção/atualização
+      const docToSave = {
+        ...documentData,
+        user_id: documentData.user_id || (await this.getCurrentUserId()),
+        updated_at: new Date().toISOString(),
+      };
+
+      // Se tem ID, é update, senão é insert
+      if (documentData.id) {
+        const { data, error } = await supabase
+          .from('html_documents')
+          .update(docToSave)
+          .eq('id', documentData.id)
+          .select('*')
+          .single();
+
+        if (error) {
+          console.error('❌ Erro ao atualizar documento:', error);
+          return {
+            success: false,
+            error: `Erro ao atualizar documento: ${error.message}`
+          };
+        }
+
+        console.log('✅ Documento atualizado:', data);
+        return {
+          success: true,
+          document: data
+        };
+      } else {
+        // Insert novo documento
+        docToSave.created_at = new Date().toISOString();
+        
+        const { data, error } = await supabase
+          .from('html_documents')
+          .insert(docToSave)
+          .select('*')
+          .single();
+
+        if (error) {
+          console.error('❌ Erro ao criar documento:', error);
+          return {
+            success: false,
+            error: `Erro ao criar documento: ${error.message}`
+          };
+        }
+
+        console.log('✅ Documento criado:', data);
+        return {
+          success: true,
+          document: data
+        };
+      }
+
+    } catch (error) {
+      console.error('❌ Erro inesperado ao salvar documento:', error);
+      return {
+        success: false,
+        error: `Erro inesperado: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
+      };
+    }
+  }
+
+  /**
+   * Carrega documentos do usuário (com informações detalhadas)
+   */
+  static async loadUserDocuments(
+    options: {
+      folderId?: string | null;
+      tags?: string[];
+      searchQuery?: string;
+      limit?: number;
+      offset?: number;
+    } = {}
+  ): Promise<LoadDocumentsResult> {
+    try {
+      console.log('📁 Carregando documentos HTML do usuário...');
+
+      const userId = await this.getCurrentUserId();
+      if (!userId) {
+        return {
+          success: false,
+          error: 'Usuário não autenticado'
+        };
+      }
+
+      // Usar a view html_documents_detailed que já tem as informações calculadas
+      let query = supabase
+        .from('html_documents_detailed')
+        .select('*')
+        .eq('user_id', userId)
+        .order('updated_at', { ascending: false });
+
+      // Aplicar filtros se fornecidos
+      if (options.folderId !== undefined) {
+        if (options.folderId === null) {
+          query = query.is('folder_id', null);
+        } else {
+          query = query.eq('folder_id', options.folderId);
+        }
+      }
+
+      if (options.tags && options.tags.length > 0) {
+        query = query.contains('tags', options.tags);
+      }
+
+      if (options.searchQuery) {
+        query = query.or(`title.ilike.%${options.searchQuery}%,description.ilike.%${options.searchQuery}%`);
+      }
+
+      if (options.limit) {
+        query = query.limit(options.limit);
+      }
+
+      if (options.offset) {
+        query = query.range(options.offset, options.offset + (options.limit || 50) - 1);
+      }
+
+      const { data, error, count } = await query;
+
+      if (error) {
+        console.error('❌ Erro ao carregar documentos:', error);
+        return {
+          success: false,
+          error: `Erro ao carregar documentos: ${error.message}`
+        };
+      }
+
+      console.log(`✅ ${data?.length || 0} documentos carregados`);
+      return {
+        success: true,
+        documents: data || [],
+        total: count || data?.length || 0
+      };
+
+    } catch (error) {
+      console.error('❌ Erro inesperado ao carregar documentos:', error);
+      return {
+        success: false,
+        error: `Erro inesperado: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
+      };
+    }
+  }
+
+  /**
+   * Carrega um documento específico por ID
+   */
+  static async loadDocument(documentId: string): Promise<SaveDocumentResult> {
+    try {
+      console.log('📄 Carregando documento:', documentId);
+
+      const { data, error } = await supabase
+        .from('html_documents_detailed')
+        .select('*')
+        .eq('id', documentId)
+        .single();
+
+      if (error) {
+        console.error('❌ Erro ao carregar documento:', error);
+        return {
+          success: false,
+          error: `Erro ao carregar documento: ${error.message}`
+        };
+      }
+
+      if (!data) {
+        return {
+          success: false,
+          error: 'Documento não encontrado'
+        };
+      }
+
+      console.log('✅ Documento carregado:', data.title);
+      return {
+        success: true,
+        document: data
+      };
+
+    } catch (error) {
+      console.error('❌ Erro inesperado ao carregar documento:', error);
+      return {
+        success: false,
+        error: `Erro inesperado: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
+      };
+    }
+  }
+
+  /**
+   * Deleta um documento
+   */
+  static async deleteDocument(documentId: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      console.log('🗑️ Deletando documento:', documentId);
+
+      const { error } = await supabase
+        .from('html_documents')
+        .delete()
+        .eq('id', documentId);
+
+      if (error) {
+        console.error('❌ Erro ao deletar documento:', error);
+        return {
+          success: false,
+          error: `Erro ao deletar documento: ${error.message}`
+        };
+      }
+
+      console.log('✅ Documento deletado com sucesso');
+      return {
+        success: true
+      };
+
+    } catch (error) {
+      console.error('❌ Erro inesperado ao deletar documento:', error);
+      return {
+        success: false,
+        error: `Erro inesperado: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
+      };
+    }
+  }
+
+  /**
+   * Publica um documento (torna público)
+   */
+  static async publishDocument(documentId: string): Promise<SaveDocumentResult> {
+    try {
+      console.log('🌐 Publicando documento:', documentId);
+
+      const { data, error } = await supabase
+        .from('html_documents')
+        .update({
+          is_public: true,
+          published_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', documentId)
+        .select('*')
+        .single();
+
+      if (error) {
+        console.error('❌ Erro ao publicar documento:', error);
+        return {
+          success: false,
+          error: `Erro ao publicar documento: ${error.message}`
+        };
+      }
+
+      console.log('✅ Documento publicado com sucesso');
+      return {
+        success: true,
+        document: data
+      };
+
+    } catch (error) {
+      console.error('❌ Erro inesperado ao publicar documento:', error);
+      return {
+        success: false,
+        error: `Erro inesperado: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
+      };
+    }
+  }
+
+  /**
+   * Despublica um documento (torna privado)
+   */
+  static async unpublishDocument(documentId: string): Promise<SaveDocumentResult> {
+    try {
+      console.log('🔒 Despublicando documento:', documentId);
+
+      const { data, error } = await supabase
+        .from('html_documents')
+        .update({
+          is_public: false,
+          published_at: null,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', documentId)
+        .select('*')
+        .single();
+
+      if (error) {
+        console.error('❌ Erro ao despublicar documento:', error);
+        return {
+          success: false,
+          error: `Erro ao despublicar documento: ${error.message}`
+        };
+      }
+
+      console.log('✅ Documento despublicado com sucesso');
+      return {
+        success: true,
+        document: data
+      };
+
+    } catch (error) {
+      console.error('❌ Erro inesperado ao despublicar documento:', error);
+      return {
+        success: false,
+        error: `Erro inesperado: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
+      };
+    }
+  }
+
+  /**
+   * Duplica um documento
+   */
+  static async duplicateDocument(documentId: string, newTitle?: string): Promise<SaveDocumentResult> {
+    try {
+      console.log('📋 Duplicando documento:', documentId);
+
+      // Primeiro carregamos o documento original
+      const loadResult = await this.loadDocument(documentId);
+      if (!loadResult.success || !loadResult.document) {
+        return {
+          success: false,
+          error: loadResult.error || 'Documento não encontrado'
+        };
+      }
+
+      const original = loadResult.document;
+      
+      // Criar cópia sem ID (será gerado novo)
+      const duplicateData: HtmlDocumentData = {
+        title: newTitle || `${original.title} (Cópia)`,
+        content: original.content,
+        description: original.description,
+        tags: original.tags,
+        template_id: original.template_id,
+        is_public: false, // Cópias sempre começam privadas
+        published_at: null,
+        folder_id: original.folder_id,
+        settings: original.settings
+      };
+
+      return await this.saveDocument(duplicateData);
+
+    } catch (error) {
+      console.error('❌ Erro inesperado ao duplicar documento:', error);
+      return {
+        success: false,
+        error: `Erro inesperado: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
+      };
+    }
+  }
+
+  /**
+   * Obtém estatísticas dos documentos do usuário
+   */
+  static async getUserStats(): Promise<{
+    success: boolean;
+    error?: string;
+    stats?: {
+      total_documents: number;
+      public_documents: number;
+      private_documents: number;
+      total_words: number;
+      total_reading_time_hours: number;
+      templates_used: string[];
+      most_used_template: string | null;
+      avg_words_per_document: number;
+    };
+  }> {
+    try {
+      console.log('📊 Carregando estatísticas dos documentos...');
+
+      const { data, error } = await supabase
+        .rpc('get_all_documents_stats'); // Usar a função SQL que criamos
+
+      if (error) {
+        console.error('❌ Erro ao carregar estatísticas:', error);
+        return {
+          success: false,
+          error: `Erro ao carregar estatísticas: ${error.message}`
+        };
+      }
+
+      console.log('✅ Estatísticas carregadas:', data);
+      return {
+        success: true,
+        stats: data
+      };
+
+    } catch (error) {
+      console.error('❌ Erro inesperado ao carregar estatísticas:', error);
+      return {
+        success: false,
+        error: `Erro inesperado: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
+      };
+    }
+  }
+
+  /**
+   * Obtém o ID do usuário atual
+   */
+  private static async getCurrentUserId(): Promise<string | null> {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      return user?.id || null;
+    } catch (error) {
+      console.error('❌ Erro ao obter usuário atual:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Utilitário para gerar ID único para novos documentos
+   */
+  static generateDocumentId(): string {
+    return `doc-${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
+  }
+
+  /**
+   * Utilitário para calcular estatísticas de um texto HTML
+   */
+  static calculateTextStats(htmlContent: string): {
+    wordCount: number;
+    characterCount: number;
+    readingTimeMinutes: number;
+  } {
+    // Remover tags HTML
+    const plainText = htmlContent.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    
+    const characterCount = plainText.length;
+    const wordCount = plainText === '' ? 0 : plainText.split(' ').length;
+    const readingTimeMinutes = Math.max(1, Math.ceil(wordCount / 200)); // 200 palavras por minuto
+
+    return {
+      wordCount,
+      characterCount,
+      readingTimeMinutes
+    };
+  }
+
+  /**
+   * Verifica se um documento existe
+   */
+  static async documentExists(documentId: string): Promise<boolean> {
+    try {
+      const { data, error } = await supabase
+        .from('html_documents')
+        .select('id')
+        .eq('id', documentId)
+        .single();
+
+      return !error && !!data;
+    } catch {
+      return false;
+    }
+  }
+}
+
+// Re-export das interfaces para garantir disponibilidade
+export type { HtmlDocumentData, HtmlDocumentDetailed, SaveDocumentResult, LoadDocumentsResult };

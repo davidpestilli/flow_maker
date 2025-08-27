@@ -1,12 +1,13 @@
 import { useMemo, useRef } from "react";
+import type { NodeProps } from "reactflow";
 import CustomNode from "../../components/CustomNode";
 import ContainerNode from '../../components/ContainerNode';
 import TextBoxNode from '../../components/TextBoxNode';
 
 export const useNodeFactory = (
-  handleNodeTextUpdate: Function,
-  handleContainerDataUpdate: Function,
-  handleNodeResize?: Function
+  handleNodeTextUpdate: (nodeId: string, newText: string) => void,
+  handleContainerDataUpdate: (nodeId: string, data: unknown) => void,
+  handleNodeResize?: (nodeId: string, width: number, height: number) => void
 ) => {
   // Usar refs para manter referências estáveis das funções
   const textUpdateRef = useRef(handleNodeTextUpdate);
@@ -20,39 +21,39 @@ export const useNodeFactory = (
 
   const nodeTypes = useMemo(() => {
     return {
-      custom: (props: any) => {
+      custom: (props: NodeProps) => {
         return <CustomNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />;
       },
       
-      containerSimple: (props: any) => {
+      containerSimple: (props: NodeProps) => {
         return (
           <ContainerNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />
         );
       },
       
-      poolHorizontal3: (props: any) => {
+      poolHorizontal3: (props: NodeProps) => {
         return (
           <ContainerNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />
         );
       },
       
-      poolHorizontalAlt: (props: any) => (
+      poolHorizontalAlt: (props: NodeProps) => (
         <ContainerNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />
       ),
       
-      poolVertical3: (props: any) => (
+      poolVertical3: (props: NodeProps) => (
         <ContainerNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />
       ),
       
-      poolVerticalAlt: (props: any) => (
+      poolVerticalAlt: (props: NodeProps) => (
         <ContainerNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />
       ),
       
-      listContainer: (props: any) => (
+      listContainer: (props: NodeProps) => (
         <ContainerNode {...props} onTextUpdate={textUpdateRef.current} onContainerDataUpdate={containerUpdateRef.current} />
       ),
 
-      textBox: (props: any) => (
+      textBox: (props: NodeProps) => (
         <TextBoxNode 
           {...props} 
           onTextUpdate={textUpdateRef.current} 
@@ -60,7 +61,7 @@ export const useNodeFactory = (
         />
       )
     };
-  }, []); // Dependências vazias já que usamos refs
+  }, []); // Dependências removidas pois usamos refs para estabilidade
 
   return { nodeTypes };
 };

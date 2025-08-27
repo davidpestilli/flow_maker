@@ -15,6 +15,7 @@ import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import Criacao from './pages/Criacao';
 import Publisher from './pages/Publisher';
+import HtmlDocument from './pages/HtmlDocument';
 import PublicViewerPage from './pages/PublicViewerPage';
 import AIAssistantWindow from './components/AIAssistantWindow';
 import { SlideControls } from './components/SlideControls';
@@ -100,7 +101,7 @@ const AppContent: React.FC = () => {
       if (result.success) {
         await appState.handleSyncWithSupabase();
       }
-    } catch (error) {
+    } catch {
       appState.setSupabaseConnected(false);
     }
   };
@@ -204,7 +205,7 @@ const AppContent: React.FC = () => {
                   publishedFlows={appState.publishedFlows}
                   editingFlowId={appState.editingFlowId}
                   onCancelEdit={handleCancelEdit}
-                  onUpdateCurrentData={(nodeData: any, edgeData: any) => {
+                  onUpdateCurrentData={(nodeData: unknown, edgeData: unknown) => {
                     // Atualizar referências do sidebar
                     appState.currentSidebarNodeDataRef.current = nodeData;
                     appState.currentSidebarEdgeDataRef.current = edgeData;
@@ -265,6 +266,13 @@ const AppContent: React.FC = () => {
               onUpdateFlowPublicStatus={handleUpdateFlowPublicStatus}
               highlightedFlowId={appState.highlightedFlowId}
               
+              publishedDocuments={appState.publishedDocuments}
+              onEditDocument={appState.handleEditDocument}
+              onDeleteDocument={appState.handleDeleteDocument}
+              onCloneDocument={appState.handleCloneDocument}
+              onUpdateDocumentPublicStatus={appState.handleUpdateDocumentPublicStatus}
+              highlightedDocumentId={appState.highlightedDocumentId}
+              
 
               onFoldersChange={(folders) => {
                 appState.setFolders(folders);
@@ -285,6 +293,10 @@ const AppContent: React.FC = () => {
               }}
             />
           </div>
+          
+        ) : appState.currentRoute === 'htmldocument' ? (
+          // =============== ABA HTMLDOCUMENT STUDIO ===============
+          <HtmlDocument />
           
         ) : null}
       </div>
@@ -405,7 +417,7 @@ const App: React.FC = () => {
  */
 const AppWithAuth: React.FC = () => {
   const { user, loading, isFirstLogin, clearFirstLogin } = useAuth();
-  const [currentRoute, setCurrentRoute] = useState<'creator' | 'publisher' | 'public-view'>('creator');
+  const [currentRoute, setCurrentRoute] = useState<'creator' | 'publisher' | 'htmldocument' | 'public-view'>('creator');
   const [publicFlowId, setPublicFlowId] = useState<string | null>(null);
   const [showWelcomeMessage, setShowWelcomeMessage] = useState(false);
 

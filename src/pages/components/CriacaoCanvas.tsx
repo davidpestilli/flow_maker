@@ -80,11 +80,7 @@ export const CriacaoCanvas = ({
   // Utils do canvas
   const { loadCanvasData, handleDrop, handleDragOver } = useCanvasUtils();
 
-  // Factory de nós
-  const { nodeTypes } = useNodeFactory(
-    useCallback(() => {}, []), // será preenchido pelos handlers
-    useCallback(() => {}, [])  // será preenchido pelos handlers
-  );
+  // Factory de nós será inicializada após os handlers estarem prontos
 
   // Utils de edges
   const { onConnect, isValidConnection } = useEdgeUtils(setEdges);
@@ -166,8 +162,12 @@ export const CriacaoCanvas = ({
     }
   }, [edges, detachableMode, handleEdgeClickWithMode]);
 
-  // Atualizar nodeTypes com os handlers corretos
-  const { nodeTypes: updatedNodeTypes } = useNodeFactory(handleNodeTextUpdate, handleContainerDataUpdate, handleNodeResize);
+  // Factory de nós com handlers corretos e memoização adequada
+  const { nodeTypes: updatedNodeTypes } = useNodeFactory(
+    handleNodeTextUpdate, 
+    handleContainerDataUpdate, 
+    handleNodeResize
+  );
 
   // Registrar funções de atualização
   useEffect(() => {

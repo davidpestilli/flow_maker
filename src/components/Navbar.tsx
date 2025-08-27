@@ -3,8 +3,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { UserInfo, LoginButton } from './auth';
 
 interface NavbarProps {
-  activeTab: 'creator' | 'publisher';
-  onTabChange: (tab: 'creator' | 'publisher') => void;
+  activeTab: 'creator' | 'publisher' | 'htmldocument';
+  onTabChange: (tab: 'creator' | 'publisher' | 'htmldocument') => void;
 }
 
 const Navbar = ({ activeTab, onTabChange }: NavbarProps) => {
@@ -50,6 +50,17 @@ const Navbar = ({ activeTab, onTabChange }: NavbarProps) => {
             }`}
           >
             📤 Publisher
+          </button>
+          
+          <button
+            onClick={() => onTabChange('htmldocument')}
+            className={`px-4 py-3 font-medium text-sm transition-all duration-200 border-b-2 ${
+              activeTab === 'htmldocument'
+                ? 'text-white border-blue-400 bg-gray-700/50'
+                : 'text-gray-300 border-transparent hover:text-white hover:bg-gray-700/30'
+            }`}
+          >
+            📝 HtmlDocument
           </button>
         </div>
       </div>
