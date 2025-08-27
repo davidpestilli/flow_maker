@@ -81,10 +81,9 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
         bulletList: false,
         orderedList: false,
         listItem: false,
-        heading: false,
-      }),
-      Heading.configure({
-        levels: [1, 2, 3, 4, 5, 6],
+        heading: {
+          levels: [1, 2, 3, 4, 5, 6],
+        },
       }),
       Placeholder.configure({
         placeholder: 'Comece a escrever seu documento...',
@@ -1737,7 +1736,15 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                             e.stopPropagation();
                             if (editor) {
                               console.log('Aplicando H1:', editor.isActive('heading', { level: 1 }));
-                              editor.chain().focus().toggleHeading({ level: 1 }).run();
+                              console.log('Editor canExecute H1:', editor.can().toggleHeading({ level: 1 }));
+                              const result = editor.chain().focus().toggleHeading({ level: 1 }).run();
+                              console.log('H1 command result:', result);
+                              
+                              // Forçar atualização visual
+                              setTimeout(() => {
+                                console.log('H1 após comando:', editor.isActive('heading', { level: 1 }));
+                                console.log('HTML atual:', editor.getHTML());
+                              }, 100);
                             }
                           }}
                           className={`w-full p-2 text-left hover:bg-gray-50 rounded transition-colors ${
@@ -1752,7 +1759,15 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                             e.stopPropagation();
                             if (editor) {
                               console.log('Aplicando H2:', editor.isActive('heading', { level: 2 }));
-                              editor.chain().focus().toggleHeading({ level: 2 }).run();
+                              console.log('Editor canExecute H2:', editor.can().toggleHeading({ level: 2 }));
+                              const result = editor.chain().focus().toggleHeading({ level: 2 }).run();
+                              console.log('H2 command result:', result);
+                              
+                              // Forçar atualização visual
+                              setTimeout(() => {
+                                console.log('H2 após comando:', editor.isActive('heading', { level: 2 }));
+                                console.log('HTML atual:', editor.getHTML());
+                              }, 100);
                             }
                           }}
                           className={`w-full p-2 text-left hover:bg-gray-50 rounded transition-colors ${
@@ -1767,7 +1782,15 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                             e.stopPropagation();
                             if (editor) {
                               console.log('Aplicando Parágrafo:', editor.isActive('paragraph'));
-                              editor.chain().focus().setParagraph().run();
+                              console.log('Editor canExecute Paragraph:', editor.can().setParagraph());
+                              const result = editor.chain().focus().setParagraph().run();
+                              console.log('Paragraph command result:', result);
+                              
+                              // Forçar atualização visual
+                              setTimeout(() => {
+                                console.log('Parágrafo após comando:', editor.isActive('paragraph'));
+                                console.log('HTML atual:', editor.getHTML());
+                              }, 100);
                             }
                           }}
                           className={`w-full p-2 text-left hover:bg-gray-50 rounded transition-colors ${
