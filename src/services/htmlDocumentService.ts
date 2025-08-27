@@ -49,12 +49,29 @@ export class HtmlDocumentService {
     try {
       console.log('💾 Salvando documento HTML:', documentData.title);
 
-      // Preparar dados para inserção/atualização
-      const docToSave = {
-        ...documentData,
+      // Preparar dados para inserção/atualização - filtrar apenas campos válidos da tabela
+      const validTableFields = {
+        id: documentData.id,
+        title: documentData.title,
+        content: documentData.content,
+        description: documentData.description,
+        tags: documentData.tags,
+        template_id: documentData.template_id,
+        is_public: documentData.is_public,
+        published_at: documentData.published_at,
+        folder_id: documentData.folder_id,
         user_id: documentData.user_id || (await this.getCurrentUserId()),
+        word_count: documentData.word_count,
+        character_count: documentData.character_count,
+        reading_time_minutes: documentData.reading_time_minutes,
+        settings: documentData.settings,
         updated_at: new Date().toISOString(),
       };
+      
+      // Remover campos undefined para evitar problemas
+      const docToSave = Object.fromEntries(
+        Object.entries(validTableFields).filter(([_, value]) => value !== undefined)
+      );
 
       // Se tem ID, é update, senão é insert
       if (documentData.id) {

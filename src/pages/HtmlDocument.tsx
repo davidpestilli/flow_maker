@@ -13,6 +13,7 @@ import { TextStyle } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
+import { Video as VideoExtension } from '../extensions/VideoExtension';
 
 interface HtmlDocumentProps {
   onPublishDocument?: (document: HtmlDocumentDetailed) => void;
@@ -80,6 +81,13 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
         openOnClick: false,
         HTMLAttributes: {
           class: 'text-blue-600 underline hover:text-blue-800 cursor-pointer',
+        },
+      }),
+      VideoExtension.configure({
+        HTMLAttributes: {
+          class: 'rounded-lg shadow-sm',
+          controls: true,
+          style: 'max-width: 100%; height: auto; margin: 1rem 0;'
         },
       }),
     ],
@@ -521,15 +529,11 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
       setUploadProgress(100);
 
       if (result.success && result.videoUrl) {
-        // Inserir HTML de vídeo no editor com URL permanente do Supabase
-        const videoHtml = `
-          <video controls style="max-width: 100%; height: auto; margin: 1rem 0;">
-            <source src="${result.videoUrl}" type="${file.type}">
-            Seu navegador não suporta a reprodução de vídeo.
-          </video>
-        `;
-        
-        editor.chain().focus().insertContent(videoHtml).run();
+        // Inserir vídeo usando a extensão customizada
+        editor.chain().focus().setVideo({
+          src: result.videoUrl,
+          type: file.type
+        }).run();
         console.log('✅ Upload de vídeo concluído:', result.videoUrl);
         
         // Limpar progresso após um breve delay

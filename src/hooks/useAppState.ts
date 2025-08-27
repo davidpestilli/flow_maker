@@ -67,7 +67,10 @@ export const useAppState = () => {
   const [highlightedFlowId, setHighlightedFlowId] = useState<string | null>(null);
 
   // =============== 🆕 ESTADOS DE HTML DOCUMENTS ===============
-  const [publishedDocuments, setPublishedDocuments] = useState<PublishedDocument[]>([]);
+  const [publishedDocuments, setPublishedDocuments] = useState<PublishedDocument[]>(() => {
+    const saved = localStorage.getItem('publishedDocuments');
+    return saved ? JSON.parse(saved) : [];
+  });
   const [highlightedDocumentId, setHighlightedDocumentId] = useState<string | null>(null);
 
   // =============== 🆕 ESTADOS DE FOLDERS ===============
