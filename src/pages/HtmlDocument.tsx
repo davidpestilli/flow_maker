@@ -135,7 +135,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
     content: '<h1>Novo Documento</h1><p>Comece a escrever aqui...</p>',
     editorProps: {
       attributes: {
-        class: 'prose prose-lg max-w-none focus:outline-none min-h-[500px] p-4',
+        class: 'prose prose-lg max-w-none focus:outline-none min-h-[500px] p-4 tiptap-editor',
       },
     },
   });
@@ -1732,8 +1732,13 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                       <div className="space-y-1">
                         <label className="block text-sm font-medium text-gray-700 mb-2">Estilos de Texto</label>
                         <button
-                          onClick={() => {
-                            editor?.chain().focus().toggleHeading({ level: 1 }).run();
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (editor) {
+                              console.log('Aplicando H1:', editor.isActive('heading', { level: 1 }));
+                              editor.chain().focus().toggleHeading({ level: 1 }).run();
+                            }
                           }}
                           className={`w-full p-2 text-left hover:bg-gray-50 rounded transition-colors ${
                             editor?.isActive('heading', { level: 1 }) ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'text-gray-600 hover:bg-gray-100'
@@ -1742,8 +1747,13 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                           <span className="font-bold text-lg">H1</span> - Título Principal
                         </button>
                         <button
-                          onClick={() => {
-                            editor?.chain().focus().toggleHeading({ level: 2 }).run();
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (editor) {
+                              console.log('Aplicando H2:', editor.isActive('heading', { level: 2 }));
+                              editor.chain().focus().toggleHeading({ level: 2 }).run();
+                            }
                           }}
                           className={`w-full p-2 text-left hover:bg-gray-50 rounded transition-colors ${
                             editor?.isActive('heading', { level: 2 }) ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'text-gray-600 hover:bg-gray-100'
@@ -1752,8 +1762,13 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                           <span className="font-semibold text-base">H2</span> - Subtítulo
                         </button>
                         <button
-                          onClick={() => {
-                            editor?.chain().focus().setParagraph().run();
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (editor) {
+                              console.log('Aplicando Parágrafo:', editor.isActive('paragraph'));
+                              editor.chain().focus().setParagraph().run();
+                            }
                           }}
                           className={`w-full p-2 text-left hover:bg-gray-50 rounded transition-colors ${
                             editor?.isActive('paragraph') ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'text-gray-600 hover:bg-gray-100'
