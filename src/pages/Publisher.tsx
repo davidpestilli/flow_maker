@@ -98,7 +98,9 @@ const Publisher = ({
     viewingFlow,
     setViewingFlow,
     shareModalFlow,
-    setShareModalFlow
+    setShareModalFlow,
+    viewingDocument,
+    setViewingDocument
   } = usePublisherState();
 
   // 🆕 ESTADOS DE PASTA
@@ -278,7 +280,7 @@ const Publisher = ({
 
   const handleViewDocument = (document: PublishedDocument) => {
     console.log('Abrindo modal de visualização para documento:', document.title);
-    publisherState.setViewingDocument(document);
+    setViewingDocument(document);
   };
 
   const handleShareDocument = (document: PublishedDocument) => {
@@ -503,8 +505,8 @@ const Publisher = ({
 
         {/* Modal do Visualizador de Documentos HTML */}
         <HtmlDocumentViewerModal
-          viewingDocument={publisherState.viewingDocument}
-          onClose={() => publisherState.setViewingDocument(null)}
+          viewingDocument={viewingDocument}
+          onClose={() => setViewingDocument(null)}
         />
 
       </div>
