@@ -290,7 +290,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = () => {
   // Handlers básicos
   const handleNewDocument = () => {
     const newDoc: DocumentData = {
-      id: HtmlDocumentService.generateDocumentId(),
+      // ID será gerado automaticamente pelo PostgreSQL
       title: 'Novo Documento',
       content: '<h1>Novo Documento</h1><p>Comece a escrever aqui...</p>',
       description: '',
@@ -314,7 +314,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = () => {
 
   const handleApplyTemplate = (template: typeof documentTemplates[0]) => {
     const newDoc: DocumentData = {
-      id: HtmlDocumentService.generateDocumentId(),
+      // ID será gerado automaticamente pelo PostgreSQL
       title: template.title,
       content: template.content.trim(),
       description: template.description,

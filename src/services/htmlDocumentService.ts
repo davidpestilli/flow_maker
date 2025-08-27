@@ -17,7 +17,7 @@ export interface HtmlDocumentData {
   word_count?: number;
   character_count?: number;
   reading_time_minutes?: number;
-  settings?: Record<string, any>;
+  settings?: Record<string, unknown>;
 }
 
 export interface HtmlDocumentDetailed extends HtmlDocumentData {
@@ -79,12 +79,13 @@ export class HtmlDocumentService {
           document: data
         };
       } else {
-        // Insert novo documento
-        docToSave.created_at = new Date().toISOString();
+        // Insert novo documento - remove ID para deixar PostgreSQL gerar UUID automaticamente
+        const { id: _, ...docWithoutId } = docToSave;
+        docWithoutId.created_at = new Date().toISOString();
         
         const { data, error } = await supabase
           .from('html_documents')
-          .insert(docToSave)
+          .insert(docWithoutId)
           .select('*')
           .single();
 
@@ -454,10 +455,16 @@ export class HtmlDocumentService {
   }
 
   /**
-   * Utilitário para gerar ID único para novos documentos
+   * Utilitário para gerar UUID válido para novos documentos
+   * Compatible with PostgreSQL UUID format
    */
   static generateDocumentId(): string {
-    return `doc-${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
+    // Generate a valid UUID v4 format
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+      const r = Math.random() * 16 | 0;
+      const v = c == 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
   }
 
   /**
