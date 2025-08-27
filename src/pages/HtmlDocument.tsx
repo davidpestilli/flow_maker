@@ -1735,16 +1735,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                             e.preventDefault();
                             e.stopPropagation();
                             if (editor) {
-                              console.log('Aplicando H1:', editor.isActive('heading', { level: 1 }));
-                              console.log('Editor canExecute H1:', editor.can().toggleHeading({ level: 1 }));
-                              const result = editor.chain().focus().toggleHeading({ level: 1 }).run();
-                              console.log('H1 command result:', result);
-                              
-                              // Forçar atualização visual
-                              setTimeout(() => {
-                                console.log('H1 após comando:', editor.isActive('heading', { level: 1 }));
-                                console.log('HTML atual:', editor.getHTML());
-                              }, 100);
+                              editor.chain().focus().toggleHeading({ level: 1 }).run();
                             }
                           }}
                           className={`w-full p-2 text-left hover:bg-gray-50 rounded transition-colors ${
@@ -1758,16 +1749,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                             e.preventDefault();
                             e.stopPropagation();
                             if (editor) {
-                              console.log('Aplicando H2:', editor.isActive('heading', { level: 2 }));
-                              console.log('Editor canExecute H2:', editor.can().toggleHeading({ level: 2 }));
-                              const result = editor.chain().focus().toggleHeading({ level: 2 }).run();
-                              console.log('H2 command result:', result);
-                              
-                              // Forçar atualização visual
-                              setTimeout(() => {
-                                console.log('H2 após comando:', editor.isActive('heading', { level: 2 }));
-                                console.log('HTML atual:', editor.getHTML());
-                              }, 100);
+                              editor.chain().focus().toggleHeading({ level: 2 }).run();
                             }
                           }}
                           className={`w-full p-2 text-left hover:bg-gray-50 rounded transition-colors ${
@@ -1781,16 +1763,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                             e.preventDefault();
                             e.stopPropagation();
                             if (editor) {
-                              console.log('Aplicando Parágrafo:', editor.isActive('paragraph'));
-                              console.log('Editor canExecute Paragraph:', editor.can().setParagraph());
-                              const result = editor.chain().focus().setParagraph().run();
-                              console.log('Paragraph command result:', result);
-                              
-                              // Forçar atualização visual
-                              setTimeout(() => {
-                                console.log('Parágrafo após comando:', editor.isActive('paragraph'));
-                                console.log('HTML atual:', editor.getHTML());
-                              }, 100);
+                              editor.chain().focus().setParagraph().run();
                             }
                           }}
                           className={`w-full p-2 text-left hover:bg-gray-50 rounded transition-colors ${
