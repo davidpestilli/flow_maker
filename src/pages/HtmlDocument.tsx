@@ -147,9 +147,18 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
 
   // Fechar dropdowns quando clicar fora
   useEffect(() => {
-    const handleClickOutside = () => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      
+      // Não fechar se clicou dentro de um dropdown
+      if (target.closest('.dropdown-container')) {
+        return;
+      }
+      
       setShowColorPicker(false);
       setShowFontPicker(false);
+      setShowFontSizePicker(false);
+      setShowIconPicker(false);
     };
 
     document.addEventListener('click', handleClickOutside);
@@ -1581,11 +1590,14 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                       </div>
                       
                       {/* Seletor de fonte */}
-                      <div className="relative">
+                      <div className="relative dropdown-container">
                         <label className="block text-sm font-medium text-gray-700 mb-1">Fonte</label>
                         <div className="relative">
                           <button
-                            onClick={() => setShowFontPicker(!showFontPicker)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowFontPicker(!showFontPicker);
+                            }}
                             className="w-full p-2 border border-gray-300 rounded-md bg-white text-left hover:border-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 flex items-center justify-between"
                           >
                             <div className="flex items-center space-x-2">
@@ -1619,11 +1631,14 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                       </div>
                       
                       {/* Seletor de cor */}
-                      <div className="relative">
+                      <div className="relative dropdown-container">
                         <label className="block text-sm font-medium text-gray-700 mb-1">Cor do Texto</label>
                         <div className="relative">
                           <button
-                            onClick={() => setShowColorPicker(!showColorPicker)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowColorPicker(!showColorPicker);
+                            }}
                             className="w-full p-2 border border-gray-300 rounded-md bg-white hover:border-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 flex items-center space-x-2"
                           >
                             <Palette size={16} className="text-gray-500" />
@@ -1672,11 +1687,14 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                       </div>
 
                       {/* Seletor de tamanho de fonte */}
-                      <div className="relative">
+                      <div className="relative dropdown-container">
                         <label className="block text-sm font-medium text-gray-700 mb-1">Tamanho da Fonte</label>
                         <div className="relative">
                           <button
-                            onClick={() => setShowFontSizePicker(!showFontSizePicker)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowFontSizePicker(!showFontSizePicker);
+                            }}
                             className="w-full p-2 border border-gray-300 rounded-md bg-white text-left hover:border-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 flex items-center justify-between"
                           >
                             <div className="flex items-center space-x-2">
@@ -1746,11 +1764,14 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                       </div>
                       
                       {/* Seção de Ícones */}
-                      <div className="relative">
+                      <div className="relative dropdown-container">
                         <label className="block text-sm font-medium text-gray-700 mb-1">Ícones</label>
                         <div className="relative">
                           <button
-                            onClick={() => setShowIconPicker(!showIconPicker)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowIconPicker(!showIconPicker);
+                            }}
                             className="w-full p-2 border border-gray-300 rounded-md bg-white hover:border-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 flex items-center space-x-2"
                           >
                             <span className="text-lg">😊</span>
