@@ -235,8 +235,53 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
         
         {/* Conteúdo do documento */}
         <div className="flex-1 overflow-y-auto p-6">
+          <style>{`
+            .html-document-viewer h1 { 
+              font-size: 2.25rem !important; 
+              font-weight: bold !important; 
+              line-height: 2.5rem !important; 
+              margin: 2rem 0 1rem 0 !important; 
+              color: #1f2937 !important; 
+              display: block !important;
+              border: 2px solid #3b82f6 !important;
+              padding: 0.5rem !important;
+              background: #eff6ff !important;
+            }
+            .html-document-viewer h2 { 
+              font-size: 1.875rem !important; 
+              font-weight: 600 !important; 
+              line-height: 2.25rem !important; 
+              margin: 1.5rem 0 0.75rem 0 !important; 
+              color: #374151 !important; 
+              display: block !important;
+              border: 2px solid #10b981 !important;
+              padding: 0.5rem !important;
+              background: #ecfdf5 !important;
+            }
+            .html-document-viewer h3 { 
+              font-size: 1.5rem !important; 
+              font-weight: 600 !important; 
+              line-height: 2rem !important; 
+              margin: 1.25rem 0 0.5rem 0 !important; 
+              color: #4b5563 !important; 
+              display: block !important;
+              border: 2px solid #f59e0b !important;
+              padding: 0.5rem !important;
+              background: #fffbeb !important;
+            }
+            .html-document-viewer p { 
+              margin-bottom: 1rem !important; 
+              line-height: 1.75 !important; 
+              font-size: 1rem !important;
+              color: #374151 !important;
+              min-height: 1.5rem !important;
+            }
+            .html-document-viewer > :first-child { 
+              margin-top: 0 !important; 
+            }
+          `}</style>
           <div 
-            className="prose prose-lg max-w-none"
+            className="prose prose-lg max-w-none html-document-viewer"
             style={{
               fontSize: '16px',
               lineHeight: '1.7',
