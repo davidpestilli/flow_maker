@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import type { Node, Edge } from "reactflow";
 import { FlowService } from '../services/flowService';
+import { HtmlDocumentService } from '../services/htmlDocumentService';
 import type { Folder } from '../types/folderTypes';
 import { useTemplateLogic } from './useTemplateLogic';
 import type { PublishedDocument } from '../types/publishedDocument';
@@ -771,6 +772,58 @@ export const useAppState = () => {
     };
 
     loadInitialFlows();
+  }, []);
+
+  // Carregar documentos iniciais do Supabase
+  useEffect(() => {
+    const loadInitialDocuments = async () => {
+      try {
+        const result = await HtmlDocumentService.loadUserDocuments();
+        if (result.success && result.documents && result.documents.length > 0) {
+          const supabaseDocuments: PublishedDocument[] = result.documents.map(doc => ({
+            id: doc.id!,
+            title: doc.title,
+            content: doc.content,
+            description: doc.description || '',
+            tags: doc.tags || [],
+            template_id: doc.template_id,
+            is_public: doc.is_public || false,
+            published_at: doc.published_at,
+            folder_id: doc.folder_id,
+            user_id: doc.user_id,
+            created_at: doc.created_at,
+            updated_at: doc.updated_at,
+            word_count: doc.word_count,
+            character_count: doc.character_count,
+            reading_time_minutes: doc.reading_time_minutes,
+            settings: doc.settings,
+            publishedAt: doc.published_at ? new Date(doc.published_at) : new Date(doc.created_at || Date.now()),
+            folderId: doc.folder_id || null,
+            isPublic: doc.is_public || false
+          }));
+          
+          // Mesclar com localStorage (Supabase tem prioridade)
+          setPublishedDocuments(prev => {
+            const localOnly = prev.filter(localDoc => 
+              !supabaseDocuments.some(supaDoc => supaDoc.id === localDoc.id)
+            );
+            const mergedDocuments = [...supabaseDocuments, ...localOnly];
+            
+            // Atualizar localStorage com dados mesclados
+            localStorage.setItem('publishedDocuments', JSON.stringify(mergedDocuments));
+            
+            return mergedDocuments;
+          });
+          
+          console.log(`📊 ${supabaseDocuments.length} documentos carregados do Supabase`);
+        }
+      } catch (error) {
+        console.error('❌ Erro ao carregar documentos iniciais:', error);
+        // Continuar usando localStorage em caso de erro
+      }
+    };
+
+    loadInitialDocuments();
   }, []);
 
   return {
