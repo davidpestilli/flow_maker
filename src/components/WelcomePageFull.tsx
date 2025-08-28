@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AuthModal } from './auth/AuthModal';
+import FooterShadowFlow from './FooterShadowFlow';
 
 export const WelcomePageFull: React.FC = () => {
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -148,14 +149,13 @@ export const WelcomePageFull: React.FC = () => {
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="bg-gray-50 border-t border-gray-200 py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <p className="text-gray-500">
-            © 2024 Flow Creator. Criado com ❤️ para organizar suas ideias.
-          </p>
-        </div>
-      </footer>
+      {/* Footer ShadowFlow */}
+      <FooterShadowFlow 
+        projectName="FlowMaker" 
+        techStack={["React", "TypeScript", "Supabase", "TipTap", "ReactFlow"]}
+        showTechStack={true}
+        className="border-t border-gray-200 py-12"
+      />
 
       {/* Auth Modal */}
       <AuthModal

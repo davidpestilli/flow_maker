@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import type { Node, Edge } from 'reactflow';
 import InteractiveFlowViewer from '../components/InteractiveFlowViewer';
 import { FlowService } from '../services/flowService';
+import FooterShadowFlow from '../components/FooterShadowFlow';
 
 interface PublicFlow {
   id: string;
@@ -280,14 +281,14 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
           isSubFlow={false}
         />
         
-        {/* Marca d'água discreta */}
-        <div className="absolute bottom-4 right-4 z-10">
-          <div className="bg-white/90 backdrop-blur-sm rounded-lg px-3 py-2 shadow-sm border border-gray-200">
-            <p className="text-xs text-gray-500 flex items-center space-x-1">
-              <span>Criado com</span>
-              <span className="font-semibold text-blue-600">Flow Creator</span>
-            </p>
-          </div>
+        {/* Footer ShadowFlow fixo no bottom */}
+        <div className="absolute bottom-0 left-0 right-0 z-10">
+          <FooterShadowFlow 
+            projectName="FlowMaker" 
+            techStack={["React", "TypeScript", "Supabase", "TipTap", "ReactFlow"]}
+            showTechStack={true}
+            className="mt-0"
+          />
         </div>
       </div>
 

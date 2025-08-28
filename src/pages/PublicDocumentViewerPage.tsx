@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { HtmlDocumentService, type HtmlDocumentDetailed } from '../services/htmlDocumentService';
 import { ArrowLeft, Clock, FileText, Tag, Calendar, Eye, X, ZoomIn } from 'lucide-react';
+import FooterShadowFlow from '../components/FooterShadowFlow';
 
 interface PublicDocumentViewerPageProps {
   documentId: string;
@@ -469,20 +470,18 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
           />
         </article>
 
-        {/* Footer */}
-        <footer className="mt-8 text-center text-gray-500 text-sm">
+        {/* Info do documento */}
+        <div className="mt-8 text-center text-gray-500 text-sm border-t border-gray-200 pt-4">
           <p>Documento público • Visualizado em {new Date().toLocaleDateString()}</p>
-          <p className="mt-2">
-            <a href="#" className="text-blue-600 hover:underline">
-              Criado com FlowMaker
-            </a>
-          </p>
-          <p className="mt-4 text-xs border-t border-gray-200 pt-4">
-            <span className="text-gray-400">Powered by</span>{' '}
-            <span className="font-semibold text-gray-600">ShadowFlow Technologies</span>
-          </p>
-        </footer>
+        </div>
       </main>
+
+      {/* Footer ShadowFlow */}
+      <FooterShadowFlow 
+        projectName="FlowMaker" 
+        techStack={["React", "TypeScript", "Supabase", "TipTap", "ReactFlow"]}
+        showTechStack={true}
+      />
 
       {/* Lightbox para expansão de imagens */}
       {expandedImage && (
