@@ -11,7 +11,6 @@ import Placeholder from '@tiptap/extension-placeholder';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyle } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
-import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
 import ListItem from '@tiptap/extension-list-item';
 import BulletList from '@tiptap/extension-bullet-list';
@@ -19,8 +18,10 @@ import OrderedList from '@tiptap/extension-ordered-list';
 import FontFamily from '@tiptap/extension-font-family';
 import FontSize from '@tiptap/extension-font-size';
 import Heading from '@tiptap/extension-heading';
-import { Video as VideoExtension } from '../extensions/VideoExtension';
+import { EnhancedImage } from '../extensions/EnhancedImageExtension';
+import { EnhancedVideo } from '../extensions/EnhancedVideoExtension';
 import CustomPromptHelpModal from '../components/CustomPromptHelpModal';
+import MediaControlsPanel from '../components/MediaControlsPanel';
 
 interface HtmlDocumentProps {
   onPublishDocument?: (document: HtmlDocumentDetailed) => void;
@@ -47,6 +48,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
   const [customPrompt, setCustomPrompt] = useState('');
   const [isProcessingAI, setIsProcessingAI] = useState(false);
   const [showCustomPromptHelp, setShowCustomPromptHelp] = useState(false);
+  const [showMediaControls, setShowMediaControls] = useState(true); // Mostrar por padrão para demonstrar as funcionalidades
   
   // Estados de templates
   const [showTemplates, setShowTemplates] = useState(false);
@@ -79,6 +81,8 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
     extensions: [
       StarterKit.configure({
         // Remover extensões padrão para usar configurações customizadas
+        image: false,
+        video: false,
         link: false,
         bulletList: false,
         orderedList: false,
@@ -114,23 +118,22 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
         },
       }),
       ListItem,
-      Image.configure({
-        HTMLAttributes: {
-          class: 'max-w-full h-auto rounded-lg shadow-sm',
-        },
-      }),
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
           class: 'text-blue-600 underline hover:text-blue-800 cursor-pointer',
         },
       }),
-      VideoExtension.configure({
-        HTMLAttributes: {
-          class: 'rounded-lg shadow-sm',
-          controls: true,
-          style: 'max-width: 100%; height: auto; margin: 1rem 0;'
-        },
+      // Extensões melhoradas para mídia com controles avançados - no final para prioridade
+      EnhancedImage.configure({
+        allowResize: true,
+        allowCaption: true,
+        allowFloat: true,
+      }),
+      EnhancedVideo.configure({
+        allowResize: true,
+        allowCaption: true,
+        allowFloat: true,
       }),
     ],
     content: '<h1>Novo Documento</h1><p>Comece a escrever aqui...</p>',
@@ -145,6 +148,21 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
   useEffect(() => {
     loadUserDocuments();
   }, []);
+
+  // Sincronizar currentDocument com editor quando ambos estão disponíveis
+  useEffect(() => {
+    if (editor && currentDocument && currentDocument.content && currentDocument.id) {
+      console.log('📝 SETTING CONTENT to editor:', {
+        docId: currentDocument.id,
+        hasVideo: currentDocument.content.includes('enhanced-video'),
+        contentPreview: currentDocument.content.substring(0, 200),
+        editorDestroyed: editor.isDestroyed
+      });
+      setTimeout(() => {
+        editor.commands.setContent(currentDocument.content);
+      }, 150);
+    }
+  }, [editor, currentDocument?.id]); // Use ID instead of content to avoid loops
 
   // Fechar dropdowns quando clicar fora
   useEffect(() => {
@@ -847,7 +865,9 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
     
     // Atualizar conteúdo do editor Tiptap
     if (editor) {
-      editor.commands.setContent(newDoc.content);
+      setTimeout(() => {
+        editor.commands.setContent(newDoc.content);
+      }, 100);
     }
     
     setIsEditing(true);
@@ -871,7 +891,9 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
     
     // Atualizar conteúdo do editor Tiptap
     if (editor) {
-      editor.commands.setContent(newDoc.content);
+      setTimeout(() => {
+        editor.commands.setContent(newDoc.content);
+      }, 100);
     }
     
     setIsEditing(true);
@@ -1006,8 +1028,16 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
       setUploadProgress(100);
 
       if (result.success && result.imageUrl) {
-        // Inserir imagem no editor com URL permanente do Supabase
-        editor.chain().focus().setImage({ src: result.imageUrl }).run();
+        // Inserir imagem melhorada no editor com URL permanente do Supabase
+        editor.chain().focus().setEnhancedImage({ 
+          src: result.imageUrl,
+          alt: file.name,
+          caption: '',
+          align: 'center',
+          borderRadius: 8,
+          shadow: false,
+          opacity: 100
+        }).run();
         console.log('✅ Upload de imagem concluído:', result.imageUrl);
         
         // Limpar progresso após um breve delay
@@ -1062,10 +1092,18 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
       setUploadProgress(100);
 
       if (result.success && result.videoUrl) {
-        // Inserir vídeo usando a extensão customizada
-        editor.chain().focus().setVideo({
+        // Inserir vídeo melhorado usando a extensão customizada
+        editor.chain().focus().setEnhancedVideo({
           src: result.videoUrl,
-          type: file.type
+          type: file.type,
+          caption: '',
+          align: 'center',
+          borderRadius: 8,
+          shadow: false,
+          controls: true,
+          autoplay: false,
+          loop: false,
+          muted: false
         }).run();
         console.log('✅ Upload de vídeo concluído:', result.videoUrl);
         
@@ -1288,7 +1326,10 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                           setCurrentDocument(doc);
                           setTitle(doc.title);
                           if (editor) {
-                            editor.commands.setContent(doc.content);
+                            // Delay para garantir que o editor está pronto
+                            setTimeout(() => {
+                              editor.commands.setContent(doc.content);
+                            }, 100);
                           }
                           setIsEditing(true);
                         }}
@@ -2019,6 +2060,17 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                         <p>• Imagens: JPG, PNG, GIF, WebP, SVG</p>
                         <p>• Vídeos: MP4, WebM, MOV, OGG</p>
                         <p>• Imagens: até 10MB | Vídeos: até 100MB</p>
+                      </div>
+
+                      {/* Painel de controles de mídia */}
+                      <div className="mt-4">
+                        <MediaControlsPanel 
+                          isVisible={showMediaControls}
+                          onClose={() => setShowMediaControls(false)}
+                        />
+                      </div>
+                      
+                      <div className="text-xs text-gray-500 mt-2">
                         <p>• ✅ Armazenamento permanente no Supabase</p>
                       </div>
                     </div>
