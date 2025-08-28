@@ -1,6 +1,6 @@
 // pages/HtmlDocument.tsx - Editor de Documentos HTML Ricos
 import React, { useState, useRef, useEffect } from 'react';
-import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2 } from 'lucide-react';
+import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2, Link, LinkIcon } from 'lucide-react';
 import { ImageOperations } from '../services/FlowServiceFiles/imageOperations';
 import { VideoOperations } from '../services/FlowServiceFiles/videoOperations';
 import { HtmlDocumentService, type HtmlDocumentDetailed } from '../services/htmlDocumentService';
@@ -11,7 +11,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyle } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
-import Link from '@tiptap/extension-link';
+import TiptapLink from '@tiptap/extension-link';
 import ListItem from '@tiptap/extension-list-item';
 import BulletList from '@tiptap/extension-bullet-list';
 import OrderedList from '@tiptap/extension-ordered-list';
@@ -75,6 +75,12 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   const [showIconPicker, setShowIconPicker] = useState(false);
   const [showFontPicker, setShowFontPicker] = useState(false);
   const [showFontSizePicker, setShowFontSizePicker] = useState(false);
+  
+  // Estados para link
+  const [showLinkModal, setShowLinkModal] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
+  const [linkText, setLinkText] = useState('');
+  const [isEditingLink, setIsEditingLink] = useState(false);
 
   // Refs
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -123,7 +129,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
         },
       }),
       ListItem,
-      Link.configure({
+      TiptapLink.configure({
         openOnClick: false,
         HTMLAttributes: {
           class: 'text-blue-600 underline hover:text-blue-800 cursor-pointer',
@@ -186,6 +192,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
       setShowFontPicker(false);
       setShowFontSizePicker(false);
       setShowIconPicker(false);
+      setShowLinkModal(false);
     };
 
     document.addEventListener('click', handleClickOutside);
@@ -258,6 +265,76 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
     } finally {
       setIsDeleting(false);
     }
+  };
+
+  // Funções para gerenciamento de links
+  const handleOpenLinkModal = () => {
+    const { from, to } = editor.state.selection;
+    const selectedText = editor.state.doc.textBetween(from, to);
+    
+    // Verificar se já existe um link selecionado
+    const linkAttrs = editor.getAttributes('link');
+    
+    if (linkAttrs.href) {
+      // Editando link existente
+      setIsEditingLink(true);
+      setLinkUrl(linkAttrs.href);
+      setLinkText(selectedText || linkAttrs.href);
+    } else {
+      // Criando novo link
+      setIsEditingLink(false);
+      setLinkUrl('');
+      setLinkText(selectedText);
+    }
+    
+    setShowLinkModal(true);
+  };
+
+  const handleSaveLink = () => {
+    if (!linkUrl.trim()) {
+      alert('Por favor, insira uma URL válida');
+      return;
+    }
+
+    // Validação básica de URL
+    let validUrl = linkUrl.trim();
+    if (!validUrl.startsWith('http://') && !validUrl.startsWith('https://') && !validUrl.startsWith('mailto:')) {
+      validUrl = 'https://' + validUrl;
+    }
+
+    const { from, to } = editor.state.selection;
+    const selectedText = editor.state.doc.textBetween(from, to);
+
+    if (isEditingLink) {
+      // Atualizar link existente
+      editor.chain().focus().updateAttributes('link', { href: validUrl }).run();
+    } else {
+      // Criar novo link
+      if (selectedText) {
+        // Há texto selecionado - transformar em link
+        editor.chain().focus().toggleLink({ href: validUrl }).run();
+      } else if (linkText.trim()) {
+        // Não há texto selecionado - inserir texto com link
+        editor.chain().focus().insertContent(`<a href="${validUrl}">${linkText.trim()}</a>`).run();
+      } else {
+        // Usar URL como texto do link
+        editor.chain().focus().insertContent(`<a href="${validUrl}">${validUrl}</a>`).run();
+      }
+    }
+
+    handleCloseLinkModal();
+  };
+
+  const handleRemoveLink = () => {
+    editor.chain().focus().unsetLink().run();
+    handleCloseLinkModal();
+  };
+
+  const handleCloseLinkModal = () => {
+    setShowLinkModal(false);
+    setLinkUrl('');
+    setLinkText('');
+    setIsEditingLink(false);
   };
 
   // Templates inspiradores
@@ -1667,6 +1744,16 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                         >
                           <Strikethrough size={16} />
                         </button>
+
+                        <button
+                          onClick={handleOpenLinkModal}
+                          className={`p-2 rounded hover:bg-gray-100 ${
+                            editor.isActive('link') ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                          }`}
+                          title="Inserir/Editar Link"
+                        >
+                          <LinkIcon size={16} />
+                        </button>
                       </div>
                       
                       {/* Botões de alinhamento */}
@@ -2503,6 +2590,95 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
         onClose={() => setShowCustomPromptHelp(false)}
         onSelectPrompt={(prompt) => setCustomPrompt(prompt)}
       />
+
+      {/* Modal de Link */}
+      {showLinkModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-900">
+                  {isEditingLink ? 'Editar Link' : 'Inserir Link'}
+                </h3>
+                <button
+                  onClick={handleCloseLinkModal}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    URL do Link
+                  </label>
+                  <input
+                    type="url"
+                    value={linkUrl}
+                    onChange={(e) => setLinkUrl(e.target.value)}
+                    placeholder="https://exemplo.com"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    autoFocus
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Insira uma URL completa (ex: https://google.com) ou apenas o domínio
+                  </p>
+                </div>
+
+                {!isEditingLink && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Texto do Link (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      value={linkText}
+                      onChange={(e) => setLinkText(e.target.value)}
+                      placeholder="Texto que aparecerá como link"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      {linkText ? 'Será criado um link com este texto' : 'Se vazio, usará a URL como texto do link'}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-between items-center mt-6">
+                <div>
+                  {isEditingLink && (
+                    <button
+                      onClick={handleRemoveLink}
+                      className="px-4 py-2 text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                    >
+                      Remover Link
+                    </button>
+                  )}
+                </div>
+                
+                <div className="flex gap-3">
+                  <button
+                    onClick={handleCloseLinkModal}
+                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={handleSaveLink}
+                    disabled={!linkUrl.trim()}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  >
+                    {isEditingLink ? 'Atualizar' : 'Inserir'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

@@ -431,14 +431,17 @@ const App: React.FC = () => {
  */
 const AppWithAuth: React.FC = () => {
   const { user, loading, isFirstLogin, clearFirstLogin } = useAuth();
-  const [currentRoute, setCurrentRoute] = useState<'creator' | 'publisher' | 'htmldocument' | 'public-view'>('creator');
+  const [currentRoute, setCurrentRoute] = useState<'creator' | 'publisher' | 'htmldocument' | 'public-view' | 'public-document-view'>('creator');
   const [publicFlowId, setPublicFlowId] = useState<string | null>(null);
+  const [publicDocumentId, setPublicDocumentId] = useState<string | null>(null);
   const [showWelcomeMessage, setShowWelcomeMessage] = useState(false);
 
   // Verificar se é uma URL pública
   useEffect(() => {
     const checkRoute = () => {
       const hash = window.location.hash;
+      
+      // Padrões para flows públicos
       const viewPatterns = [
         /#\/view\/(.+)/, 
         /\?\/view\/(.+)/, 
@@ -451,6 +454,25 @@ const AppWithAuth: React.FC = () => {
           const flowId = match[1];
           setCurrentRoute('public-view');
           setPublicFlowId(flowId);
+          setPublicDocumentId(null);
+          return;
+        }
+      }
+      
+      // Padrões para documentos públicos
+      const documentViewPatterns = [
+        /#\/view-document\/(.+)/, 
+        /\?\/view-document\/(.+)/, 
+        /#view-document\/(.+)/, 
+      ];
+      
+      for (const pattern of documentViewPatterns) {
+        const match = hash.match(pattern);
+        if (match && match[1]) {
+          const documentId = match[1];
+          setCurrentRoute('public-document-view');
+          setPublicDocumentId(documentId);
+          setPublicFlowId(null);
           return;
         }
       }
@@ -458,6 +480,7 @@ const AppWithAuth: React.FC = () => {
       // Reset para creator se não for URL pública
       setCurrentRoute('creator');
       setPublicFlowId(null);
+      setPublicDocumentId(null);
     };
 
     checkRoute();
@@ -510,6 +533,20 @@ const AppWithAuth: React.FC = () => {
         onClose={() => {
           setCurrentRoute('creator');
           setPublicFlowId(null);
+          window.location.hash = '';
+        }}
+      />
+    );
+  }
+
+  // URLs de documentos públicos sempre funcionam, mesmo sem login
+  if (currentRoute === 'public-document-view' && publicDocumentId) {
+    return (
+      <PublicDocumentViewerPage 
+        documentId={publicDocumentId} 
+        onClose={() => {
+          setCurrentRoute('creator');
+          setPublicDocumentId(null);
           window.location.hash = '';
         }}
       />
