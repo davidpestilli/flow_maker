@@ -52,58 +52,86 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
     }
   }, [expandedImage, handleCloseLightbox]);
 
-  // Tornar imagens clicáveis após carregamento do documento
+  // Configurar lightbox para o conteúdo do modal usando event delegation
   useEffect(() => {
     if (viewingDocument?.content) {
-      console.log('🖼️ [Modal] Configurando lightbox para imagens...');
+      console.log('🖼️ [Modal] Configurando lightbox para imagens no modal...');
+      
       const timer = setTimeout(() => {
-        const iframe = window.document.getElementById('document-preview-iframe') as HTMLIFrameElement;
-        if (iframe && iframe.contentDocument) {
-          // Remover event listeners existentes primeiro
-          const existingImages = iframe.contentDocument.querySelectorAll('img');
-          existingImages.forEach((img) => {
-            // Remover listeners anteriores clonando o elemento
-            const newImg = img.cloneNode(true);
-            img.parentNode?.replaceChild(newImg, img);
-          });
+        const modalContent = window.document.querySelector('.html-document-viewer');
+        if (modalContent) {
+          const images = modalContent.querySelectorAll('img');
+          console.log(`🖼️ [Modal] Encontradas ${images.length} imagens no modal`);
           
-          // Agora adicionar click handlers para todas as imagens
-          const images = iframe.contentDocument.querySelectorAll('img');
-          console.log(`🖼️ [Modal] Encontradas ${images.length} imagens no iframe`);
-          images.forEach((img, index) => {
-            // Adicionar estilo de cursor pointer e hover
+          // Aplicar estilos às imagens
+          images.forEach((img) => {
             img.style.cursor = 'pointer';
             img.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
-            
-            // Adicionar efeitos hover
-            const handleMouseEnter = () => {
-              img.style.opacity = '0.9';
-              img.style.transform = 'scale(1.02)';
-            };
-            
-            const handleMouseLeave = () => {
-              img.style.opacity = '1';
-              img.style.transform = 'scale(1)';
-            };
-            
-            const handleClick = (e: Event) => {
-              e.preventDefault();
-              console.log(`🖼️ [Modal] Imagem ${index + 1} clicada:`, img.src);
-              if (handleImageClickRef.current) {
-                handleImageClickRef.current(img.src, img.alt || '');
-              }
-            };
-            
-            img.addEventListener('mouseenter', handleMouseEnter);
-            img.addEventListener('mouseleave', handleMouseLeave);
-            img.addEventListener('click', handleClick);
           });
+
+          // Event delegation no modal content (scoped to modal only)
+          const handleModalClick = (e: Event) => {
+            const target = e.target as HTMLElement;
+            if (target.tagName === 'IMG') {
+              // Verificar se a imagem está dentro do conteúdo do modal
+              const modalContent = target.closest('.html-document-viewer');
+              if (modalContent) {
+                e.preventDefault();
+                e.stopPropagation(); // Evitar conflito com outros listeners
+                const img = target as HTMLImageElement;
+                console.log('🖼️ [Modal] Imagem clicada via delegation:', img.src);
+                if (handleImageClickRef.current) {
+                  handleImageClickRef.current(img.src, img.alt || '');
+                }
+              }
+            }
+          };
+
+          const handleModalMouseOver = (e: Event) => {
+            const target = e.target as HTMLElement;
+            if (target.tagName === 'IMG') {
+              const modalContent = target.closest('.html-document-viewer');
+              if (modalContent) {
+                const img = target as HTMLImageElement;
+                img.style.cursor = 'pointer';
+                img.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+                img.style.opacity = '0.9';
+                img.style.transform = 'scale(1.02)';
+              }
+            }
+          };
+
+          const handleModalMouseOut = (e: Event) => {
+            const target = e.target as HTMLElement;
+            if (target.tagName === 'IMG') {
+              const modalContent = target.closest('.html-document-viewer');
+              if (modalContent) {
+                const img = target as HTMLImageElement;
+                img.style.opacity = '1';
+                img.style.transform = 'scale(1)';
+              }
+            }
+          };
+
+          // Adicionar event listeners no conteúdo do modal
+          modalContent.addEventListener('click', handleModalClick);
+          modalContent.addEventListener('mouseover', handleModalMouseOver);
+          modalContent.addEventListener('mouseout', handleModalMouseOut);
+
+          // Cleanup function
+          return () => {
+            modalContent.removeEventListener('click', handleModalClick);
+            modalContent.removeEventListener('mouseover', handleModalMouseOver);
+            modalContent.removeEventListener('mouseout', handleModalMouseOut);
+          };
         }
-      }, 500); // Delay maior para garantir que o iframe carregou
+      }, 200); // Delay menor pois não precisa aguardar iframe
       
-      return () => clearTimeout(timer);
+      return () => {
+        clearTimeout(timer);
+      };
     }
-  }, [viewingDocument?.content]); // Removendo handleImageClick da dependência
+  }, [viewingDocument?.content]);
 
   // Handler para download HTML
   const handleDownloadHtml = async () => {

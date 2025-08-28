@@ -19,6 +19,12 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
   
   // Ref para a função de click da imagem
   const handleImageClickRef = useRef<(src: string, alt: string) => void>();
+  
+  // Ref para evitar configuração múltipla do lightbox
+  const lightboxConfiguredRef = useRef<boolean>(false);
+  
+  // Ref para evitar duplo carregamento
+  const loadedRef = useRef<string | null>(null);
 
   // Funções do lightbox
   const handleImageClick = useCallback((src: string, alt: string = '') => {
@@ -54,60 +60,101 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
     }
   }, [expandedImage, handleCloseLightbox]);
 
-  // Tornar imagens clicáveis após carregamento do documento
+  // Configurar lightbox usando event delegation - executa apenas uma vez
+  useEffect(() => {
+    // Evitar configuração múltipla
+    if (lightboxConfiguredRef.current) {
+      console.log('🖼️ Lightbox já configurado, ignorando...');
+      return;
+    }
+    
+    console.log('🖼️ Configurando event delegation para lightbox...');
+    lightboxConfiguredRef.current = true;
+    
+    const handleContainerClick = (e: Event) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'IMG') {
+        // Verificar se a imagem está dentro do conteúdo do documento público
+        const publicContent = target.closest('.public-document-content');
+        if (publicContent) {
+          e.preventDefault();
+          const img = target as HTMLImageElement;
+          console.log('🖼️ Imagem clicada via delegation:', img.src);
+          if (handleImageClickRef.current) {
+            handleImageClickRef.current(img.src, img.alt || '');
+          }
+        }
+      }
+    };
+
+    const handleContainerMouseOver = (e: Event) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'IMG') {
+        const publicContent = target.closest('.public-document-content');
+        if (publicContent) {
+          const img = target as HTMLImageElement;
+          img.style.cursor = 'pointer';
+          img.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+          img.style.opacity = '0.9';
+          img.style.transform = 'scale(1.02)';
+        }
+      }
+    };
+
+    const handleContainerMouseOut = (e: Event) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'IMG') {
+        const publicContent = target.closest('.public-document-content');
+        if (publicContent) {
+          const img = target as HTMLImageElement;
+          img.style.opacity = '1';
+          img.style.transform = 'scale(1)';
+        }
+      }
+    };
+
+    // Adicionar event listeners no documento para capturar eventos de imagens
+    window.document.addEventListener('click', handleContainerClick);
+    window.document.addEventListener('mouseover', handleContainerMouseOver);
+    window.document.addEventListener('mouseout', handleContainerMouseOut);
+    
+    return () => {
+      console.log('🖼️ Removendo event listeners do lightbox...');
+      lightboxConfiguredRef.current = false;
+      window.document.removeEventListener('click', handleContainerClick);
+      window.document.removeEventListener('mouseover', handleContainerMouseOver);
+      window.document.removeEventListener('mouseout', handleContainerMouseOut);
+    };
+  }, []); // Executa apenas uma vez
+
+  // Aplicar estilos às imagens após carregamento do documento
   useEffect(() => {
     if (document?.content) {
-      console.log('🖼️ Configurando lightbox para imagens...');
+      console.log('🖼️ Aplicando estilos às imagens...');
       const timer = setTimeout(() => {
         const contentContainer = window.document.querySelector('.public-document-content');
         if (contentContainer) {
-          // Remover event listeners existentes primeiro
-          const existingImages = contentContainer.querySelectorAll('img');
-          existingImages.forEach((img) => {
-            // Remover listeners anteriores clonando o elemento
-            const newImg = img.cloneNode(true);
-            img.parentNode?.replaceChild(newImg, img);
-          });
-          
-          // Agora adicionar click handlers para todas as imagens
           const images = contentContainer.querySelectorAll('img');
-          console.log(`🖼️ Encontradas ${images.length} imagens para tornar clicáveis`);
-          images.forEach((img, index) => {
-            // Adicionar estilo de cursor pointer e hover
+          console.log(`🖼️ Encontradas ${images.length} imagens para estilizar`);
+          images.forEach((img) => {
             img.style.cursor = 'pointer';
             img.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
-            
-            // Adicionar efeitos hover
-            const handleMouseEnter = () => {
-              img.style.opacity = '0.9';
-              img.style.transform = 'scale(1.02)';
-            };
-            
-            const handleMouseLeave = () => {
-              img.style.opacity = '1';
-              img.style.transform = 'scale(1)';
-            };
-            
-            const handleClick = (e: Event) => {
-              e.preventDefault();
-              console.log(`🖼️ Imagem ${index + 1} clicada:`, img.src);
-              if (handleImageClickRef.current) {
-                handleImageClickRef.current(img.src, img.alt || '');
-              }
-            };
-            
-            img.addEventListener('mouseenter', handleMouseEnter);
-            img.addEventListener('mouseleave', handleMouseLeave);
-            img.addEventListener('click', handleClick);
           });
         }
-      }, 100); // Pequeno delay para garantir que o DOM foi atualizado
+      }, 100);
       
       return () => clearTimeout(timer);
     }
-  }, [document?.content]); // Removendo handleImageClick da dependência
+  }, [document?.content]);
 
   useEffect(() => {
+    // Evitar duplo carregamento do mesmo documento
+    if (loadedRef.current === documentId) {
+      console.log('🔄 Documento já carregado, ignorando:', documentId);
+      return;
+    }
+
+    console.log('🔄 useEffect de carregamento executado, documentId:', documentId);
     const loadPublicDocument = async () => {
       if (!documentId) {
         setError('ID do documento não fornecido');
@@ -115,6 +162,8 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
         return;
       }
 
+      console.log('📄 Iniciando carregamento do documento:', documentId);
+      loadedRef.current = documentId;
       setLoading(true);
       setError(null);
 
