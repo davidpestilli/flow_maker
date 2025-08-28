@@ -1,6 +1,6 @@
 // pages/HtmlDocument.tsx - Editor de Documentos HTML Ricos
 import React, { useState, useRef, useEffect } from 'react';
-import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette } from 'lucide-react';
+import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle } from 'lucide-react';
 import { ImageOperations } from '../services/FlowServiceFiles/imageOperations';
 import { VideoOperations } from '../services/FlowServiceFiles/videoOperations';
 import { HtmlDocumentService, type HtmlDocumentDetailed } from '../services/htmlDocumentService';
@@ -20,6 +20,7 @@ import FontFamily from '@tiptap/extension-font-family';
 import FontSize from '@tiptap/extension-font-size';
 import Heading from '@tiptap/extension-heading';
 import { Video as VideoExtension } from '../extensions/VideoExtension';
+import CustomPromptHelpModal from '../components/CustomPromptHelpModal';
 
 interface HtmlDocumentProps {
   onPublishDocument?: (document: HtmlDocumentDetailed) => void;
@@ -45,6 +46,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
   // Estados da IA
   const [customPrompt, setCustomPrompt] = useState('');
   const [isProcessingAI, setIsProcessingAI] = useState(false);
+  const [showCustomPromptHelp, setShowCustomPromptHelp] = useState(false);
   
   // Estados de templates
   const [showTemplates, setShowTemplates] = useState(false);
@@ -2053,7 +2055,16 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                       </button>
                       
                       <div className="mt-4 p-3 bg-gray-50 rounded-lg">
-                        <h4 className="text-sm font-medium text-gray-700 mb-2">Prompt Personalizado</h4>
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="text-sm font-medium text-gray-700">Prompt Personalizado</h4>
+                          <button
+                            onClick={() => setShowCustomPromptHelp(true)}
+                            className="flex items-center space-x-1 px-2 py-1 text-xs bg-blue-100 text-blue-700 rounded-md hover:bg-blue-200 transition-colors"
+                          >
+                            <HelpCircle className="w-3 h-3" />
+                            <span>Como usar?</span>
+                          </button>
+                        </div>
                         <textarea
                           placeholder="Digite uma instrução personalizada para a IA..."
                           className="w-full p-2 text-sm border border-gray-300 rounded-md resize-none"
@@ -2329,6 +2340,13 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
           </div>
         </div>
       )}
+
+      {/* Modal de Ajuda do Prompt Personalizado */}
+      <CustomPromptHelpModal
+        isOpen={showCustomPromptHelp}
+        onClose={() => setShowCustomPromptHelp(false)}
+        onSelectPrompt={(prompt) => setCustomPrompt(prompt)}
+      />
     </>
   );
 };
