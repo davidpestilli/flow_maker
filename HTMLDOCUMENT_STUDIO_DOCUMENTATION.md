@@ -34,6 +34,11 @@ O **HtmlDocument Studio** é um editor de documentos HTML ricos e interativos in
 - ✅ **Seção de ícones** com 168+ emojis organizados
 - ✅ **Formatação avançada** com fontes e cores
 - ✅ **Integração Publisher** completa
+- ✅ **Sistema de vídeo avançado** com controles visuais
+- ✅ **Extensões de mídia** com posicionamento e legendas
+- ✅ **Compartilhamento público** de documentos via URL
+- ✅ **Sistema de exclusão** sincronizado entre abas
+- ✅ **Visualização global** de documentos compartilhados
 
 ---
 
@@ -1251,6 +1256,90 @@ Para dúvidas ou problemas:
 
 ---
 
+## 🚀 Atualizações Recentes
+
+### 📅 **Dezembro 2024 - Versão 3.0.0**
+
+#### 🎬 **Sistema de Vídeo Avançado**
+- ✅ **Extensão EnhancedVideo** com controles avançados
+- ✅ **VideoNodeView React** com posicionamento e legendas
+- ✅ **Controles visuais** para alinhamento e flutuação de vídeos
+- ✅ **Correção de bugs** onde vídeos apareciam como imagens estáticas
+- ✅ **Sincronização** entre abas Publisher e HtmlDocument
+
+#### 🖼️ **Sistema de Imagem Melhorado**
+- ✅ **Extensão EnhancedImage** com recursos avançados
+- ✅ **ImageNodeView React** com controles de posicionamento
+- ✅ **Alinhamento visual** (esquerda, centro, direita, flutuação)
+- ✅ **Suporte a legendas** editáveis
+- ✅ **Controles de estilo** (sombra, raio de borda, opacidade)
+
+#### 📊 **MediaControlsPanel**
+- ✅ **Painel unificado** para controle de mídia
+- ✅ **Instruções detalhadas** sobre posicionamento
+- ✅ **Documentação integrada** no editor
+- ✅ **Interface moderna** com exemplos visuais
+
+#### 🗑️ **Sistema de Exclusão Completo**
+- ✅ **Botão delete** na aba HtmlDocument com dropdown
+- ✅ **Funcionalidade delete** na aba Publisher
+- ✅ **Sincronização automática** entre abas
+- ✅ **Confirmação de segurança** antes da exclusão
+- ✅ **Integração com Supabase** para remoção permanente
+
+#### 🌐 **Compartilhamento Global**
+- ✅ **Documentos visíveis** para todos os usuários
+- ✅ **Parâmetro showAllUsers** no htmlDocumentService
+- ✅ **Compartilhamento público** de documentos
+- ✅ **Sistema de links públicos** similar aos flows
+
+#### 🔗 **Sistema de Compartilhamento Público**
+- ✅ **ShareDocumentModal** completo com toggle público/privado
+- ✅ **PublicDocumentViewerPage** para visualização sem login
+- ✅ **Rotas públicas** (`#/view-document/{id}`)
+- ✅ **loadPublicDocument()** no HtmlDocumentService
+- ✅ **Segurança implementada** (apenas documentos `is_public = true`)
+- ✅ **Interface pública** com design responsivo
+- ✅ **Botão compartilhar** funcional nos cards do Publisher
+
+### 🔧 **Detalhes Técnicos das Atualizações**
+
+#### **Arquivos Criados/Modificados**
+```
+📁 src/
+├── 🆕 components/
+│   ├── MediaControlsPanel.tsx         # Painel de controles de mídia
+│   └── ShareDocumentModal.tsx         # Modal de compartilhamento
+├── 🆕 extensions/
+│   ├── EnhancedImageExtension.ts      # Extensão avançada de imagens
+│   ├── EnhancedVideoExtension.ts      # Extensão avançada de vídeos
+│   ├── ImageNodeView.tsx              # Componente React para imagens
+│   └── VideoNodeView.tsx              # Componente React para vídeos
+├── 🆕 pages/
+│   └── PublicDocumentViewerPage.tsx   # Página pública de documentos
+├── 🔄 pages/
+│   ├── HtmlDocument.tsx               # Integração com extensões avançadas
+│   └── Publisher.tsx                  # Sistema de compartilhamento
+├── 🔄 services/
+│   └── htmlDocumentService.ts         # Métodos de compartilhamento público
+└── 🔄 hooks/
+    └── useAppState.ts                 # Rotas públicas de documentos
+```
+
+#### **Funcionalidades de Segurança**
+- 🔒 **Filtros de segurança** no banco (`is_public = true`)
+- 🔒 **Validação de acesso** público vs privado
+- 🔒 **Confirmações** antes de operações destrutivas
+- 🔒 **Sincronização** de estados entre componentes
+
+#### **Performance e UX**
+- ⚡ **Lazy loading** de componentes pesados
+- ⚡ **Otimização** de re-renders desnecessários  
+- ⚡ **Caching** de dados públicos
+- ⚡ **Feedback visual** em todas operações
+
+---
+
 **✨ HtmlDocument Studio - Sistema completo de edição de documentos HTML ricos com integração total ao Publisher do Flow Maker! ✨**
 
 ### 🏆 **Status do Projeto: COMPLETO**
@@ -1264,6 +1353,10 @@ O **HtmlDocument Studio** agora oferece:
 📁 **Sistema de pastas compartilhado**  
 🔄 **Experiência unificada** para fluxos e documentos  
 ⚡ **Performance otimizada** e código limpo  
+🎬 **Sistema de mídia avançado** com controles visuais  
+🌐 **Compartilhamento público** via URLs  
+🗑️ **Sistema de exclusão** sincronizado  
+🔗 **Links públicos** para acesso sem login  
 
 ### 📊 **Resumo de Entrega**
 
@@ -1277,9 +1370,13 @@ O **HtmlDocument Studio** agora oferece:
 | **UI/UX** | ✅ **100%** | Interface moderna e responsiva |
 | **Types** | ✅ **100%** | TypeScript total, `any` eliminados |
 | **Build** | ✅ **100%** | Build limpo, sem erros críticos |
+| **Mídia Avançada** | ✅ **100%** | Vídeos e imagens com controles visuais |
+| **Compartilhamento** | ✅ **100%** | URLs públicos funcionais |
+| **Exclusão** | ✅ **100%** | Sistema sincronizado entre abas |
+| **Segurança** | ✅ **100%** | Filtros e validações implementadas |
 
 ---
 
-*Documentação atualizada em: 28 de Agosto de 2025*  
-*Versão: 2.1.0 - **Formatting Controls & Custom Prompt Help Complete***  
+*Documentação atualizada em: 28 de Dezembro de 2024*  
+*Versão: 3.0.0 - **Sistema de Compartilhamento Público e Mídia Avançada***  
 *Status: ✅ **Sistema Completo e Funcional***
