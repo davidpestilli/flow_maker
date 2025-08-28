@@ -73,6 +73,7 @@ const Publisher = ({
   // 🆕 PROPS para documentos HTML
   publishedDocuments = [],
   onEditDocument,
+  onDeleteDocument,
   onSyncDocumentsWithSupabase,
   onCloneDocument,
   highlightedDocumentId = null,
