@@ -1167,15 +1167,22 @@ console.log('🤖 IA processando:', promptType);
 - ✅ **Formatação avançada (fontes e cores)** 🆕
 - ✅ **IA com tooltips educativos** 🆕
 - ✅ **Templates com design profissional** 🆕
+- ✅ **Controles de formatação 100% funcionais** 🆕
+- ✅ **Modal de ajuda para Prompt Personalizado com 25+ exemplos** 🆕
+- ✅ **Estilos sincronizados entre editor e preview** 🆕
+- ✅ **Controle de tamanho de fonte integrado** 🆕
+- ✅ **Preview modal com styles idênticos ao editor** 🆕
 
-### Arquivos Modificados/Criados: **7**
-1. `src/pages/HtmlDocument.tsx` - Componente principal (atualizado)
+### Arquivos Modificados/Criados: **9**
+1. `src/pages/HtmlDocument.tsx` - Componente principal com controles de formatação funcionais (atualizado)
 2. `src/services/htmlDocumentService.ts` - Serviço de integração (criado)
 3. `src/services/deepseekTextService.ts` - Integração IA real (criado)
 4. `supabase_html_documents_schema.sql` - Schema do banco (criado)
 5. 🆕 `src/types/publishedDocument.ts` - Tipos para Publisher (criado)
 6. 🆕 `src/components/HtmlDocumentCard.tsx` - Card no Publisher (criado)
 7. 🆕 `src/pages/Publisher.tsx` - Integração Publisher (atualizado)
+8. 🆕 `src/components/CustomPromptHelpModal.tsx` - Modal de ajuda com 25+ exemplos (criado)
+9. 🆕 `src/components/HtmlDocumentViewerModal.tsx` - Modal de preview com estilos sincronizados (atualizado)
 
 ### Linhas de Código: **~3.300**
 - TypeScript: ~2.700 linhas
@@ -1273,6 +1280,6 @@ O **HtmlDocument Studio** agora oferece:
 
 ---
 
-*Documentação atualizada em: 27 de Agosto de 2025*  
-*Versão: 2.0.0 - **Publisher Integration Complete***  
+*Documentação atualizada em: 28 de Agosto de 2025*  
+*Versão: 2.1.0 - **Formatting Controls & Custom Prompt Help Complete***  
 *Status: ✅ **Sistema Completo e Funcional***
