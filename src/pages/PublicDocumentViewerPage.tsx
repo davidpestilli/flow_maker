@@ -121,7 +121,7 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
                   </span>
                   <span className="flex items-center space-x-1">
                     <Calendar className="w-4 h-4" />
-                    <span>{new Date(document.publishedAt || '').toLocaleDateString()}</span>
+                    <span>{document.published_at ? new Date(document.published_at).toLocaleDateString() : 'N/A'}</span>
                   </span>
                 </div>
               </div>

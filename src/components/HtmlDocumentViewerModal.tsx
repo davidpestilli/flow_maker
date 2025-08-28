@@ -95,7 +95,7 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
     <div class="document-meta">
         <h1>${viewingDocument.title}</h1>
         ${viewingDocument.description ? `<p><strong>Descrição:</strong> ${viewingDocument.description}</p>` : ''}
-        <p><strong>Publicado em:</strong> ${new Date(viewingDocument.publishedAt || '').toLocaleDateString()}</p>
+        <p><strong>Publicado em:</strong> ${viewingDocument.published_at ? new Date(viewingDocument.published_at).toLocaleDateString() : 'N/A'}</p>
         <p><strong>Tempo de leitura:</strong> ${viewingDocument.reading_time_minutes || 1} minuto${(viewingDocument.reading_time_minutes || 1) > 1 ? 's' : ''}</p>
         <p><strong>Palavras:</strong> ${viewingDocument.word_count || 0}</p>
         ${viewingDocument.tags && viewingDocument.tags.length > 0 ? `
@@ -297,7 +297,7 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
         <div className="border-t border-gray-200 p-4 bg-gray-50">
           <div className="flex items-center justify-between text-sm text-gray-500">
             <div>
-              Publicado em {new Date(viewingDocument.publishedAt || '').toLocaleDateString()}
+              Publicado em {viewingDocument.published_at ? new Date(viewingDocument.published_at).toLocaleDateString() : 'N/A'}
               {viewingDocument.folder_name && (
                 <span> • Pasta: {viewingDocument.folder_name}</span>
               )}
