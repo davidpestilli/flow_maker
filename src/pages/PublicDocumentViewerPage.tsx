@@ -1,5 +1,5 @@
 // PublicDocumentViewerPage.tsx - Página pública para visualização de documentos HTML
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { HtmlDocumentService, type HtmlDocumentDetailed } from '../services/htmlDocumentService';
 import { ArrowLeft, Clock, FileText, Tag, Calendar, Eye, X, ZoomIn } from 'lucide-react';
 
@@ -16,6 +16,9 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
   // Estados para lightbox
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
   const [expandedImageAlt, setExpandedImageAlt] = useState<string>('');
+  
+  // Ref para a função de click da imagem
+  const handleImageClickRef = useRef<(src: string, alt: string) => void>();
 
   // Funções do lightbox
   const handleImageClick = useCallback((src: string, alt: string = '') => {
@@ -24,6 +27,11 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
     setExpandedImageAlt(alt);
     window.document.body.style.overflow = 'hidden'; // Prevenir scroll
   }, []);
+
+  // Atualizar ref quando a função mudar
+  useEffect(() => {
+    handleImageClickRef.current = handleImageClick;
+  }, [handleImageClick]);
 
   const handleCloseLightbox = useCallback(() => {
     console.log('🖼️ Fechando lightbox');
@@ -53,7 +61,15 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
       const timer = setTimeout(() => {
         const contentContainer = window.document.querySelector('.public-document-content');
         if (contentContainer) {
-          // Adicionar click handlers para todas as imagens
+          // Remover event listeners existentes primeiro
+          const existingImages = contentContainer.querySelectorAll('img');
+          existingImages.forEach((img) => {
+            // Remover listeners anteriores clonando o elemento
+            const newImg = img.cloneNode(true);
+            img.parentNode?.replaceChild(newImg, img);
+          });
+          
+          // Agora adicionar click handlers para todas as imagens
           const images = contentContainer.querySelectorAll('img');
           console.log(`🖼️ Encontradas ${images.length} imagens para tornar clicáveis`);
           images.forEach((img, index) => {
@@ -62,29 +78,34 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
             img.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
             
             // Adicionar efeitos hover
-            img.addEventListener('mouseenter', () => {
+            const handleMouseEnter = () => {
               img.style.opacity = '0.9';
               img.style.transform = 'scale(1.02)';
-            });
+            };
             
-            img.addEventListener('mouseleave', () => {
+            const handleMouseLeave = () => {
               img.style.opacity = '1';
               img.style.transform = 'scale(1)';
-            });
+            };
             
-            // Adicionar click handler
-            img.addEventListener('click', (e) => {
+            const handleClick = (e: Event) => {
               e.preventDefault();
               console.log(`🖼️ Imagem ${index + 1} clicada:`, img.src);
-              handleImageClick(img.src, img.alt || '');
-            });
+              if (handleImageClickRef.current) {
+                handleImageClickRef.current(img.src, img.alt || '');
+              }
+            };
+            
+            img.addEventListener('mouseenter', handleMouseEnter);
+            img.addEventListener('mouseleave', handleMouseLeave);
+            img.addEventListener('click', handleClick);
           });
         }
       }, 100); // Pequeno delay para garantir que o DOM foi atualizado
       
       return () => clearTimeout(timer);
     }
-  }, [document?.content, handleImageClick]);
+  }, [document?.content]); // Removendo handleImageClick da dependência
 
   useEffect(() => {
     const loadPublicDocument = async () => {

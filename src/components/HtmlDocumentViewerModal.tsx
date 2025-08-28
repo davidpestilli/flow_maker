@@ -1,5 +1,5 @@
 // HtmlDocumentViewerModal.tsx - Modal para visualização interativa de documentos HTML
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { X, Download, Eye, Clock, FileText, Tag, ZoomIn } from 'lucide-react';
 import type { PublishedDocument } from '../types/publishedDocument';
 
@@ -14,6 +14,9 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
   // Estados para lightbox
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
   const [expandedImageAlt, setExpandedImageAlt] = useState<string>('');
+  
+  // Ref para a função de click da imagem
+  const handleImageClickRef = useRef<(src: string, alt: string) => void>();
 
   // Funções do lightbox
   const handleImageClick = useCallback((src: string, alt: string = '') => {
@@ -22,6 +25,11 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
     setExpandedImageAlt(alt);
     window.document.body.style.overflow = 'hidden'; // Prevenir scroll
   }, []);
+
+  // Atualizar ref quando a função mudar
+  useEffect(() => {
+    handleImageClickRef.current = handleImageClick;
+  }, [handleImageClick]);
 
   const handleCloseLightbox = useCallback(() => {
     console.log('🖼️ [Modal] Fechando lightbox');
@@ -51,7 +59,15 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
       const timer = setTimeout(() => {
         const iframe = window.document.getElementById('document-preview-iframe') as HTMLIFrameElement;
         if (iframe && iframe.contentDocument) {
-          // Adicionar click handlers para todas as imagens no iframe
+          // Remover event listeners existentes primeiro
+          const existingImages = iframe.contentDocument.querySelectorAll('img');
+          existingImages.forEach((img) => {
+            // Remover listeners anteriores clonando o elemento
+            const newImg = img.cloneNode(true);
+            img.parentNode?.replaceChild(newImg, img);
+          });
+          
+          // Agora adicionar click handlers para todas as imagens
           const images = iframe.contentDocument.querySelectorAll('img');
           console.log(`🖼️ [Modal] Encontradas ${images.length} imagens no iframe`);
           images.forEach((img, index) => {
@@ -60,29 +76,34 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
             img.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
             
             // Adicionar efeitos hover
-            img.addEventListener('mouseenter', () => {
+            const handleMouseEnter = () => {
               img.style.opacity = '0.9';
               img.style.transform = 'scale(1.02)';
-            });
+            };
             
-            img.addEventListener('mouseleave', () => {
+            const handleMouseLeave = () => {
               img.style.opacity = '1';
               img.style.transform = 'scale(1)';
-            });
+            };
             
-            // Adicionar click handler
-            img.addEventListener('click', (e) => {
+            const handleClick = (e: Event) => {
               e.preventDefault();
               console.log(`🖼️ [Modal] Imagem ${index + 1} clicada:`, img.src);
-              handleImageClick(img.src, img.alt || '');
-            });
+              if (handleImageClickRef.current) {
+                handleImageClickRef.current(img.src, img.alt || '');
+              }
+            };
+            
+            img.addEventListener('mouseenter', handleMouseEnter);
+            img.addEventListener('mouseleave', handleMouseLeave);
+            img.addEventListener('click', handleClick);
           });
         }
       }, 500); // Delay maior para garantir que o iframe carregou
       
       return () => clearTimeout(timer);
     }
-  }, [viewingDocument?.content, handleImageClick]);
+  }, [viewingDocument?.content]); // Removendo handleImageClick da dependência
 
   // Handler para download HTML
   const handleDownloadHtml = async () => {
