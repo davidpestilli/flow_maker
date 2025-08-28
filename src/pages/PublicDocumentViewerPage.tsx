@@ -1,7 +1,7 @@
 // PublicDocumentViewerPage.tsx - Página pública para visualização de documentos HTML
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { HtmlDocumentService, type HtmlDocumentDetailed } from '../services/htmlDocumentService';
-import { ArrowLeft, Clock, FileText, Tag, Calendar, Eye } from 'lucide-react';
+import { ArrowLeft, Clock, FileText, Tag, Calendar, Eye, X, ZoomIn } from 'lucide-react';
 
 interface PublicDocumentViewerPageProps {
   documentId: string;
@@ -12,6 +12,74 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
   const [document, setDocument] = useState<HtmlDocumentDetailed | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  // Estados para lightbox
+  const [expandedImage, setExpandedImage] = useState<string | null>(null);
+  const [expandedImageAlt, setExpandedImageAlt] = useState<string>('');
+
+  // Funções do lightbox
+  const handleImageClick = useCallback((src: string, alt: string = '') => {
+    setExpandedImage(src);
+    setExpandedImageAlt(alt);
+    document.body.style.overflow = 'hidden'; // Prevenir scroll
+  }, []);
+
+  const handleCloseLightbox = useCallback(() => {
+    setExpandedImage(null);
+    setExpandedImageAlt('');
+    document.body.style.overflow = 'unset'; // Restaurar scroll
+  }, []);
+
+  // Navegação por teclado
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (expandedImage && e.key === 'Escape') {
+        handleCloseLightbox();
+      }
+    };
+
+    if (expandedImage) {
+      document.addEventListener('keydown', handleKeyDown);
+      return () => document.removeEventListener('keydown', handleKeyDown);
+    }
+  }, [expandedImage, handleCloseLightbox]);
+
+  // Tornar imagens clicáveis após carregamento do documento
+  useEffect(() => {
+    if (document?.content) {
+      const timer = setTimeout(() => {
+        const contentContainer = document.querySelector('.public-document-content');
+        if (contentContainer) {
+          // Adicionar click handlers para todas as imagens
+          const images = contentContainer.querySelectorAll('img');
+          images.forEach((img) => {
+            // Adicionar estilo de cursor pointer e hover
+            img.style.cursor = 'pointer';
+            img.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+            
+            // Adicionar efeitos hover
+            img.addEventListener('mouseenter', () => {
+              img.style.opacity = '0.9';
+              img.style.transform = 'scale(1.02)';
+            });
+            
+            img.addEventListener('mouseleave', () => {
+              img.style.opacity = '1';
+              img.style.transform = 'scale(1)';
+            });
+            
+            // Adicionar click handler
+            img.addEventListener('click', (e) => {
+              e.preventDefault();
+              handleImageClick(img.src, img.alt || '');
+            });
+          });
+        }
+      }, 100); // Pequeno delay para garantir que o DOM foi atualizado
+      
+      return () => clearTimeout(timer);
+    }
+  }, [document?.content, handleImageClick]);
 
   useEffect(() => {
     const loadPublicDocument = async () => {
@@ -334,8 +402,60 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
               Criado com FlowMaker
             </a>
           </p>
+          <p className="mt-4 text-xs border-t border-gray-200 pt-4">
+            <span className="text-gray-400">Powered by</span>{' '}
+            <span className="font-semibold text-gray-600">ShadowFlow Technologies</span>
+          </p>
         </footer>
       </main>
+
+      {/* Lightbox para expansão de imagens */}
+      {expandedImage && (
+        <div 
+          className="fixed inset-0 z-50 bg-black bg-opacity-95 flex items-center justify-center p-4"
+          onClick={handleCloseLightbox}
+        >
+          <div className="relative max-w-full max-h-full flex items-center justify-center">
+            {/* Botão fechar */}
+            <button
+              onClick={handleCloseLightbox}
+              className="absolute top-4 right-4 z-10 bg-black bg-opacity-50 text-white p-2 rounded-full hover:bg-opacity-75 transition-all duration-200"
+              title="Fechar (ESC)"
+            >
+              <X size={24} />
+            </button>
+            
+            {/* Imagem expandida */}
+            <img
+              src={expandedImage}
+              alt={expandedImageAlt}
+              className="max-w-full max-h-full object-contain cursor-zoom-out"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleCloseLightbox();
+              }}
+              style={{
+                maxWidth: '95vw',
+                maxHeight: '95vh',
+                objectFit: 'contain'
+              }}
+            />
+            
+            {/* Indicador de zoom */}
+            <div className="absolute bottom-4 left-4 bg-black bg-opacity-50 text-white px-3 py-2 rounded-lg text-sm">
+              <ZoomIn size={16} className="inline-block mr-2" />
+              Clique para fechar
+            </div>
+            
+            {/* Alt text (se existir) */}
+            {expandedImageAlt && (
+              <div className="absolute bottom-4 right-4 bg-black bg-opacity-50 text-white px-3 py-2 rounded-lg text-sm max-w-md">
+                {expandedImageAlt}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

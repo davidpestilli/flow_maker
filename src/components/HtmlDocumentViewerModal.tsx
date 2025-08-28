@@ -1,6 +1,6 @@
 // HtmlDocumentViewerModal.tsx - Modal para visualização interativa de documentos HTML
-import { useEffect, useState } from 'react';
-import { X, Download, Eye, Clock, FileText, Tag } from 'lucide-react';
+import { useEffect, useState, useCallback } from 'react';
+import { X, Download, Eye, Clock, FileText, Tag, ZoomIn } from 'lucide-react';
 import type { PublishedDocument } from '../types/publishedDocument';
 
 interface HtmlDocumentViewerModalProps {
@@ -10,6 +10,74 @@ interface HtmlDocumentViewerModalProps {
 
 const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewerModalProps) => {
   const [isDownloading, setIsDownloading] = useState(false);
+  
+  // Estados para lightbox
+  const [expandedImage, setExpandedImage] = useState<string | null>(null);
+  const [expandedImageAlt, setExpandedImageAlt] = useState<string>('');
+
+  // Funções do lightbox
+  const handleImageClick = useCallback((src: string, alt: string = '') => {
+    setExpandedImage(src);
+    setExpandedImageAlt(alt);
+    document.body.style.overflow = 'hidden'; // Prevenir scroll
+  }, []);
+
+  const handleCloseLightbox = useCallback(() => {
+    setExpandedImage(null);
+    setExpandedImageAlt('');
+    document.body.style.overflow = 'unset'; // Restaurar scroll
+  }, []);
+
+  // Navegação por teclado para lightbox
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (expandedImage && e.key === 'Escape') {
+        handleCloseLightbox();
+      }
+    };
+
+    if (expandedImage) {
+      document.addEventListener('keydown', handleKeyDown);
+      return () => document.removeEventListener('keydown', handleKeyDown);
+    }
+  }, [expandedImage, handleCloseLightbox]);
+
+  // Tornar imagens clicáveis após carregamento do documento
+  useEffect(() => {
+    if (viewingDocument?.content) {
+      const timer = setTimeout(() => {
+        const iframe = document.getElementById('document-preview-iframe') as HTMLIFrameElement;
+        if (iframe && iframe.contentDocument) {
+          // Adicionar click handlers para todas as imagens no iframe
+          const images = iframe.contentDocument.querySelectorAll('img');
+          images.forEach((img) => {
+            // Adicionar estilo de cursor pointer e hover
+            img.style.cursor = 'pointer';
+            img.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+            
+            // Adicionar efeitos hover
+            img.addEventListener('mouseenter', () => {
+              img.style.opacity = '0.9';
+              img.style.transform = 'scale(1.02)';
+            });
+            
+            img.addEventListener('mouseleave', () => {
+              img.style.opacity = '1';
+              img.style.transform = 'scale(1)';
+            });
+            
+            // Adicionar click handler
+            img.addEventListener('click', (e) => {
+              e.preventDefault();
+              handleImageClick(img.src, img.alt || '');
+            });
+          });
+        }
+      }, 500); // Delay maior para garantir que o iframe carregou
+      
+      return () => clearTimeout(timer);
+    }
+  }, [viewingDocument?.content, handleImageClick]);
 
   // Handler para download HTML
   const handleDownloadHtml = async () => {
@@ -319,6 +387,54 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
           </div>
         </div>
       </div>
+
+      {/* Lightbox para expansão de imagens */}
+      {expandedImage && (
+        <div 
+          className="fixed inset-0 z-[60] bg-black bg-opacity-95 flex items-center justify-center p-4"
+          onClick={handleCloseLightbox}
+        >
+          <div className="relative max-w-full max-h-full flex items-center justify-center">
+            {/* Botão fechar */}
+            <button
+              onClick={handleCloseLightbox}
+              className="absolute top-4 right-4 z-10 bg-black bg-opacity-50 text-white p-2 rounded-full hover:bg-opacity-75 transition-all duration-200"
+              title="Fechar (ESC)"
+            >
+              <X size={24} />
+            </button>
+            
+            {/* Imagem expandida */}
+            <img
+              src={expandedImage}
+              alt={expandedImageAlt}
+              className="max-w-full max-h-full object-contain cursor-zoom-out"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleCloseLightbox();
+              }}
+              style={{
+                maxWidth: '95vw',
+                maxHeight: '95vh',
+                objectFit: 'contain'
+              }}
+            />
+            
+            {/* Indicador de zoom */}
+            <div className="absolute bottom-4 left-4 bg-black bg-opacity-50 text-white px-3 py-2 rounded-lg text-sm">
+              <ZoomIn size={16} className="inline-block mr-2" />
+              Clique para fechar
+            </div>
+            
+            {/* Alt text (se existir) */}
+            {expandedImageAlt && (
+              <div className="absolute bottom-4 right-4 bg-black bg-opacity-50 text-white px-3 py-2 rounded-lg text-sm max-w-md">
+                {expandedImageAlt}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
