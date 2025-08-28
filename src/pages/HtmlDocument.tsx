@@ -1,6 +1,8 @@
 // pages/HtmlDocument.tsx - Editor de Documentos HTML Ricos
 import React, { useState, useRef, useEffect } from 'react';
-import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2, Link, LinkIcon } from 'lucide-react';
+import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2, Link, LinkIcon, ChevronDown } from 'lucide-react';
+import { Menu, Transition } from '@headlessui/react';
+import { Fragment } from 'react';
 import { ImageOperations } from '../services/FlowServiceFiles/imageOperations';
 import { VideoOperations } from '../services/FlowServiceFiles/videoOperations';
 import { HtmlDocumentService, type HtmlDocumentDetailed } from '../services/htmlDocumentService';
@@ -1664,6 +1666,292 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
               </button>
             </div>
           </div>
+        </div>
+
+        {/* 🎨 Nova Toolbar Horizontal Moderna */}
+        <div className="bg-white border-b border-gray-200 px-6 py-3">
+          <div className="flex items-center justify-between">
+            {/* Grupo 1: Formatação Básica */}
+            <div className="flex items-center space-x-3">
+              <div className="flex items-center border border-gray-300 rounded-lg overflow-hidden">
+                <button
+                  onClick={() => editor?.chain().focus().toggleBold().run()}
+                  className={`px-3 py-2 border-r border-gray-300 hover:bg-gray-100 transition-colors ${
+                    editor?.isActive('bold') ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                  }`}
+                  title="Negrito (Ctrl+B)"
+                >
+                  <Bold size={16} />
+                </button>
+                <button
+                  onClick={() => editor?.chain().focus().toggleItalic().run()}
+                  className={`px-3 py-2 border-r border-gray-300 hover:bg-gray-100 transition-colors ${
+                    editor?.isActive('italic') ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                  }`}
+                  title="Itálico (Ctrl+I)"
+                >
+                  <Italic size={16} />
+                </button>
+                <button
+                  onClick={() => editor?.chain().focus().toggleUnderline().run()}
+                  className={`px-3 py-2 border-r border-gray-300 hover:bg-gray-100 transition-colors ${
+                    editor?.isActive('underline') ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                  }`}
+                  title="Sublinhado (Ctrl+U)"
+                >
+                  <UnderlineIcon size={16} />
+                </button>
+                <button
+                  onClick={() => editor?.chain().focus().toggleStrike().run()}
+                  className={`px-3 py-2 hover:bg-gray-100 transition-colors ${
+                    editor?.isActive('strike') ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                  }`}
+                  title="Tachado"
+                >
+                  <Strikethrough size={16} />
+                </button>
+              </div>
+
+              {/* Dropdown de Fonte com Headless UI */}
+              <Menu as="div" className="relative">
+                <Menu.Button className="flex items-center space-x-2 px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                  <Type size={16} className="text-gray-500" />
+                  <span className="text-sm min-w-[60px] text-left" style={{ fontFamily: selectedFont }}>
+                    {selectedFont}
+                  </span>
+                  <ChevronDown size={14} className="text-gray-400" />
+                </Menu.Button>
+                <Transition
+                  as={Fragment}
+                  enter="transition ease-out duration-100"
+                  enterFrom="transform opacity-0 scale-95"
+                  enterTo="transform opacity-100 scale-100"
+                  leave="transition ease-in duration-75"
+                  leaveFrom="transform opacity-100 scale-100"
+                  leaveTo="transform opacity-0 scale-95"
+                >
+                  <Menu.Items className="absolute left-0 top-full mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-20">
+                    {['Inter', 'Arial', 'Helvetica', 'Georgia', 'Times New Roman', 'Courier New', 'Verdana'].map(font => (
+                      <Menu.Item key={font}>
+                        {({ active }) => (
+                          <button
+                            onClick={() => {
+                              setSelectedFont(font);
+                              editor?.chain().focus().setFontFamily(font).run();
+                            }}
+                            className={`block w-full text-left px-4 py-2 text-sm transition-colors ${
+                              active ? 'bg-blue-50 text-blue-700' : 'text-gray-700'
+                            }`}
+                            style={{ fontFamily: font }}
+                          >
+                            {font}
+                          </button>
+                        )}
+                      </Menu.Item>
+                    ))}
+                  </Menu.Items>
+                </Transition>
+              </Menu>
+
+              {/* Dropdown de Cor */}
+              <Menu as="div" className="relative">
+                <Menu.Button className="flex items-center space-x-2 px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                  <Palette size={16} className="text-gray-500" />
+                  <div 
+                    className="w-4 h-4 rounded border border-gray-300" 
+                    style={{ backgroundColor: selectedColor }}
+                  ></div>
+                  <ChevronDown size={14} className="text-gray-400" />
+                </Menu.Button>
+                <Transition
+                  as={Fragment}
+                  enter="transition ease-out duration-100"
+                  enterFrom="transform opacity-0 scale-95"
+                  enterTo="transform opacity-100 scale-100"
+                  leave="transition ease-in duration-75"
+                  leaveFrom="transform opacity-100 scale-100"
+                  leaveTo="transform opacity-0 scale-95"
+                >
+                  <Menu.Items className="absolute left-0 top-full mt-2 w-64 bg-white border border-gray-200 rounded-lg shadow-lg p-3 z-20">
+                    <div className="grid grid-cols-8 gap-2 mb-3">
+                      {[
+                        '#000000', '#374151', '#6B7280', '#9CA3AF',
+                        '#DC2626', '#EA580C', '#D97706', '#CA8A04',
+                        '#65A30D', '#16A34A', '#059669', '#0D9488',
+                        '#0EA5E9', '#3B82F6', '#6366F1', '#8B5CF6',
+                        '#A855F7', '#D946EF', '#EC4899', '#F43F5E'
+                      ].map(color => (
+                        <Menu.Item key={color}>
+                          {({ active }) => (
+                            <button
+                              onClick={() => {
+                                setSelectedColor(color);
+                                editor?.chain().focus().setColor(color).run();
+                              }}
+                              className={`w-8 h-8 rounded border-2 transition-transform hover:scale-110 ${
+                                selectedColor === color ? 'border-blue-500' : 'border-gray-300'
+                              }`}
+                              style={{ backgroundColor: color }}
+                              title={color}
+                            />
+                          )}
+                        </Menu.Item>
+                      ))}
+                    </div>
+                  </Menu.Items>
+                </Transition>
+              </Menu>
+            </div>
+
+            {/* Grupo 2: Alinhamento */}
+            <div className="flex items-center border border-gray-300 rounded-lg overflow-hidden">
+              <button
+                onClick={() => editor?.chain().focus().setTextAlign('left').run()}
+                className={`px-3 py-2 border-r border-gray-300 hover:bg-gray-100 transition-colors ${
+                  editor?.isActive({ textAlign: 'left' }) ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                }`}
+                title="Alinhar à esquerda"
+              >
+                <AlignLeft size={16} />
+              </button>
+              <button
+                onClick={() => editor?.chain().focus().setTextAlign('center').run()}
+                className={`px-3 py-2 border-r border-gray-300 hover:bg-gray-100 transition-colors ${
+                  editor?.isActive({ textAlign: 'center' }) ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                }`}
+                title="Centralizar"
+              >
+                <AlignCenter size={16} />
+              </button>
+              <button
+                onClick={() => editor?.chain().focus().setTextAlign('right').run()}
+                className={`px-3 py-2 border-r border-gray-300 hover:bg-gray-100 transition-colors ${
+                  editor?.isActive({ textAlign: 'right' }) ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                }`}
+                title="Alinhar à direita"
+              >
+                <AlignRight size={16} />
+              </button>
+              <button
+                onClick={() => editor?.chain().focus().setTextAlign('justify').run()}
+                className={`px-3 py-2 hover:bg-gray-100 transition-colors ${
+                  editor?.isActive({ textAlign: 'justify' }) ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                }`}
+                title="Justificar"
+              >
+                <AlignJustify size={16} />
+              </button>
+            </div>
+
+            {/* Grupo 3: Ações Rápidas */}
+            <div className="flex items-center space-x-2">
+              {/* Botão Link */}
+              <button
+                onClick={handleOpenLinkModal}
+                className={`px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors ${
+                  editor?.isActive('link') ? 'bg-blue-100 text-blue-700 border-blue-300' : 'text-gray-600'
+                }`}
+                title="Inserir/Editar Link"
+              >
+                <LinkIcon size={16} />
+              </button>
+
+              {/* Dropdown IA Moderno */}
+              <Menu as="div" className="relative">
+                <Menu.Button className="flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-lg hover:from-purple-100 hover:to-blue-100 transition-all">
+                  <Wand2 size={16} className="text-purple-600" />
+                  <span className="text-sm text-purple-700 font-medium">IA</span>
+                  <ChevronDown size={14} className="text-purple-500" />
+                </Menu.Button>
+                <Transition
+                  as={Fragment}
+                  enter="transition ease-out duration-100"
+                  enterFrom="transform opacity-0 scale-95"
+                  enterTo="transform opacity-100 scale-100"
+                  leave="transition ease-in duration-75"
+                  leaveFrom="transform opacity-100 scale-100"
+                  leaveTo="transform opacity-0 scale-95"
+                >
+                  <Menu.Items className="absolute right-0 top-full mt-2 w-56 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-20">
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={() => handleAIAssistance('improve')}
+                          disabled={isProcessingAI}
+                          className={`w-full text-left px-4 py-2 text-sm transition-colors disabled:opacity-50 ${
+                            active ? 'bg-blue-50 text-blue-700' : 'text-gray-700'
+                          }`}
+                        >
+                          🚀 Melhorar Texto
+                        </button>
+                      )}
+                    </Menu.Item>
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={() => handleAIAssistance('grammar')}
+                          disabled={isProcessingAI}
+                          className={`w-full text-left px-4 py-2 text-sm transition-colors disabled:opacity-50 ${
+                            active ? 'bg-blue-50 text-blue-700' : 'text-gray-700'
+                          }`}
+                        >
+                          ✅ Corrigir Gramática
+                        </button>
+                      )}
+                    </Menu.Item>
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={() => handleAIAssistance('continue')}
+                          disabled={isProcessingAI}
+                          className={`w-full text-left px-4 py-2 text-sm transition-colors disabled:opacity-50 ${
+                            active ? 'bg-blue-50 text-blue-700' : 'text-gray-700'
+                          }`}
+                        >
+                          ✍️ Continuar Escrevendo
+                        </button>
+                      )}
+                    </Menu.Item>
+                  </Menu.Items>
+                </Transition>
+              </Menu>
+
+              {/* Botões de Mídia */}
+              <button
+                onClick={handleImageUpload}
+                disabled={isUploadingImage || isUploadingVideo}
+                className="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+                title="Adicionar Imagem"
+              >
+                <ImageIcon size={16} className="text-gray-600" />
+              </button>
+
+              <button
+                onClick={handleVideoUpload}
+                disabled={isUploadingImage || isUploadingVideo}
+                className="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+                title="Adicionar Vídeo"
+              >
+                <Video size={16} className="text-gray-600" />
+              </button>
+            </div>
+          </div>
+
+          {/* Barra de progresso de upload (se ativa) */}
+          {(isUploadingImage || isUploadingVideo) && (
+            <div className="mt-3">
+              <div className="flex justify-between text-xs text-gray-600 mb-1">
+                <span>{isUploadingImage ? 'Upload de Imagem' : 'Upload de Vídeo'}</span>
+                <span>{uploadProgress}%</span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-1.5">
+                <div 
+                  className="bg-gradient-to-r from-blue-500 to-purple-500 h-1.5 rounded-full transition-all duration-300"
+                  style={{ width: `${uploadProgress}%` }}
+                ></div>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex-1 flex">
