@@ -25,6 +25,8 @@ export interface PublisherStateHook {
   // Estados para Modais de Documentos
   viewingDocument: PublishedDocument | null;
   setViewingDocument: (document: PublishedDocument | null) => void;
+  shareModalDocument: PublishedDocument | null;
+  setShareModalDocument: (document: PublishedDocument | null) => void;
 }
 
 export const usePublisherState = (): PublisherStateHook => {
@@ -41,6 +43,7 @@ export const usePublisherState = (): PublisherStateHook => {
   
   // Estados para Modais de Documentos
   const [viewingDocument, setViewingDocument] = useState<PublishedDocument | null>(null);
+  const [shareModalDocument, setShareModalDocument] = useState<PublishedDocument | null>(null);
 
   return {
     supabaseConnected,
@@ -58,6 +61,8 @@ export const usePublisherState = (): PublisherStateHook => {
     shareModalFlow,
     setShareModalFlow,
     viewingDocument,
-    setViewingDocument
+    setViewingDocument,
+    shareModalDocument,
+    setShareModalDocument
   };
 };

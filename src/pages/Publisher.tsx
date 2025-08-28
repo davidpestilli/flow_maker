@@ -11,6 +11,7 @@ import FeaturesInfo from '../components/FeaturesInfo';
 import FlowViewerModal from '../components/FlowViewerModal';
 import ShareFlowModal from '../components/ShareFlowModal';
 import HtmlDocumentViewerModal from '../components/HtmlDocumentViewerModal';
+import ShareDocumentModal from '../components/ShareDocumentModal';
 import { HtmlDocumentService } from '../services/htmlDocumentService';
 
 // 🆕 NOVOS IMPORTS para sistema de pastas
@@ -102,7 +103,9 @@ const Publisher = ({
     shareModalFlow,
     setShareModalFlow,
     viewingDocument,
-    setViewingDocument
+    setViewingDocument,
+    shareModalDocument,
+    setShareModalDocument
   } = usePublisherState();
 
   // 🆕 ESTADOS DE PASTA
@@ -221,10 +224,16 @@ const Publisher = ({
   const {
     handleShareFlow,
     handleCloseViewerModal,
-    handleCloseShareModal
+    handleCloseShareModal,
+    handleShareDocument,
+    handleCloseShareDocumentModal,
+    handleToggleDocumentPublic
   } = useModalHandlers({
     setViewingFlow,
-    setShareModalFlow
+    setShareModalFlow,
+    onUpdateFlowPublicStatus,
+    setShareModalDocument,
+    onUpdateDocumentPublicStatus
   });
 
   const handleViewFlow = (flow: PublishedFlow) => {
@@ -285,17 +294,6 @@ const Publisher = ({
     setViewingDocument(document);
   };
 
-  const handleShareDocument = (document: PublishedDocument) => {
-    // Por enquanto, apenas log - depois pode ser implementado um modal de compartilhamento
-    console.log('Compartilhando documento:', document.title);
-    alert(`Compartilhamento do documento "${document.title}" será implementado em breve.`);
-  };
-
-  const handleToggleDocumentPublic = (documentId: string, isPublic: boolean) => {
-    if (onUpdateDocumentPublicStatus) {
-      onUpdateDocumentPublicStatus(documentId, isPublic);
-    }
-  };
 
   const handleSaveDocumentToSupabase = (documentId: string) => {
     console.log('Salvando documento no Supabase:', documentId);
@@ -529,6 +527,18 @@ const Publisher = ({
             isPublic={shareModalFlow.isPublic || false}
             onClose={handleCloseShareModal}
             onTogglePublic={(isPublic) => handleToggleFlowPublic(shareModalFlow.id, isPublic)}
+          />
+        )}
+
+        {/* Modal de Compartilhamento de Documentos HTML */}
+        {shareModalDocument && (
+          <ShareDocumentModal
+            key={shareModalDocument.id}
+            documentId={shareModalDocument.id}
+            documentTitle={shareModalDocument.title}
+            isPublic={shareModalDocument.isPublic || false}
+            onClose={handleCloseShareDocumentModal}
+            onTogglePublic={(isPublic) => handleToggleDocumentPublic(shareModalDocument.id, isPublic)}
           />
         )}
 

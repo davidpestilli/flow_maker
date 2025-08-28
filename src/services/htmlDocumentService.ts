@@ -216,6 +216,50 @@ export class HtmlDocumentService {
   }
 
   /**
+   * Carrega um documento público por ID (sem necessidade de autenticação)
+   */
+  static async loadPublicDocument(documentId: string): Promise<SaveDocumentResult> {
+    try {
+      console.log('📄 Carregando documento público:', documentId);
+
+      const { data, error } = await supabase
+        .from('html_documents_detailed')
+        .select('*')
+        .eq('id', documentId)
+        .eq('is_public', true) // Apenas documentos públicos
+        .single();
+
+      if (error) {
+        console.error('❌ Erro ao carregar documento público:', error);
+        return {
+          success: false,
+          error: error.code === 'PGRST116' ? 'Documento não encontrado ou não é público' : `Erro ao carregar documento: ${error.message}`
+        };
+      }
+
+      if (!data) {
+        return {
+          success: false,
+          error: 'Documento não encontrado ou não é público'
+        };
+      }
+
+      console.log('✅ Documento público carregado:', data.title);
+      return {
+        success: true,
+        document: data
+      };
+
+    } catch (error) {
+      console.error('❌ Erro inesperado ao carregar documento público:', error);
+      return {
+        success: false,
+        error: `Erro inesperado: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
+      };
+    }
+  }
+
+  /**
    * Carrega um documento específico por ID
    */
   static async loadDocument(documentId: string): Promise<SaveDocumentResult> {

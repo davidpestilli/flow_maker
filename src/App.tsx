@@ -17,6 +17,7 @@ import Criacao from './pages/Criacao';
 import Publisher from './pages/Publisher';
 import HtmlDocument from './pages/HtmlDocument';
 import PublicViewerPage from './pages/PublicViewerPage';
+import PublicDocumentViewerPage from './pages/PublicDocumentViewerPage';
 import AIAssistantWindow from './components/AIAssistantWindow';
 import { SlideControls } from './components/SlideControls';
 
@@ -146,6 +147,16 @@ const AppContent: React.FC = () => {
       <PublicViewerPage 
         flowId={appState.publicFlowId} 
         onClose={appState.handleBackFromPublicView}
+      />
+    );
+  }
+
+  // Modo de Visualização Pública de Documentos
+  if (appState.currentRoute === 'public-document-view' && appState.publicDocumentId) {
+    return (
+      <PublicDocumentViewerPage 
+        documentId={appState.publicDocumentId} 
+        onClose={appState.handleBackFromPublicDocumentView}
       />
     );
   }

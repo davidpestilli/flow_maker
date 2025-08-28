@@ -41,8 +41,9 @@ export const useAppState = () => {
   } = useSupabaseFolderSync()
   */
   // =============== ESTADOS DE ROTEAMENTO ===============
-  const [currentRoute, setCurrentRoute] = useState<'creator' | 'publisher' | 'htmldocument' | 'public-view'>('creator');
+  const [currentRoute, setCurrentRoute] = useState<'creator' | 'publisher' | 'htmldocument' | 'public-view' | 'public-document-view'>('creator');
   const [publicFlowId, setPublicFlowId] = useState<string | null>(null);
+  const [publicDocumentId, setPublicDocumentId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'creator' | 'publisher' | 'htmldocument'>('creator');
 
   // =============== ESTADOS DE SELEÇÃO ===============
@@ -514,6 +515,13 @@ export const useAppState = () => {
     window.history.pushState({}, '', window.location.origin + window.location.pathname);
   }, []);
 
+  const handleBackFromPublicDocumentView = useCallback(() => {
+    setCurrentRoute('publisher');
+    setPublicDocumentId(null);
+    window.location.hash = '';
+    window.history.pushState({}, '', window.location.origin + window.location.pathname);
+  }, []);
+
   // =============== TEMPLATES LOGIC ===============
   
   const {
@@ -672,12 +680,36 @@ export const useAppState = () => {
           return;
         }
       }
+
+      // Padrões para documentos públicos
+      const documentViewPatterns = [
+        /#\/view-document\/(.+)/, 
+        /\?\/view-document\/(.+)/, 
+        /#view-document\/(.+)/, 
+      ];
+      
+      for (const pattern of documentViewPatterns) {
+        const match = hash.match(pattern);
+        if (match && match[1]) {
+          const documentId = match[1];
+          setCurrentRoute('public-document-view');
+          setPublicDocumentId(documentId);
+          return;
+        }
+      }
       
       const path = window.location.pathname;
       const pathMatch = path.match(/\/view\/(.+)/);
       if (pathMatch && pathMatch[1]) {
         setCurrentRoute('public-view');
         setPublicFlowId(pathMatch[1]);
+        return;
+      }
+      
+      const documentPathMatch = path.match(/\/view-document\/(.+)/);
+      if (documentPathMatch && documentPathMatch[1]) {
+        setCurrentRoute('public-document-view');
+        setPublicDocumentId(documentPathMatch[1]);
         return;
       }
       
@@ -830,6 +862,7 @@ export const useAppState = () => {
     currentRoute,
     setCurrentRoute,
     publicFlowId,
+    publicDocumentId,
     setPublicFlowId,
     activeTab,
     setActiveTab,
@@ -930,6 +963,7 @@ export const useAppState = () => {
     // Handlers de rota
     handleTabChange,
     handleBackFromPublicView,
+    handleBackFromPublicDocumentView,
 
     // Handlers de templates
     handleClearTemplate,

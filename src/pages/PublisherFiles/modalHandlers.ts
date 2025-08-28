@@ -1,11 +1,15 @@
 // PainelResumo/modalHandlers.ts - Handlers de Modais
 import { useCallback } from 'react';
 import type { PublishedFlow } from '../Publisher';
+import type { PublishedDocument } from '../../types/publishedDocument';
 
 export interface ModalHandlersProps {
   setShareModalFlow: (flow: PublishedFlow | null) => void;
   setViewingFlow: (flow: PublishedFlow | null) => void;
   onUpdateFlowPublicStatus?: (flowId: string, isPublic: boolean) => void;
+  // Props para documentos
+  setShareModalDocument: (document: PublishedDocument | null) => void;
+  onUpdateDocumentPublicStatus?: (documentId: string, isPublic: boolean) => void;
 }
 
 export interface ModalHandlersHook {
@@ -13,12 +17,18 @@ export interface ModalHandlersHook {
   handleCloseShareModal: () => void;
   handleCloseViewerModal: () => void;
   handleToggleFlowPublic: (flowId: string, isPublic: boolean) => void;
+  // Handlers para documentos
+  handleShareDocument: (document: PublishedDocument) => void;
+  handleCloseShareDocumentModal: () => void;
+  handleToggleDocumentPublic: (documentId: string, isPublic: boolean) => void;
 }
 
 export const useModalHandlers = ({
   setShareModalFlow,
   setViewingFlow,
-  onUpdateFlowPublicStatus
+  onUpdateFlowPublicStatus,
+  setShareModalDocument,
+  onUpdateDocumentPublicStatus
 }: ModalHandlersProps): ModalHandlersHook => {
 
   const handleShareFlow = useCallback((flow: PublishedFlow) => {
@@ -63,10 +73,52 @@ export const useModalHandlers = ({
     }
   }, [onUpdateFlowPublicStatus, setShareModalFlow]);
 
+  // Handlers para documentos
+  const handleShareDocument = useCallback((document: PublishedDocument) => {
+    try {
+      if (!document || !document.id || !document.title) {
+        alert('Erro: Dados do documento inválidos');
+        return;
+      }
+
+      const safeDocument = {
+        ...document,
+        isPublic: Boolean(document.isPublic)
+      };
+
+      setShareModalDocument(safeDocument);
+    } catch (error) {
+      alert('Erro ao abrir modal de compartilhamento');
+    }
+  }, [setShareModalDocument]);
+
+  const handleCloseShareDocumentModal = useCallback(() => {
+    setShareModalDocument(null);
+  }, [setShareModalDocument]);
+
+  const handleToggleDocumentPublic = useCallback((documentId: string, isPublic: boolean) => {
+    try {
+      if (!documentId || typeof isPublic !== 'boolean') {
+        return;
+      }
+
+      if (onUpdateDocumentPublicStatus) {
+        onUpdateDocumentPublicStatus(documentId, isPublic);
+      }
+      
+      setShareModalDocument(null);
+    } catch (error) {
+      alert('Erro ao alterar status público do documento');
+    }
+  }, [onUpdateDocumentPublicStatus, setShareModalDocument]);
+
   return {
     handleShareFlow,
     handleCloseShareModal,
     handleCloseViewerModal,
-    handleToggleFlowPublic
+    handleToggleFlowPublic,
+    handleShareDocument,
+    handleCloseShareDocumentModal,
+    handleToggleDocumentPublic
   };
 };
