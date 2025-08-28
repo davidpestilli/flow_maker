@@ -213,18 +213,76 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
               margin-top: 0 !important; 
             }
             
+            /* Estilos base para imagens simples (sem enhanced-image) */
+            .public-document-content img:not([style*="margin"]) { 
+              margin: 1rem auto;
+              display: block;
+            }
+            
             .public-document-content img { 
               max-width: 100% !important; 
               height: auto !important; 
-              border-radius: 8px !important; 
-              margin: 1rem 0 !important; 
+            }
+            
+            /* Preservar estilos personalizados das enhanced images */
+            .public-document-content figure[data-type="enhanced-image"] {
+              /* Preservar estilos inline do figure */
+            }
+            
+            .public-document-content figure[data-type="enhanced-image"] img {
+              /* Preservar estilos inline da imagem, apenas garantir responsividade */
+              max-width: 100% !important;
+            }
+            
+            /* Fallback para imagens sem alinhamento definido */
+            .public-document-content figure[data-type="enhanced-image"]:not([data-align]),
+            .public-document-content figure[data-type="enhanced-image"][data-align="center"] {
+              text-align: center;
+              margin-left: auto;
+              margin-right: auto;
+            }
+            
+            .public-document-content figure[data-type="enhanced-image"]:not([data-align]) img,
+            .public-document-content figure[data-type="enhanced-image"][data-align="center"] img {
+              margin-left: auto;
+              margin-right: auto;
+              display: block;
+            }
+            
+            /* Estilos base para vídeos simples (sem enhanced-video) */
+            .public-document-content video:not([style*="margin"]) { 
+              margin: 1rem auto;
+              display: block;
             }
             
             .public-document-content video { 
               max-width: 100% !important; 
               height: auto !important; 
-              border-radius: 8px !important; 
-              margin: 1rem 0 !important; 
+            }
+            
+            /* Preservar estilos personalizados dos enhanced videos */
+            .public-document-content figure[data-type="enhanced-video"] {
+              /* Preservar estilos inline do figure */
+            }
+            
+            .public-document-content figure[data-type="enhanced-video"] video {
+              /* Preservar estilos inline do vídeo, apenas garantir responsividade */
+              max-width: 100% !important;
+            }
+            
+            /* Fallback para vídeos sem alinhamento definido */
+            .public-document-content figure[data-type="enhanced-video"]:not([data-align]),
+            .public-document-content figure[data-type="enhanced-video"][data-align="center"] {
+              text-align: center;
+              margin-left: auto;
+              margin-right: auto;
+            }
+            
+            .public-document-content figure[data-type="enhanced-video"]:not([data-align]) video,
+            .public-document-content figure[data-type="enhanced-video"][data-align="center"] video {
+              margin-left: auto;
+              margin-right: auto;
+              display: block;
             }
             
             .public-document-content blockquote {

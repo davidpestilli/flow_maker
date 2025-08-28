@@ -45,8 +45,18 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
         h2 { border-bottom: 2px solid #63b3ed; padding-bottom: 0.3rem; }
         h3 { border-bottom: 1px solid #bee3f8; padding-bottom: 0.2rem; }
         p { margin-bottom: 1rem; }
-        img { max-width: 100%; height: auto; border-radius: 8px; margin: 1rem 0; }
-        video { max-width: 100%; height: auto; border-radius: 8px; margin: 1rem 0; }
+        img:not([style*="margin"]) { margin: 1rem auto; display: block; }
+        img { max-width: 100%; height: auto; }
+        figure[data-type="enhanced-image"] { }
+        figure[data-type="enhanced-image"] img { max-width: 100%; }
+        figure[data-type="enhanced-image"]:not([data-align]), figure[data-type="enhanced-image"][data-align="center"] { text-align: center; margin: 1rem auto; }
+        figure[data-type="enhanced-image"]:not([data-align]) img, figure[data-type="enhanced-image"][data-align="center"] img { margin: 0 auto; display: block; }
+        video:not([style*="margin"]) { margin: 1rem auto; display: block; }
+        video { max-width: 100%; height: auto; }
+        figure[data-type="enhanced-video"] { }
+        figure[data-type="enhanced-video"] video { max-width: 100%; }
+        figure[data-type="enhanced-video"]:not([data-align]), figure[data-type="enhanced-video"][data-align="center"] { text-align: center; margin: 1rem auto; }
+        figure[data-type="enhanced-video"]:not([data-align]) video, figure[data-type="enhanced-video"][data-align="center"] video { margin: 0 auto; display: block; }
         blockquote {
             border-left: 4px solid #3182ce;
             margin: 1rem 0;
