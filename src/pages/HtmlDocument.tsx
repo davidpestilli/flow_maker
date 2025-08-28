@@ -1,6 +1,6 @@
 // pages/HtmlDocument.tsx - Editor de Documentos HTML Ricos
 import React, { useState, useRef, useEffect } from 'react';
-import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle } from 'lucide-react';
+import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2 } from 'lucide-react';
 import { ImageOperations } from '../services/FlowServiceFiles/imageOperations';
 import { VideoOperations } from '../services/FlowServiceFiles/videoOperations';
 import { HtmlDocumentService, type HtmlDocumentDetailed } from '../services/htmlDocumentService';
@@ -61,6 +61,10 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
   // Estados para controle de dados
   const [isLoadingDocuments, setIsLoadingDocuments] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  // Estados para controle de dropdown e delete
+  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   
   // Estados para formatação avançada
   const [selectedFont, setSelectedFont] = useState('Inter');
@@ -174,6 +178,9 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
         return;
       }
       
+      // Fechar dropdown de documentos
+      setActiveDropdown(null);
+      
       setShowColorPicker(false);
       setShowFontPicker(false);
       setShowFontSizePicker(false);
@@ -190,7 +197,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
     setError(null);
     
     try {
-      const result = await HtmlDocumentService.loadUserDocuments();
+      const result = await HtmlDocumentService.loadUserDocuments({ showAllUsers: true });
       
       if (result.success && result.documents) {
         setDocuments(result.documents);
@@ -205,6 +212,45 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
       console.error('❌ Erro inesperado ao carregar documentos:', error);
     } finally {
       setIsLoadingDocuments(false);
+    }
+  };
+
+  // Função para deletar documento
+  const handleDeleteDocument = async (documentId: string, documentTitle: string) => {
+    if (!confirm(`Tem certeza que deseja deletar o documento "${documentTitle}"?\n\nEsta ação não pode ser desfeita.`)) {
+      return;
+    }
+
+    setIsDeleting(true);
+    setActiveDropdown(null);
+
+    try {
+      const result = await HtmlDocumentService.deleteDocument(documentId);
+      
+      if (result.success) {
+        // Remover o documento da lista local
+        setDocuments(prev => prev.filter(doc => doc.id !== documentId));
+        
+        // Se o documento deletado era o atual, limpar o editor
+        if (currentDocument?.id === documentId) {
+          setCurrentDocument(null);
+          setTitle('');
+          if (editor) {
+            editor.commands.setContent('<h1>Novo Documento</h1><p>Comece a escrever aqui...</p>');
+          }
+          setIsEditing(false);
+        }
+        
+        console.log('✅ Documento deletado com sucesso');
+      } else {
+        alert(`Erro ao deletar documento:\n\n${result.error}`);
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      alert(`Erro inesperado ao deletar documento:\n\n${errorMessage}`);
+      console.error('❌ Erro ao deletar documento:', error);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -1321,54 +1367,106 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
                     {documents.map((doc) => (
                       <div
                         key={doc.id}
-                        className="border border-gray-200 rounded-lg p-4 hover:border-blue-400 hover:shadow-md transition-all cursor-pointer"
-                        onClick={() => {
-                          setCurrentDocument(doc);
-                          setTitle(doc.title);
-                          if (editor) {
-                            // Delay para garantir que o editor está pronto
-                            setTimeout(() => {
-                              editor.commands.setContent(doc.content);
-                            }, 100);
-                          }
-                          setIsEditing(true);
-                        }}
+                        className="border border-gray-200 rounded-lg p-4 hover:border-blue-400 hover:shadow-md transition-all relative"
                       >
-                        <div className="flex items-start justify-between mb-2">
-                          <h4 className="font-semibold text-gray-900 truncate flex-1">{doc.title}</h4>
-                          <span className={`text-xs px-2 py-1 rounded-full ${
-                            doc.publication_status === 'published' 
-                              ? 'bg-green-100 text-green-800' 
-                              : 'bg-gray-100 text-gray-800'
-                          }`}>
-                            {doc.publication_status === 'published' ? '🌐 Público' : '🔒 Privado'}
-                          </span>
-                        </div>
-                        
-                        {doc.description && (
-                          <p className="text-sm text-gray-600 mb-3 line-clamp-2">{doc.description}</p>
-                        )}
-                        
-                        <div className="flex items-center justify-between text-xs text-gray-500">
-                          <div className="flex items-center gap-3">
-                            <span>📊 {doc.word_count || 0} palavras</span>
-                            <span>⏱️ {doc.reading_time_minutes || 1} min</span>
-                          </div>
-                          <span>{new Date(doc.updated_at || '').toLocaleDateString()}</span>
-                        </div>
-                        
-                        {doc.tags && doc.tags.length > 0 && (
-                          <div className="mt-2 flex flex-wrap gap-1">
-                            {doc.tags.slice(0, 3).map((tag, index) => (
-                              <span key={index} className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                                {tag}
+                        <div
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setCurrentDocument(doc);
+                            setTitle(doc.title);
+                            if (editor) {
+                              // Delay para garantir que o editor está pronto
+                              setTimeout(() => {
+                                editor.commands.setContent(doc.content);
+                              }, 100);
+                            }
+                            setIsEditing(true);
+                          }}
+                        >
+                          <div className="flex items-start justify-between mb-2">
+                            <h4 className="font-semibold text-gray-900 truncate flex-1 pr-2">{doc.title}</h4>
+                            <div className="flex items-center gap-2">
+                              <span className={`text-xs px-2 py-1 rounded-full ${
+                                doc.publication_status === 'published' 
+                                  ? 'bg-green-100 text-green-800' 
+                                  : 'bg-gray-100 text-gray-800'
+                              }`}>
+                                {doc.publication_status === 'published' ? '🌐 Público' : '🔒 Privado'}
                               </span>
-                            ))}
-                            {doc.tags.length > 3 && (
-                              <span className="text-xs text-gray-500">+{doc.tags.length - 3}</span>
-                            )}
+                            </div>
                           </div>
-                        )}
+                        </div>
+
+                        {/* Botão de opções */}
+                        <div className="absolute top-2 right-2 dropdown-container">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveDropdown(activeDropdown === doc.id ? null : doc.id || null);
+                            }}
+                            className="p-1 hover:bg-gray-100 rounded-full transition-colors"
+                            title="Opções do documento"
+                          >
+                            <MoreVertical size={16} className="text-gray-500" />
+                          </button>
+                          
+                          {/* Dropdown menu */}
+                          {activeDropdown === doc.id && (
+                            <div className="absolute right-0 top-8 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[150px]">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteDocument(doc.id || '', doc.title);
+                                }}
+                                disabled={isDeleting}
+                                className="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50 rounded-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                <Trash2 size={14} />
+                                {isDeleting ? 'Deletando...' : 'Deletar'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <div
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setCurrentDocument(doc);
+                            setTitle(doc.title);
+                            if (editor) {
+                              // Delay para garantir que o editor está pronto
+                              setTimeout(() => {
+                                editor.commands.setContent(doc.content);
+                              }, 100);
+                            }
+                            setIsEditing(true);
+                          }}
+                        >
+                          {doc.description && (
+                            <p className="text-sm text-gray-600 mb-3 line-clamp-2">{doc.description}</p>
+                          )}
+                          
+                          <div className="flex items-center justify-between text-xs text-gray-500">
+                            <div className="flex items-center gap-3">
+                              <span>📊 {doc.word_count || 0} palavras</span>
+                              <span>⏱️ {doc.reading_time_minutes || 1} min</span>
+                            </div>
+                            <span>{new Date(doc.updated_at || '').toLocaleDateString()}</span>
+                          </div>
+                          
+                          {doc.tags && doc.tags.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1">
+                              {doc.tags.slice(0, 3).map((tag, index) => (
+                                <span key={index} className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                                  {tag}
+                                </span>
+                              ))}
+                              {doc.tags.length > 3 && (
+                                <span className="text-xs text-gray-500">+{doc.tags.length - 3}</span>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>

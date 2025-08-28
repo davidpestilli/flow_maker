@@ -140,25 +140,29 @@ export class HtmlDocumentService {
       searchQuery?: string;
       limit?: number;
       offset?: number;
+      showAllUsers?: boolean; // Novo parâmetro para mostrar documentos de todos os usuários
     } = {}
   ): Promise<LoadDocumentsResult> {
     try {
-      console.log('📁 Carregando documentos HTML do usuário...');
-
-      const userId = await this.getCurrentUserId();
-      if (!userId) {
-        return {
-          success: false,
-          error: 'Usuário não autenticado'
-        };
-      }
+      console.log('📁 Carregando documentos HTML...');
 
       // Usar a view html_documents_detailed que já tem as informações calculadas
       let query = supabase
         .from('html_documents_detailed')
         .select('*')
-        .eq('user_id', userId)
         .order('updated_at', { ascending: false });
+
+      // Se não for para mostrar de todos os usuários, filtrar pelo usuário atual
+      if (!options.showAllUsers) {
+        const userId = await this.getCurrentUserId();
+        if (!userId) {
+          return {
+            success: false,
+            error: 'Usuário não autenticado'
+          };
+        }
+        query = query.eq('user_id', userId);
+      }
 
       // Aplicar filtros se fornecidos
       if (options.folderId !== undefined) {

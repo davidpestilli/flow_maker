@@ -11,6 +11,7 @@ import FeaturesInfo from '../components/FeaturesInfo';
 import FlowViewerModal from '../components/FlowViewerModal';
 import ShareFlowModal from '../components/ShareFlowModal';
 import HtmlDocumentViewerModal from '../components/HtmlDocumentViewerModal';
+import { HtmlDocumentService } from '../services/htmlDocumentService';
 
 // 🆕 NOVOS IMPORTS para sistema de pastas
 import FolderNavigator from '../components/FolderNavigator';
@@ -300,9 +301,34 @@ const Publisher = ({
     alert('Salvamento de documentos no Supabase será implementado em breve.');
   };
 
-  const handleDeleteDocumentFromSupabase = (documentId: string) => {
-    console.log('Deletando documento do Supabase:', documentId);
-    alert('Exclusão de documentos do Supabase será implementada em breve.');
+  const handleDeleteDocumentFromSupabase = async (documentId: string) => {
+    const document = publishedDocuments.find(doc => doc.id === documentId);
+    if (!document) {
+      alert('Documento não encontrado');
+      return;
+    }
+
+    const confirmed = confirm(`Tem certeza que deseja deletar o documento "${document.title}"?\n\nEsta ação não pode ser desfeita e o documento será removido permanentemente do Supabase.`);
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      const result = await HtmlDocumentService.deleteDocument(documentId);
+      
+      if (result.success) {
+        // Remover o documento da lista local
+        setPublishedDocuments(prev => prev.filter(doc => doc.id !== documentId));
+        console.log('✅ Documento deletado do Supabase com sucesso');
+        alert('Documento deletado com sucesso!');
+      } else {
+        alert(`Erro ao deletar documento do Supabase:\n\n${result.error}`);
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      alert(`Erro inesperado ao deletar documento:\n\n${errorMessage}`);
+      console.error('❌ Erro ao deletar documento do Supabase:', error);
+    }
   };
 
   // =============== INICIALIZAÇÃO ===============
