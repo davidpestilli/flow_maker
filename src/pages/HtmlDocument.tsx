@@ -1669,8 +1669,8 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
         </div>
 
         <div className="flex-1 flex">
-          {/* Sidebar de ferramentas */}
-          <div className="w-80 bg-gray-50 border-r border-gray-200 p-4">
+          {/* Sidebar de ferramentas - FIXO */}
+          <div className="w-80 bg-gray-50 border-r border-gray-200 p-4 overflow-y-auto max-h-screen">
             <div className="space-y-4">
               {/* Abas de ferramentas */}
               <div className="flex space-x-1 bg-white rounded-lg p-1">
@@ -1838,12 +1838,12 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                               <span style={{ fontFamily: selectedFont }}>{selectedFont}</span>
                             </div>
                             <svg className="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                              <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                              <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
                             </svg>
                           </button>
                           
                           {showFontPicker && (
-                            <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-md shadow-lg">
+                            <div className="absolute z-10 bottom-full mb-1 w-full bg-white border border-gray-300 rounded-md shadow-lg">
                               {['Inter', 'Arial', 'Helvetica', 'Georgia', 'Times New Roman', 'Courier New', 'Verdana', 'Comic Sans MS'].map(font => (
                                 <button
                                   key={font}
@@ -1883,7 +1883,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                           </button>
                           
                           {showColorPicker && (
-                            <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-md shadow-lg p-3">
+                            <div className="absolute z-10 bottom-full mb-1 w-full bg-white border border-gray-300 rounded-md shadow-lg p-3">
                               <div className="grid grid-cols-8 gap-2 mb-3">
                                 {[
                                   '#000000', '#374151', '#6B7280', '#9CA3AF',
@@ -1935,12 +1935,12 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                               <span>{selectedFontSize}px</span>
                             </div>
                             <svg className="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                              <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                              <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
                             </svg>
                           </button>
                           
                           {showFontSizePicker && (
-                            <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-md shadow-lg max-h-48 overflow-y-auto">
+                            <div className="absolute z-10 bottom-full mb-1 w-full bg-white border border-gray-300 rounded-md shadow-lg max-h-48 overflow-y-auto">
                               {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72].map(size => (
                                 <button
                                   key={size}
@@ -2027,7 +2027,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                           </button>
                           
                           {showIconPicker && (
-                            <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-md shadow-lg max-h-80 overflow-y-auto">
+                            <div className="absolute z-10 bottom-full mb-1 w-full bg-white border border-gray-300 rounded-md shadow-lg max-h-80 overflow-y-auto">
                               <div className="p-3">
                                 {/* Categoria: Negócios e Trabalho */}
                                 <div className="mb-4">
@@ -2438,19 +2438,20 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
             </div>
           </div>
 
-          {/* Área principal do editor/preview */}
-          <div className="flex-1 flex flex-col">
-            {showPreview ? (
-              // Modo Preview
-              <div className="flex-1 p-8 bg-white overflow-auto">
-                <div 
-                  className="max-w-4xl mx-auto prose prose-lg"
-                  dangerouslySetInnerHTML={{ __html: editor ? editor.getHTML() : '' }}
-                />
-              </div>
-            ) : (
-              // Modo Editor com Tiptap
-              <div className="flex-1 bg-white">
+          {/* Área principal do editor/preview - COM SCROLL INTERNO */}
+          <div className="flex-1 flex flex-col overflow-hidden">
+            <div className="flex-1 overflow-y-auto">
+              {showPreview ? (
+                // Modo Preview
+                <div className="p-8 bg-white min-h-full">
+                  <div 
+                    className="max-w-4xl mx-auto prose prose-lg"
+                    dangerouslySetInnerHTML={{ __html: editor ? editor.getHTML() : '' }}
+                  />
+                </div>
+              ) : (
+                // Modo Editor com Tiptap
+                <div className="p-6 bg-white min-h-full">
                 <style>{`
                   .ProseMirror h1 { 
                     font-size: 2.25rem !important; 
@@ -2499,16 +2500,17 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                     outline: none !important;
                   }
                 `}</style>
-                <div className="max-w-4xl mx-auto h-full">
-                  {editor && (
-                    <EditorContent 
-                      editor={editor} 
-                      className="h-full border border-gray-300 rounded-lg overflow-auto"
-                    />
-                  )}
+                  <div className="max-w-4xl mx-auto">
+                    {editor && (
+                      <EditorContent 
+                        editor={editor} 
+                        className="min-h-[600px] border border-gray-300 rounded-lg p-4"
+                      />
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
 
