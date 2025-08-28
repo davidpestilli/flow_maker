@@ -19,15 +19,17 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
 
   // Funções do lightbox
   const handleImageClick = useCallback((src: string, alt: string = '') => {
+    console.log('🖼️ Abrindo lightbox:', src);
     setExpandedImage(src);
     setExpandedImageAlt(alt);
-    document.body.style.overflow = 'hidden'; // Prevenir scroll
+    window.document.body.style.overflow = 'hidden'; // Prevenir scroll
   }, []);
 
   const handleCloseLightbox = useCallback(() => {
+    console.log('🖼️ Fechando lightbox');
     setExpandedImage(null);
     setExpandedImageAlt('');
-    document.body.style.overflow = 'unset'; // Restaurar scroll
+    window.document.body.style.overflow = 'unset'; // Restaurar scroll
   }, []);
 
   // Navegação por teclado
@@ -39,20 +41,22 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
     };
 
     if (expandedImage) {
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
+      window.document.addEventListener('keydown', handleKeyDown);
+      return () => window.document.removeEventListener('keydown', handleKeyDown);
     }
   }, [expandedImage, handleCloseLightbox]);
 
   // Tornar imagens clicáveis após carregamento do documento
   useEffect(() => {
     if (document?.content) {
+      console.log('🖼️ Configurando lightbox para imagens...');
       const timer = setTimeout(() => {
-        const contentContainer = document.querySelector('.public-document-content');
+        const contentContainer = window.document.querySelector('.public-document-content');
         if (contentContainer) {
           // Adicionar click handlers para todas as imagens
           const images = contentContainer.querySelectorAll('img');
-          images.forEach((img) => {
+          console.log(`🖼️ Encontradas ${images.length} imagens para tornar clicáveis`);
+          images.forEach((img, index) => {
             // Adicionar estilo de cursor pointer e hover
             img.style.cursor = 'pointer';
             img.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
@@ -71,6 +75,7 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
             // Adicionar click handler
             img.addEventListener('click', (e) => {
               e.preventDefault();
+              console.log(`🖼️ Imagem ${index + 1} clicada:`, img.src);
               handleImageClick(img.src, img.alt || '');
             });
           });

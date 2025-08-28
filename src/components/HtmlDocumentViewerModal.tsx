@@ -17,15 +17,17 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
 
   // Funções do lightbox
   const handleImageClick = useCallback((src: string, alt: string = '') => {
+    console.log('🖼️ [Modal] Abrindo lightbox:', src);
     setExpandedImage(src);
     setExpandedImageAlt(alt);
-    document.body.style.overflow = 'hidden'; // Prevenir scroll
+    window.document.body.style.overflow = 'hidden'; // Prevenir scroll
   }, []);
 
   const handleCloseLightbox = useCallback(() => {
+    console.log('🖼️ [Modal] Fechando lightbox');
     setExpandedImage(null);
     setExpandedImageAlt('');
-    document.body.style.overflow = 'unset'; // Restaurar scroll
+    window.document.body.style.overflow = 'unset'; // Restaurar scroll
   }, []);
 
   // Navegação por teclado para lightbox
@@ -37,20 +39,22 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
     };
 
     if (expandedImage) {
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
+      window.document.addEventListener('keydown', handleKeyDown);
+      return () => window.document.removeEventListener('keydown', handleKeyDown);
     }
   }, [expandedImage, handleCloseLightbox]);
 
   // Tornar imagens clicáveis após carregamento do documento
   useEffect(() => {
     if (viewingDocument?.content) {
+      console.log('🖼️ [Modal] Configurando lightbox para imagens...');
       const timer = setTimeout(() => {
-        const iframe = document.getElementById('document-preview-iframe') as HTMLIFrameElement;
+        const iframe = window.document.getElementById('document-preview-iframe') as HTMLIFrameElement;
         if (iframe && iframe.contentDocument) {
           // Adicionar click handlers para todas as imagens no iframe
           const images = iframe.contentDocument.querySelectorAll('img');
-          images.forEach((img) => {
+          console.log(`🖼️ [Modal] Encontradas ${images.length} imagens no iframe`);
+          images.forEach((img, index) => {
             // Adicionar estilo de cursor pointer e hover
             img.style.cursor = 'pointer';
             img.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
@@ -69,6 +73,7 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
             // Adicionar click handler
             img.addEventListener('click', (e) => {
               e.preventDefault();
+              console.log(`🖼️ [Modal] Imagem ${index + 1} clicada:`, img.src);
               handleImageClick(img.src, img.alt || '');
             });
           });
