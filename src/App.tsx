@@ -298,6 +298,7 @@ const AppContent: React.FC = () => {
           // =============== ABA HTMLDOCUMENT STUDIO ===============
           <HtmlDocument 
             onPublishDocument={appState.handlePublishDocument}
+            onDeleteDocument={appState.handleDeleteDocument}
           />
           
         ) : null}

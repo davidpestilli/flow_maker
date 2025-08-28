@@ -25,12 +25,13 @@ import MediaControlsPanel from '../components/MediaControlsPanel';
 
 interface HtmlDocumentProps {
   onPublishDocument?: (document: HtmlDocumentDetailed) => void;
+  onDeleteDocument?: (documentId: string) => void;
 }
 
 // Usar interface do serviço para consistência
 type DocumentData = HtmlDocumentDetailed;
 
-const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
+const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDeleteDocument }) => {
   // Estados principais
   const [documents, setDocuments] = useState<DocumentData[]>([]);
   const [currentDocument, setCurrentDocument] = useState<DocumentData | null>(null);
@@ -239,6 +240,11 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument }) => {
             editor.commands.setContent('<h1>Novo Documento</h1><p>Comece a escrever aqui...</p>');
           }
           setIsEditing(false);
+        }
+        
+        // Notificar o componente pai para sincronizar com outras abas (como Publisher)
+        if (onDeleteDocument) {
+          onDeleteDocument(documentId);
         }
         
         console.log('✅ Documento deletado com sucesso');

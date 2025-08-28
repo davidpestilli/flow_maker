@@ -336,13 +336,12 @@ export const useAppState = () => {
   }, [publishedDocuments]);
 
   const handleDeleteDocument = useCallback((documentId: string) => {
-    if (window.confirm('Tem certeza que deseja excluir este documento?')) {
-      setPublishedDocuments(prev => prev.filter(doc => doc.id !== documentId));
-      
-      // Salvar no localStorage
-      const updatedDocs = publishedDocuments.filter(doc => doc.id !== documentId);
-      localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
-    }
+    // Remove documento do estado local (confirmação e deleção do Supabase já foram feitas nas abas)
+    setPublishedDocuments(prev => prev.filter(doc => doc.id !== documentId));
+    
+    // Salvar no localStorage
+    const updatedDocs = publishedDocuments.filter(doc => doc.id !== documentId);
+    localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
   }, [publishedDocuments]);
 
   const handleCloneDocument = useCallback((document: PublishedDocument) => {

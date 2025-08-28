@@ -317,8 +317,10 @@ const Publisher = ({
       const result = await HtmlDocumentService.deleteDocument(documentId);
       
       if (result.success) {
-        // Remover o documento da lista local
-        setPublishedDocuments(prev => prev.filter(doc => doc.id !== documentId));
+        // Notificar o componente pai para remover o documento da lista
+        if (onDeleteDocument) {
+          onDeleteDocument(documentId);
+        }
         console.log('✅ Documento deletado do Supabase com sucesso');
         alert('Documento deletado com sucesso!');
       } else {
