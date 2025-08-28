@@ -21,7 +21,6 @@ import Heading from '@tiptap/extension-heading';
 import { EnhancedImage } from '../extensions/EnhancedImageExtension';
 import { EnhancedVideo } from '../extensions/EnhancedVideoExtension';
 import CustomPromptHelpModal from '../components/CustomPromptHelpModal';
-import MediaControlsPanel from '../components/MediaControlsPanel';
 
 interface HtmlDocumentProps {
   onPublishDocument?: (document: HtmlDocumentDetailed) => void;
@@ -49,7 +48,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   const [customPrompt, setCustomPrompt] = useState('');
   const [isProcessingAI, setIsProcessingAI] = useState(false);
   const [showCustomPromptHelp, setShowCustomPromptHelp] = useState(false);
-  const [showMediaControls, setShowMediaControls] = useState(true); // Mostrar por padrão para demonstrar as funcionalidades
   
   // Estados de templates
   const [showTemplates, setShowTemplates] = useState(false);
@@ -2253,14 +2251,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                         <p>• Imagens: até 10MB | Vídeos: até 100MB</p>
                       </div>
 
-                      {/* Painel de controles de mídia */}
-                      <div className="mt-4">
-                        <MediaControlsPanel 
-                          isVisible={showMediaControls}
-                          onClose={() => setShowMediaControls(false)}
-                        />
-                      </div>
-                      
                       <div className="text-xs text-gray-500 mt-2">
                         <p>• ✅ Armazenamento permanente no Supabase</p>
                       </div>
