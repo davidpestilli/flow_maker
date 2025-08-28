@@ -338,12 +338,15 @@ export const useAppState = () => {
 
   const handleDeleteDocument = useCallback((documentId: string) => {
     // Remove documento do estado local (confirmação e deleção do Supabase já foram feitas nas abas)
-    setPublishedDocuments(prev => prev.filter(doc => doc.id !== documentId));
-    
-    // Salvar no localStorage
-    const updatedDocs = publishedDocuments.filter(doc => doc.id !== documentId);
-    localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
-  }, [publishedDocuments]);
+    setPublishedDocuments(prev => {
+      const updatedDocs = prev.filter(doc => doc.id !== documentId);
+      
+      // Salvar no localStorage
+      localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
+      
+      return updatedDocs;
+    });
+  }, []);
 
   const handleCloneDocument = useCallback((document: PublishedDocument) => {
     const clonedDocument: PublishedDocument = {
@@ -355,12 +358,15 @@ export const useAppState = () => {
       isPublic: false // Clones começam como privados
     };
     
-    setPublishedDocuments(prev => [clonedDocument, ...prev]);
-    
-    // Salvar no localStorage
-    const updatedDocs = [clonedDocument, ...publishedDocuments];
-    localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
-  }, [publishedDocuments]);
+    setPublishedDocuments(prev => {
+      const updatedDocs = [clonedDocument, ...prev];
+      
+      // Salvar no localStorage
+      localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
+      
+      return updatedDocs;
+    });
+  }, []);
 
   const handlePublishDocument = useCallback((document: HtmlDocumentDetailed) => {
     // Converter HtmlDocumentDetailed para PublishedDocument
@@ -377,15 +383,20 @@ export const useAppState = () => {
       // Verificar se já existe (update) ou é novo (create)
       const existingIndex = prev.findIndex(d => d.id === document.id);
       
+      let updatedDocs;
       if (existingIndex >= 0) {
         // Update: substituir documento existente
-        const updatedDocs = [...prev];
+        updatedDocs = [...prev];
         updatedDocs[existingIndex] = publishedDocument;
-        return updatedDocs;
       } else {
         // Create: adicionar novo documento no início
-        return [publishedDocument, ...prev];
+        updatedDocs = [publishedDocument, ...prev];
       }
+      
+      // Salvar no localStorage
+      localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
+      
+      return updatedDocs;
     });
     
     console.log('📊 Documento adicionado ao Publisher:', document.title);
