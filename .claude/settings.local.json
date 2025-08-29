@@ -20,7 +20,8 @@
       "Bash(npx tsc:*)",
       "Bash(grep:*)",
       "Bash(npx eslint:*)",
-      "Bash(git restore:*)"
+      "Bash(git restore:*)",
+      "Bash(node:*)"
     ],
     "deny": [],
     "defaultMode": "acceptEdits"

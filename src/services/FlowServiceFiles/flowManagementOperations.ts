@@ -3,6 +3,7 @@ import type { FlowData, FlowResult, FlowDuplicateResult } from './flowTypes'
 import { FlowCoreOperations } from './flowCoreOperations'
 import { ContainerUtilities } from './containerUtilities'
 import { supabase } from '../supabase'
+import { HtmlDocumentService } from '../htmlDocumentService'
 
 export class FlowManagementOperations {
   /**
@@ -40,12 +41,12 @@ export class FlowManagementOperations {
       }
 
       // Criar nova versão com IDs únicos
-      const newFlowId = `flow-${Date.now()}`
+      const newFlowId = HtmlDocumentService.generateDocumentId();
       
       // Duplicar nós com novos IDs (incluindo containers)
       const idMapping = new Map<string, string>();
       const duplicatedNodes = flow.nodes.map(node => {
-        const newNodeId = `${node.id}-copy-${Date.now()}`;
+        const newNodeId = HtmlDocumentService.generateDocumentId();
         idMapping.set(node.id, newNodeId);
         
         const duplicatedNode = {
@@ -84,7 +85,7 @@ export class FlowManagementOperations {
       // Duplicar edges com novos IDs
       const duplicatedEdges = flow.edges.map(edge => ({
         ...edge,
-        id: `${edge.id}-copy-${Date.now()}`,
+        id: HtmlDocumentService.generateDocumentId(),
         source: idMapping.get(edge.source) || edge.source,
         target: idMapping.get(edge.target) || edge.target
       }));

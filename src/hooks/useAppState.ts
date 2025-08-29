@@ -181,7 +181,7 @@ export const useAppState = () => {
       }
     } else {
       // Criar novo fluxo
-      updatedFlowId = `flow-${Date.now()}`;
+      updatedFlowId = HtmlDocumentService.generateDocumentId();
       flowToSave = {
         id: updatedFlowId,
         title: flowTitle,
@@ -286,7 +286,7 @@ export const useAppState = () => {
   const handleCloneFlow = useCallback((flow: PublishedFlow) => {
     const clonedFlow: PublishedFlow = {
       ...flow,
-      id: `flow-${Date.now()}`,
+      id: HtmlDocumentService.generateDocumentId(),
       title: `${flow.title} (Cópia)`,
       publishedAt: new Date(),
       folderId: null // 🆕 Clones vão para Raiz por padrão
@@ -354,7 +354,7 @@ export const useAppState = () => {
   const handleCloneDocument = useCallback((document: PublishedDocument) => {
     const clonedDocument: PublishedDocument = {
       ...document,
-      id: `doc-${Date.now()}`,
+      id: HtmlDocumentService.generateDocumentId(),
       title: `${document.title} (Cópia)`,
       publishedAt: new Date(),
       folderId: null, // Clones vão para Raiz por padrão

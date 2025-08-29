@@ -2,6 +2,7 @@
 import { useCallback } from 'react';
 // 🔧 CORRIGIDO - Import correto do PublishedFlow
 import type { PublishedFlow } from '../../hooks/useAppState';
+import { HtmlDocumentService } from '../../services/htmlDocumentService';
 
 export interface FlowHandlersProps {
   setViewingFlow: (flow: PublishedFlow | null) => void;
@@ -48,13 +49,13 @@ export const useFlowHandlers = ({
   const handleCloneFlow = useCallback(async (originalFlow: PublishedFlow) => {
     
     try {
-      // Gerar ID único para o clone
-      const cloneId = `flow-${Date.now()}-clone`;
+      // Gerar UUID válido para o clone
+      const cloneId = HtmlDocumentService.generateDocumentId();
       
       // Criar cópia com novos IDs para nós e edges
       const clonedNodes = originalFlow.nodes.map(node => ({
         ...node,
-        id: `${node.id}-clone-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        id: HtmlDocumentService.generateDocumentId(),
         selected: false,
         dragging: false
       }));
@@ -67,7 +68,7 @@ export const useFlowHandlers = ({
 
       const clonedEdges = originalFlow.edges.map(edge => ({
         ...edge,
-        id: `${edge.id}-clone-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        id: HtmlDocumentService.generateDocumentId(),
         source: nodeIdMap.get(edge.source) || edge.source,
         target: nodeIdMap.get(edge.target) || edge.target,
         selected: false

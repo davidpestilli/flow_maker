@@ -1271,8 +1271,8 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
         });
       }, 200);
 
-      // Usar o nodeId do documento atual ou gerar um único
-      const documentId = currentDocument?.id || `doc-${Date.now()}`;
+      // Usar o nodeId do documento atual ou gerar um UUID válido
+      const documentId = currentDocument?.id || HtmlDocumentService.generateDocumentId();
       const result = await ImageOperations.uploadImage(file, documentId);
       
       clearInterval(progressInterval);
@@ -1344,8 +1344,8 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
         });
       }, 200);
 
-      // Usar o nodeId do documento atual ou gerar um único
-      const documentId = currentDocument?.id || `doc-${Date.now()}`;
+      // Usar o nodeId do documento atual ou gerar um UUID válido
+      const documentId = currentDocument?.id || HtmlDocumentService.generateDocumentId();
       const result = await VideoOperations.uploadVideo(file, documentId);
       
       clearInterval(progressInterval);
