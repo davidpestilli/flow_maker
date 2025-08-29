@@ -1801,6 +1801,218 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                   </Menu.Items>
                 </Transition>
               </Menu>
+
+              {/* Dropdown de Estilos de Texto */}
+              <Menu as="div" className="relative">
+                <Menu.Button className="flex items-center space-x-2 px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                  <FileText size={16} className="text-gray-500" />
+                  <span className="text-sm min-w-[70px] text-left">
+                    {editor?.isActive('heading', { level: 1 }) ? 'Título 1' :
+                     editor?.isActive('heading', { level: 2 }) ? 'Título 2' :
+                     editor?.isActive('heading', { level: 3 }) ? 'Título 3' :
+                     'Parágrafo'}
+                  </span>
+                  <ChevronDown size={14} className="text-gray-400" />
+                </Menu.Button>
+                <Transition
+                  as={Fragment}
+                  enter="transition ease-out duration-100"
+                  enterFrom="transform opacity-0 scale-95"
+                  enterTo="transform opacity-100 scale-100"
+                  leave="transition ease-in duration-75"
+                  leaveFrom="transform opacity-100 scale-100"
+                  leaveTo="transform opacity-0 scale-95"
+                >
+                  <Menu.Items className="absolute left-0 top-full mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-20">
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={() => editor?.chain().focus().setParagraph().run()}
+                          className={`block w-full text-left px-4 py-2 text-sm transition-colors ${
+                            active ? 'bg-blue-50 text-blue-700' : 'text-gray-700'
+                          }`}
+                        >
+                          <span className="text-base">Parágrafo Normal</span>
+                        </button>
+                      )}
+                    </Menu.Item>
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
+                          className={`block w-full text-left px-4 py-2 text-sm transition-colors ${
+                            active ? 'bg-blue-50 text-blue-700' : 'text-gray-700'
+                          }`}
+                        >
+                          <span className="text-2xl font-bold">Título 1</span>
+                        </button>
+                      )}
+                    </Menu.Item>
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
+                          className={`block w-full text-left px-4 py-2 text-sm transition-colors ${
+                            active ? 'bg-blue-50 text-blue-700' : 'text-gray-700'
+                          }`}
+                        >
+                          <span className="text-xl font-semibold">Título 2</span>
+                        </button>
+                      )}
+                    </Menu.Item>
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
+                          className={`block w-full text-left px-4 py-2 text-sm transition-colors ${
+                            active ? 'bg-blue-50 text-blue-700' : 'text-gray-700'
+                          }`}
+                        >
+                          <span className="text-lg font-medium">Título 3</span>
+                        </button>
+                      )}
+                    </Menu.Item>
+                  </Menu.Items>
+                </Transition>
+              </Menu>
+
+              {/* Dropdown de Tamanho de Fonte */}
+              <Menu as="div" className="relative">
+                <Menu.Button className="flex items-center space-x-2 px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                  <span className="text-gray-500 font-mono text-sm">Aa</span>
+                  <span className="text-sm min-w-[35px] text-left">{selectedFontSize}px</span>
+                  <ChevronDown size={14} className="text-gray-400" />
+                </Menu.Button>
+                <Transition
+                  as={Fragment}
+                  enter="transition ease-out duration-100"
+                  enterFrom="transform opacity-0 scale-95"
+                  enterTo="transform opacity-100 scale-100"
+                  leave="transition ease-in duration-75"
+                  leaveFrom="transform opacity-100 scale-100"
+                  leaveTo="transform opacity-0 scale-95"
+                >
+                  <Menu.Items className="absolute left-0 top-full mt-2 w-32 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-20 max-h-64 overflow-y-auto">
+                    {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72].map(size => (
+                      <Menu.Item key={size}>
+                        {({ active }) => (
+                          <button
+                            onClick={() => {
+                              setSelectedFontSize(size);
+                              editor?.chain().focus().setFontSize(`${size}px`).run();
+                            }}
+                            className={`block w-full text-left px-4 py-2 text-sm transition-colors ${
+                              active ? 'bg-blue-50 text-blue-700' : 'text-gray-700'
+                            }`}
+                            style={{ fontSize: `${Math.min(size, 18)}px` }}
+                          >
+                            {size}px
+                          </button>
+                        )}
+                      </Menu.Item>
+                    ))}
+                  </Menu.Items>
+                </Transition>
+              </Menu>
+
+              {/* Dropdown de Ícones */}
+              <Menu as="div" className="relative">
+                <Menu.Button className="flex items-center space-x-2 px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                  <span className="text-lg">😊</span>
+                  <span className="text-sm">Ícones</span>
+                  <ChevronDown size={14} className="text-gray-400" />
+                </Menu.Button>
+                <Transition
+                  as={Fragment}
+                  enter="transition ease-out duration-100"
+                  enterFrom="transform opacity-0 scale-95"
+                  enterTo="transform opacity-100 scale-100"
+                  leave="transition ease-in duration-75"
+                  leaveFrom="transform opacity-100 scale-100"
+                  leaveTo="transform opacity-0 scale-95"
+                >
+                  <Menu.Items className="absolute left-0 top-full mt-2 w-80 bg-white border border-gray-200 rounded-lg shadow-lg p-4 z-20 max-h-96 overflow-y-auto">
+                    {/* Categoria: Negócios */}
+                    <div className="mb-4">
+                      <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">💼 Negócios</h4>
+                      <div className="grid grid-cols-10 gap-1">
+                        {[
+                          '💼', '📊', '📈', '📉', '💰', '💵', '📋', '🗋', '✅', '❌',
+                          '⚠️', '🎯', '🏆', '📞', '📧', '📅', '⏰', '🔔', '📢', '📣'
+                        ].map((icon, index) => (
+                          <Menu.Item key={index}>
+                            {({ active }) => (
+                              <button
+                                onClick={() => {
+                                  editor?.chain().focus().insertContent(icon).run();
+                                }}
+                                className={`w-8 h-8 rounded hover:bg-gray-100 transition-colors flex items-center justify-center text-lg ${
+                                  active ? 'bg-blue-50' : ''
+                                }`}
+                                title={icon}
+                              >
+                                {icon}
+                              </button>
+                            )}
+                          </Menu.Item>
+                        ))}
+                      </div>
+                    </div>
+                    {/* Categoria: Expressões */}
+                    <div className="mb-4">
+                      <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">😊 Expressões</h4>
+                      <div className="grid grid-cols-10 gap-1">
+                        {[
+                          '😊', '😄', '😂', '🥰', '😍', '🤔', '😐', '🙁', '😢', '😱',
+                          '🤩', '💪', '👍', '👎', '👏', '🙏', '❤️', '🔥', '✨', '🎆'
+                        ].map((icon, index) => (
+                          <Menu.Item key={index}>
+                            {({ active }) => (
+                              <button
+                                onClick={() => {
+                                  editor?.chain().focus().insertContent(icon).run();
+                                }}
+                                className={`w-8 h-8 rounded hover:bg-gray-100 transition-colors flex items-center justify-center text-lg ${
+                                  active ? 'bg-blue-50' : ''
+                                }`}
+                                title={icon}
+                              >
+                                {icon}
+                              </button>
+                            )}
+                          </Menu.Item>
+                        ))}
+                      </div>
+                    </div>
+                    {/* Categoria: Símbolos */}
+                    <div>
+                      <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">⚙️ Símbolos</h4>
+                      <div className="grid grid-cols-10 gap-1">
+                        {[
+                          '→', '←', '↑', '↓', '✓', '✗', '★', '☆', '•', '●',
+                          '○', '▶', '⏸', '⏹', '♾', '⚙', '🔒', '🔑', '🔍', '📍'
+                        ].map((icon, index) => (
+                          <Menu.Item key={index}>
+                            {({ active }) => (
+                              <button
+                                onClick={() => {
+                                  editor?.chain().focus().insertContent(icon).run();
+                                }}
+                                className={`w-8 h-8 rounded hover:bg-gray-100 transition-colors flex items-center justify-center text-lg ${
+                                  active ? 'bg-blue-50' : ''
+                                }`}
+                                title={icon}
+                              >
+                                {icon}
+                              </button>
+                            )}
+                          </Menu.Item>
+                        ))}
+                      </div>
+                    </div>
+                  </Menu.Items>
+                </Transition>
+              </Menu>
             </div>
 
             {/* Grupo 2: Alinhamento */}
@@ -1912,6 +2124,55 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                         </button>
                       )}
                     </Menu.Item>
+                    
+                    {/* Separador */}
+                    <div className="my-2 border-t border-gray-200"></div>
+                    
+                    {/* Prompt Personalizado */}
+                    <div className="px-4 py-3 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-sm font-semibold text-gray-800">Prompt Personalizado</h4>
+                        <button
+                          onClick={() => setShowCustomPromptHelp(true)}
+                          className="flex items-center space-x-1 px-2 py-1 text-xs bg-purple-100 text-purple-700 rounded-md hover:bg-purple-200 transition-colors"
+                          title="Como usar prompts personalizados"
+                        >
+                          <HelpCircle size={12} />
+                          <span>Ajuda</span>
+                        </button>
+                      </div>
+                      
+                      <textarea
+                        placeholder="Ex: Reescreva este texto em tom mais formal e acadêmico..."
+                        className="w-full p-2 text-sm border border-gray-300 rounded-md resize-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                        rows={3}
+                        value={customPrompt}
+                        onChange={(e) => setCustomPrompt(e.target.value)}
+                      />
+                      
+                      <button
+                        onClick={() => {
+                          if (customPrompt.trim()) {
+                            handleAIAssistance('custom');
+                          } else {
+                            alert('⚠️ Digite uma instrução personalizada antes de aplicar.');
+                          }
+                        }}
+                        disabled={isProcessingAI || !customPrompt.trim()}
+                        className={`w-full p-2 text-sm font-medium rounded-md transition-all disabled:opacity-50 ${
+                          customPrompt.trim() 
+                            ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:from-purple-700 hover:to-pink-700 shadow-md' 
+                            : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        }`}
+                      >
+                        {isProcessingAI ? '⏳ Processando...' : '🎨 Aplicar Prompt'}
+                      </button>
+                      
+                      <div className="text-xs text-gray-500 space-y-1">
+                        <p>💡 <strong>Dica:</strong> Selecione texto no editor para aplicar apenas na seleção</p>
+                        <p>🔒 Exemplos: "Torne mais formal", "Resuma em 3 parágrafos", "Adicione exemplos"</p>
+                      </div>
+                    </div>
                   </Menu.Items>
                 </Transition>
               </Menu>
