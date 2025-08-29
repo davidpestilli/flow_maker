@@ -45,6 +45,7 @@ export const useAppState = () => {
   const [publicFlowId, setPublicFlowId] = useState<string | null>(null);
   const [publicDocumentId, setPublicDocumentId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'creator' | 'publisher' | 'htmldocument'>('creator');
+  const [editDocumentId, setEditDocumentId] = useState<string | null>(null); // Novo estado para documento sendo editado
 
   // =============== ESTADOS DE SELEÇÃO ===============
   const [selectedNode, setSelectedNode] = useState<Node | null>(null);
@@ -331,7 +332,9 @@ export const useAppState = () => {
       setActiveTab('htmldocument');
       setCurrentRoute('htmldocument');
       
-      // Aqui você pode adicionar lógica adicional para carregar o documento no editor
+      // Definir o documento para edição
+      setEditDocumentId(documentId);
+      
       console.log('Editando documento:', document.title);
     }
   }, [publishedDocuments]);
@@ -868,6 +871,13 @@ export const useAppState = () => {
     loadInitialDocuments();
   }, []);
 
+  // Limpar editDocumentId quando trocar de aba (exceto para htmldocument)
+  useEffect(() => {
+    if (activeTab !== 'htmldocument' && editDocumentId !== null) {
+      setEditDocumentId(null);
+    }
+  }, [activeTab, editDocumentId]);
+
   return {
     // Estados de roteamento
     currentRoute,
@@ -909,6 +919,8 @@ export const useAppState = () => {
     setPublishedDocuments,
     highlightedDocumentId,
     setHighlightedDocumentId,
+    editDocumentId,
+    setEditDocumentId,
     
     // 🆕 Estados de folders
     folders,

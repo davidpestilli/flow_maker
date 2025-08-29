@@ -310,6 +310,13 @@ const AppContent: React.FC = () => {
           <HtmlDocument 
             onPublishDocument={appState.handlePublishDocument}
             onDeleteDocument={appState.handleDeleteDocument}
+            editDocumentId={appState.editDocumentId}
+            onClearEditDocumentId={() => appState.setEditDocumentId(null)}
+            onGoBack={() => {
+              appState.setActiveTab('publisher');
+              appState.setCurrentRoute('publisher');
+              appState.setEditDocumentId(null);
+            }}
           />
           
         ) : null}

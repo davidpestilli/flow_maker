@@ -1,6 +1,6 @@
 // pages/HtmlDocument.tsx - Editor de Documentos HTML Ricos
 import React, { useState, useRef, useEffect } from 'react';
-import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2, Link, LinkIcon, ChevronDown, EyeOff } from 'lucide-react';
+import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2, Link, LinkIcon, ChevronDown, EyeOff, ArrowLeft } from 'lucide-react';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
 import { ImageOperations } from '../services/FlowServiceFiles/imageOperations';
@@ -27,12 +27,15 @@ import CustomPromptHelpModal from '../components/CustomPromptHelpModal';
 interface HtmlDocumentProps {
   onPublishDocument?: (document: HtmlDocumentDetailed) => void;
   onDeleteDocument?: (documentId: string) => void;
+  editDocumentId?: string | null; // Novo: ID do documento para editar
+  onClearEditDocumentId?: () => void; // Função para limpar o editDocumentId
+  onGoBack?: () => void; // Função para voltar à tela anterior
 }
 
 // Usar interface do serviço para consistência
 type DocumentData = HtmlDocumentDetailed;
 
-const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDeleteDocument }) => {
+const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDeleteDocument, editDocumentId = null, onClearEditDocumentId, onGoBack }) => {
   // Estados principais
   const [documents, setDocuments] = useState<DocumentData[]>([]);
   const [currentDocument, setCurrentDocument] = useState<DocumentData | null>(null);
@@ -206,6 +209,24 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   useEffect(() => {
     loadUserDocuments();
   }, []);
+
+  // Novo useEffect para carregar documento específico para edição
+  useEffect(() => {
+    if (editDocumentId && documents.length > 0) {
+      const documentToEdit = documents.find(doc => doc.id === editDocumentId);
+      if (documentToEdit) {
+        setCurrentDocument(documentToEdit);
+        setTitle(documentToEdit.title);
+        setIsEditing(true);
+        console.log('📝 Carregando documento para edição:', documentToEdit.title);
+        
+        // Limpar o editDocumentId após carregar o documento
+        if (onClearEditDocumentId) {
+          onClearEditDocumentId();
+        }
+      }
+    }
+  }, [editDocumentId, documents, onClearEditDocumentId]);
 
   // Sincronizar currentDocument com editor quando ambos estão disponíveis
   useEffect(() => {
@@ -1740,6 +1761,17 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
         <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
+              {/* Botão de voltar - aparece apenas quando estiver editando */}
+              {isEditing && onGoBack && (
+                <button
+                  onClick={onGoBack}
+                  className="flex items-center justify-center w-8 h-8 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
+                  title="Voltar à tela anterior"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+              )}
+              
               <input
                 type="text"
                 value={title}
@@ -1761,7 +1793,19 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
 
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setShowPreview(!showPreview)}
+                onClick={() => {
+                  const newPreviewState = !showPreview;
+                  setShowPreview(newPreviewState);
+                  
+                  // Debug para verificar o conteúdo
+                  if (newPreviewState) {
+                    console.log('🔍 Entrando no modo Preview');
+                    console.log('📝 Editor:', editor ? 'Disponível' : 'Não disponível');
+                    console.log('📄 HTML do editor:', editor ? editor.getHTML() : 'N/A');
+                    console.log('🗂️ Documento atual:', currentDocument ? currentDocument.title : 'Nenhum');
+                    console.log('📋 Conteúdo do documento:', currentDocument ? currentDocument.content?.substring(0, 200) + '...' : 'N/A');
+                  }
+                }}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
                   showPreview 
                     ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' 
@@ -3126,11 +3170,19 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
             >
               {showPreview ? (
                 // Modo Preview
-                <div className="p-8 bg-white min-h-full">
+                <div className="p-8 bg-white min-h-full overflow-y-auto">
                   <div 
-                    className="max-w-4xl mx-auto prose prose-lg"
-                    dangerouslySetInnerHTML={{ __html: editor ? editor.getHTML() : '' }}
+                    className="max-w-4xl mx-auto prose prose-lg prose-headings:text-gray-900 prose-p:text-gray-700 prose-a:text-blue-600 hover:prose-a:text-blue-800"
+                    dangerouslySetInnerHTML={{ 
+                      __html: editor && editor.getHTML() ? editor.getHTML() : 
+                              (currentDocument && currentDocument.content ? currentDocument.content : '<p>Nenhum conteúdo disponível para visualização.</p>')
+                    }}
                     onClick={handlePreviewLinkClick}
+                    style={{
+                      minHeight: '500px',
+                      lineHeight: '1.7',
+                      fontSize: '16px'
+                    }}
                   />
                 </div>
               ) : (
