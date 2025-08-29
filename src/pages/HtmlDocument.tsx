@@ -1,6 +1,6 @@
 // pages/HtmlDocument.tsx - Editor de Documentos HTML Ricos
 import React, { useState, useRef, useEffect } from 'react';
-import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2, Link, LinkIcon, ChevronDown } from 'lucide-react';
+import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2, Link, LinkIcon, ChevronDown, EyeOff } from 'lucide-react';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
 import { ImageOperations } from '../services/FlowServiceFiles/imageOperations';
@@ -48,6 +48,47 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   
   // Estados da IA
   const [customPrompt, setCustomPrompt] = useState('');
+  
+  // Estados de controle de visibilidade (similar ao Creator)
+  const [headerCollapsed, setHeaderCollapsed] = useState(false);
+
+  // Função para alternar visibilidade do header (afeta o layout global via App)
+  const toggleHeaderVisibility = () => {
+    setHeaderCollapsed(prev => !prev);
+    
+    // Aplicar o mesmo estilo do slideControls no App.tsx
+    const appContainer = document.querySelector('.bg-gray-50') || document.body.children[0];
+    const navbar = document.querySelector('[data-navbar]') || 
+                   document.querySelector('.navbar') || 
+                   document.querySelector('nav') ||
+                   appContainer?.children[0];
+    
+    const newCollapsed = !headerCollapsed;
+    
+    if (navbar && appContainer) {
+      if (newCollapsed) {
+        // Aplicar estilo similar ao slideControls.getHeaderStyle()
+        navbar.style.transform = 'translateY(-118px)'; // HEADER_HEIGHT = 118px
+        navbar.style.transition = 'transform 300ms cubic-bezier(0.4, 0, 0.2, 1)';
+        navbar.style.position = 'absolute';
+        navbar.style.zIndex = '20';
+        navbar.style.width = '100%';
+        navbar.style.top = '0';
+        
+        // Aplicar estilo no container principal para ganhar espaço
+        appContainer.style.height = '100vh';
+      } else {
+        // Resetar estilos
+        navbar.style.transform = 'translateY(0)';
+        navbar.style.transition = 'transform 300ms cubic-bezier(0.4, 0, 0.2, 1)';
+        navbar.style.position = 'relative';
+        navbar.style.zIndex = '';
+        navbar.style.top = 'auto';
+        
+        appContainer.style.height = '';
+      }
+    }
+  };
   const [isProcessingAI, setIsProcessingAI] = useState(false);
   const [showCustomPromptHelp, setShowCustomPromptHelp] = useState(false);
   
@@ -81,6 +122,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   const [linkUrl, setLinkUrl] = useState('');
   const [linkText, setLinkText] = useState('');
   const [isEditingLink, setIsEditingLink] = useState(false);
+  
 
   // Refs
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -131,9 +173,14 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
       ListItem,
       TiptapLink.configure({
         openOnClick: false,
+        linkOnPaste: true,
+        autolink: true,
         HTMLAttributes: {
           class: 'text-blue-600 underline hover:text-blue-800 cursor-pointer',
+          target: '_blank',
+          rel: 'noopener noreferrer',
         },
+        protocols: ['http', 'https', 'mailto'],
       }),
       // Extensões melhoradas para mídia com controles avançados - no final para prioridade
       EnhancedImage.configure({
@@ -185,6 +232,11 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
         return;
       }
       
+      // Não fechar se clicou dentro do modal de link
+      if (target.closest('.link-modal') || target.closest('button[title*="Link"]')) {
+        return;
+      }
+      
       // Fechar dropdown de documentos
       setActiveDropdown(null);
       
@@ -197,6 +249,27 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
 
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
+
+  // Cleanup dos estilos quando sair do componente
+  useEffect(() => {
+    return () => {
+      // Limpar estilos ao desmontar o componente
+      const appContainer = document.querySelector('.bg-gray-50') || document.body.children[0];
+      const navbar = document.querySelector('[data-navbar]') || 
+                     document.querySelector('.navbar') || 
+                     document.querySelector('nav') ||
+                     appContainer?.children[0];
+      
+      if (navbar && appContainer) {
+        navbar.style.transform = '';
+        navbar.style.transition = '';
+        navbar.style.position = '';
+        navbar.style.zIndex = '';
+        navbar.style.top = '';
+        appContainer.style.height = '';
+      }
+    };
   }, []);
 
   // Função para carregar documentos do usuário
@@ -269,8 +342,14 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
 
   // Funções para gerenciamento de links
   const handleOpenLinkModal = () => {
+    if (!editor) {
+      console.warn('Editor não está disponível');
+      return;
+    }
+
     const { from, to } = editor.state.selection;
     const selectedText = editor.state.doc.textBetween(from, to);
+    
     
     // Verificar se já existe um link selecionado
     const linkAttrs = editor.getAttributes('link');
@@ -293,6 +372,11 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   const handleSaveLink = () => {
     if (!linkUrl.trim()) {
       alert('Por favor, insira uma URL válida');
+      return;
+    }
+
+    if (!editor) {
+      console.warn('Editor não está disponível para salvar link');
       return;
     }
 
@@ -335,6 +419,23 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
     setLinkUrl('');
     setLinkText('');
     setIsEditingLink(false);
+  };
+
+  // Função para tornar links clicáveis no modo Preview
+  const handlePreviewLinkClick = (event: React.MouseEvent) => {
+    const target = event.target as HTMLElement;
+    
+    // Verificar se clicou em um link
+    if (target.tagName === 'A' || target.closest('a')) {
+      const linkElement = target.tagName === 'A' ? target as HTMLAnchorElement : target.closest('a') as HTMLAnchorElement;
+      
+      if (linkElement && linkElement.href) {
+        event.preventDefault();
+        
+        // Abrir link em nova aba
+        window.open(linkElement.href, '_blank', 'noopener,noreferrer');
+      }
+    }
   };
 
   // Templates inspiradores
@@ -1157,8 +1258,10 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
       setUploadProgress(100);
 
       if (result.success && result.imageUrl) {
+        console.log('🖼️ Inserindo imagem no editor:', result.imageUrl);
+        
         // Inserir imagem melhorada no editor com URL permanente do Supabase
-        editor.chain().focus().setEnhancedImage({ 
+        const insertResult = editor.chain().focus().setEnhancedImage({ 
           src: result.imageUrl,
           alt: file.name,
           caption: '',
@@ -1167,13 +1270,20 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
           shadow: false,
           opacity: 100
         }).run();
-        console.log('✅ Upload de imagem concluído:', result.imageUrl);
+        
+        console.log('✅ Upload de imagem concluído. Comando executado:', insertResult);
+        
+        // Forçar atualização do editor após inserção
+        setTimeout(() => {
+          editor.commands.focus();
+          console.log('🔄 Editor atualizado após inserção da imagem');
+        }, 100);
         
         // Limpar progresso após um breve delay
         setTimeout(() => {
           setIsUploadingImage(false);
           setUploadProgress(0);
-        }, 1000);
+        }, 1500);
       } else {
         throw new Error(result.error || 'Erro no upload da imagem');
       }
@@ -1221,8 +1331,10 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
       setUploadProgress(100);
 
       if (result.success && result.videoUrl) {
+        console.log('🎥 Inserindo vídeo no editor:', result.videoUrl);
+        
         // Inserir vídeo melhorado usando a extensão customizada
-        editor.chain().focus().setEnhancedVideo({
+        const insertResult = editor.chain().focus().setEnhancedVideo({
           src: result.videoUrl,
           type: file.type,
           caption: '',
@@ -1234,7 +1346,14 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
           loop: false,
           muted: false
         }).run();
-        console.log('✅ Upload de vídeo concluído:', result.videoUrl);
+        
+        console.log('✅ Upload de vídeo concluído. Comando executado:', insertResult);
+        
+        // Forçar atualização do editor após inserção
+        setTimeout(() => {
+          editor.commands.focus();
+          console.log('🔄 Editor atualizado após inserção do vídeo');
+        }, 100);
         
         // Limpar progresso após um breve delay
         setTimeout(() => {
@@ -1611,9 +1730,14 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   // Render do editor
   return (
     <>
-      <div className="flex-1 bg-white flex flex-col">
-        {/* Toolbar superior */}
-        <div className="bg-white border-b border-gray-200 px-6 py-4">
+      <div 
+        className="flex-1 bg-white flex flex-col overflow-hidden"
+        style={{ 
+          height: headerCollapsed ? '100vh' : 'auto' 
+        }}
+      >
+        {/* Toolbar superior - FIXA (não sticky global, mas fixa dentro do container) */}
+        <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <input
@@ -1664,12 +1788,22 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                 <Share2 size={16} />
                 Publicar
               </button>
+              
+              {/* Botão para ocultar header (similar ao Creator) */}
+              <button
+                onClick={toggleHeaderVisibility}
+                className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                title={headerCollapsed ? "Mostrar header" : "Ocultar header"}
+              >
+                {headerCollapsed ? <Eye size={16} /> : <EyeOff size={16} />}
+              </button>
+              
             </div>
           </div>
         </div>
 
-        {/* 🎨 Nova Toolbar Horizontal Moderna */}
-        <div className="bg-white border-b border-gray-200 px-6 py-3">
+        {/* 🎨 Nova Toolbar Horizontal Moderna - FIXA (não sticky global) */}
+        <div className="bg-white border-b border-gray-200 px-6 py-3 flex-shrink-0">
           <div className="flex items-center justify-between">
             {/* Grupo 1: Formatação Básica */}
             <div className="flex items-center space-x-3">
@@ -2216,8 +2350,8 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
         </div>
 
         <div className="flex-1 flex">
-          {/* Sidebar de ferramentas - FIXO */}
-          <div className="w-80 bg-gray-50 border-r border-gray-200 p-4 overflow-y-auto max-h-screen">
+          {/* Sidebar de ferramentas - OCULTO (usando nova toolbar horizontal) */}
+          <div className="hidden w-80 bg-gray-50 border-r border-gray-200 p-4 overflow-y-auto max-h-screen">
             <div className="space-y-4">
               {/* Abas de ferramentas */}
               <div className="flex space-x-1 bg-white rounded-lg p-1">
@@ -2979,13 +3113,24 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
 
           {/* Área principal do editor/preview - COM SCROLL INTERNO */}
           <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="flex-1 overflow-y-auto">
+            <div 
+              className="flex-1 overflow-y-auto"
+              style={{
+                height: headerCollapsed 
+                  ? 'calc(100vh - 150px)' // Altura das duas toolbars fixas
+                  : 'calc(100vh - 268px)', // Altura normal com header visível
+                maxHeight: headerCollapsed 
+                  ? 'calc(100vh - 150px)' 
+                  : 'calc(100vh - 268px)'
+              }}
+            >
               {showPreview ? (
                 // Modo Preview
                 <div className="p-8 bg-white min-h-full">
                   <div 
                     className="max-w-4xl mx-auto prose prose-lg"
                     dangerouslySetInnerHTML={{ __html: editor ? editor.getHTML() : '' }}
+                    onClick={handlePreviewLinkClick}
                   />
                 </div>
               ) : (
@@ -3043,7 +3188,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                     {editor && (
                       <EditorContent 
                         editor={editor} 
-                        className="min-h-[600px] border border-gray-300 rounded-lg p-4"
+                        className="min-h-[800px] border border-gray-300 rounded-lg p-4"
                       />
                     )}
                   </div>
@@ -3134,8 +3279,8 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
 
       {/* Modal de Link */}
       {showLinkModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]" style={{ zIndex: 9999 }}>
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 link-modal">
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-900">

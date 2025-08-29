@@ -38,6 +38,28 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
     window.document.body.style.overflow = 'unset'; // Restaurar scroll
   }, []);
 
+  // Função para tornar links clicáveis no modal
+  const handleModalLinkClick = useCallback((event: Event) => {
+    const target = event.target as HTMLElement;
+    
+    // Verificar se clicou em um link
+    if (target.tagName === 'A' || target.closest('a')) {
+      const linkElement = target.tagName === 'A' ? target as HTMLAnchorElement : target.closest('a') as HTMLAnchorElement;
+      
+      if (linkElement && linkElement.href) {
+        // Verificar se o link está dentro do modal
+        const modalContent = linkElement.closest('.html-document-viewer');
+        if (modalContent) {
+          event.preventDefault();
+          event.stopPropagation();
+          
+          // Abrir link em nova aba
+          window.open(linkElement.href, '_blank', 'noopener,noreferrer');
+        }
+      }
+    }
+  }, []);
+
   // Navegação por teclado para lightbox
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -72,6 +94,8 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
           // Event delegation no modal content (scoped to modal only)
           const handleModalClick = (e: Event) => {
             const target = e.target as HTMLElement;
+            
+            // Handle image clicks
             if (target.tagName === 'IMG') {
               // Verificar se a imagem está dentro do conteúdo do modal
               const modalContent = target.closest('.html-document-viewer');
@@ -85,6 +109,9 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
                 }
               }
             }
+            
+            // Handle link clicks - usar a função já criada
+            handleModalLinkClick(e);
           };
 
           const handleModalMouseOver = (e: Event) => {

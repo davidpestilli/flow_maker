@@ -47,6 +47,23 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
     window.document.body.style.overflow = 'unset'; // Restaurar scroll
   }, []);
 
+  // Função para tornar links clicáveis no conteúdo público
+  const handleContentClick = useCallback((event: React.MouseEvent) => {
+    const target = event.target as HTMLElement;
+    
+    // Verificar se clicou em um link
+    if (target.tagName === 'A' || target.closest('a')) {
+      const linkElement = target.tagName === 'A' ? target as HTMLAnchorElement : target.closest('a') as HTMLAnchorElement;
+      
+      if (linkElement && linkElement.href) {
+        event.preventDefault();
+        
+        // Abrir link em nova aba
+        window.open(linkElement.href, '_blank', 'noopener,noreferrer');
+      }
+    }
+  }, []);
+
   // Navegação por teclado
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -467,6 +484,7 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
             dangerouslySetInnerHTML={{ 
               __html: document.content 
             }} 
+            onClick={handleContentClick}
           />
         </article>
 

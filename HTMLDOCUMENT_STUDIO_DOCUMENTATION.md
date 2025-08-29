@@ -1177,6 +1177,10 @@ console.log('🤖 IA processando:', promptType);
 - ✅ **Estilos sincronizados entre editor e preview** 🆕
 - ✅ **Controle de tamanho de fonte integrado** 🆕
 - ✅ **Preview modal com styles idênticos ao editor** 🆕
+- ✅ **Sistema de controle de header (Hide Header)** 🔥
+- ✅ **Sistema de hiperlinks completo e funcional** 🔥
+- ✅ **Barras de controle fixas internas** 🔥
+- ✅ **Scroll interno independente** 🔥
 
 ### Arquivos Modificados/Criados: **9**
 1. `src/pages/HtmlDocument.tsx` - Componente principal com controles de formatação funcionais (atualizado)
@@ -1302,6 +1306,39 @@ Para dúvidas ou problemas:
 - ✅ **Interface pública** com design responsivo
 - ✅ **Botão compartilhar** funcional nos cards do Publisher
 
+### 📅 **Janeiro 2025 - Versão 3.1.0**
+
+#### 🎯 **Sistema de Controle de Header (Hide Header)**
+- ✅ **Botão ocultar header** similar à aba Creator
+- ✅ **Aproveitamento completo do espaço** quando header oculto
+- ✅ **Barras fixas internas** - toolbars permanecem visíveis
+- ✅ **Scroll interno independente** na área de edição
+- ✅ **Animações suaves** de transição (300ms)
+- ✅ **Cleanup automático** de estilos ao sair da aba
+
+#### 🔗 **Sistema de Hiperlinks Completo**
+- ✅ **Botão Link funcional** com modal de inserção
+- ✅ **Detecção de texto selecionado** para criação de links
+- ✅ **Validação automática de URLs** (http/https/mailto)
+- ✅ **Edição de links existentes** com preview
+- ✅ **Links clicáveis no Preview** - abrem em nova aba
+- ✅ **Links funcionais no PublicView** - clicáveis sem login
+- ✅ **Links ativos no Publisher modal** - totalmente interativos
+- ✅ **Configuração avançada do TiptapLink** com autolink e protocolos
+
+#### 🛠️ **Correções de Interface**
+- ✅ **Modal de link não aparecia** - corrigido `handleClickOutside` interferindo
+- ✅ **Área de scroll congelada** quando header oculto - corrigido cálculo de altura
+- ✅ **Toolbar sticky global** - alterado para sticky interno apenas
+- ✅ **Z-index conflicts** - modal com z-index 9999 para sobreposição
+
+#### ⚙️ **Melhorias Técnicas**
+- ✅ **Event delegation** para links em todos contextos
+- ✅ **Verificações de segurança** nos handlers de link
+- ✅ **Logs de debug** removidos para produção
+- ✅ **Estados consistentes** entre Preview, PublicView e Modal
+- ✅ **Click handlers otimizados** para performance
+
 ### 🔧 **Detalhes Técnicos das Atualizações**
 
 #### **Arquivos Criados/Modificados**
@@ -1377,6 +1414,6 @@ O **HtmlDocument Studio** agora oferece:
 
 ---
 
-*Documentação atualizada em: 28 de Dezembro de 2024*  
-*Versão: 3.0.0 - **Sistema de Compartilhamento Público e Mídia Avançada***  
+*Documentação atualizada em: 29 de Janeiro de 2025*  
+*Versão: 3.1.0 - **Sistema de Header Oculto e Hiperlinks Completos***  
 *Status: ✅ **Sistema Completo e Funcional***
