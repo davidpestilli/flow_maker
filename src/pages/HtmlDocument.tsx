@@ -3171,17 +3171,105 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
               {showPreview ? (
                 // Modo Preview
                 <div className="p-8 bg-white min-h-full overflow-y-auto">
+                  <style>{`
+                    .preview-content {
+                      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                      line-height: 1.7;
+                      color: #374151;
+                    }
+                    
+                    .preview-content h1 { 
+                      font-size: 2.25rem !important; 
+                      font-weight: bold !important; 
+                      line-height: 2.5rem !important; 
+                      margin: 2rem 0 1rem 0 !important; 
+                      color: #1f2937 !important; 
+                      display: block !important;
+                      border-bottom: 3px solid #3b82f6 !important;
+                      padding-bottom: 0.5rem !important;
+                    }
+                    
+                    .preview-content h2 { 
+                      font-size: 1.875rem !important; 
+                      font-weight: 600 !important; 
+                      line-height: 2.25rem !important; 
+                      margin: 1.5rem 0 0.75rem 0 !important; 
+                      color: #374151 !important; 
+                      display: block !important;
+                      border-bottom: 2px solid #10b981 !important;
+                      padding-bottom: 0.3rem !important;
+                    }
+                    
+                    .preview-content h3 { 
+                      font-size: 1.5rem !important; 
+                      font-weight: 600 !important; 
+                      line-height: 2rem !important; 
+                      margin: 1.25rem 0 0.5rem 0 !important; 
+                      color: #4b5563 !important; 
+                      display: block !important;
+                      border-bottom: 1px solid #f59e0b !important;
+                      padding-bottom: 0.2rem !important;
+                    }
+                    
+                    .preview-content p { 
+                      margin-bottom: 1rem !important; 
+                      line-height: 1.75 !important; 
+                      font-size: 1rem !important;
+                      color: #374151 !important;
+                    }
+                    
+                    .preview-content > :first-child { 
+                      margin-top: 0 !important; 
+                    }
+                    
+                    .preview-content img { 
+                      max-width: 100% !important; 
+                      height: auto !important; 
+                      margin: 1rem auto !important;
+                      display: block !important;
+                    }
+                    
+                    .preview-content blockquote {
+                      border-left: 4px solid #3182ce !important;
+                      margin: 1rem 0 !important;
+                      padding: 0.5rem 1rem !important;
+                      background: #f7fafc !important;
+                      border-radius: 0 8px 8px 0 !important;
+                    }
+                    
+                    .preview-content code {
+                      background: #f7fafc !important;
+                      padding: 0.2rem 0.4rem !important;
+                      border-radius: 4px !important;
+                      font-family: 'Courier New', monospace !important;
+                    }
+                    
+                    .preview-content pre {
+                      background: #2d3748 !important;
+                      color: #fff !important;
+                      padding: 1rem !important;
+                      border-radius: 8px !important;
+                      overflow-x: auto !important;
+                    }
+                    
+                    .preview-content a { 
+                      color: #3182ce !important; 
+                      text-decoration: none !important; 
+                    }
+                    
+                    .preview-content a:hover { 
+                      text-decoration: underline !important; 
+                    }
+                  `}</style>
                   <div 
-                    className="max-w-4xl mx-auto prose prose-lg prose-headings:text-gray-900 prose-p:text-gray-700 prose-a:text-blue-600 hover:prose-a:text-blue-800"
+                    className="max-w-4xl mx-auto preview-content"
                     dangerouslySetInnerHTML={{ 
                       __html: editor && editor.getHTML() ? editor.getHTML() : 
                               (currentDocument && currentDocument.content ? currentDocument.content : '<p>Nenhum conteúdo disponível para visualização.</p>')
                     }}
                     onClick={handlePreviewLinkClick}
                     style={{
-                      minHeight: '500px',
-                      lineHeight: '1.7',
-                      fontSize: '16px'
+                      minHeight: '500px'
                     }}
                   />
                 </div>

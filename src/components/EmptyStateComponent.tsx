@@ -125,7 +125,7 @@ function EmptyStateComponent() {
             }}>
               <span style={{ fontSize: '1.5rem' }}>🎨</span>
               <span style={{ color: '#374151', fontWeight: '500' }}>
-                Vá para a aba <strong>Creator</strong>
+                Vá para a aba <strong>FlowStudio</strong>
               </span>
             </div>
             

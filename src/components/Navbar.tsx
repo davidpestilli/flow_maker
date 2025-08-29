@@ -38,7 +38,18 @@ const Navbar = ({ activeTab, onTabChange }: NavbarProps) => {
                 : 'text-gray-300 border-transparent hover:text-white hover:bg-gray-700/30'
             }`}
           >
-            🎨 Creator
+            🎨 FlowStudio
+          </button>
+          
+          <button
+            onClick={() => onTabChange('htmldocument')}
+            className={`px-4 py-3 font-medium text-sm transition-all duration-200 border-b-2 ${
+              activeTab === 'htmldocument'
+                ? 'text-white border-blue-400 bg-gray-700/50'
+                : 'text-gray-300 border-transparent hover:text-white hover:bg-gray-700/30'
+            }`}
+          >
+            📝 DocumentStudio
           </button>
           
           <button
@@ -50,17 +61,6 @@ const Navbar = ({ activeTab, onTabChange }: NavbarProps) => {
             }`}
           >
             📤 Publisher
-          </button>
-          
-          <button
-            onClick={() => onTabChange('htmldocument')}
-            className={`px-4 py-3 font-medium text-sm transition-all duration-200 border-b-2 ${
-              activeTab === 'htmldocument'
-                ? 'text-white border-blue-400 bg-gray-700/50'
-                : 'text-gray-300 border-transparent hover:text-white hover:bg-gray-700/30'
-            }`}
-          >
-            📝 HtmlDocument
           </button>
         </div>
       </div>

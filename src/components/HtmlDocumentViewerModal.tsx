@@ -395,6 +395,12 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
         {/* Conteúdo do documento */}
         <div className="flex-1 overflow-y-auto p-6">
           <style>{`
+            .html-document-viewer {
+              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+              line-height: 1.7;
+              color: #374151;
+            }
+            
             .html-document-viewer h1 { 
               font-size: 2.25rem !important; 
               font-weight: bold !important; 
@@ -402,10 +408,10 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
               margin: 2rem 0 1rem 0 !important; 
               color: #1f2937 !important; 
               display: block !important;
-              border: 2px solid #3b82f6 !important;
-              padding: 0.5rem !important;
-              background: #eff6ff !important;
+              border-bottom: 3px solid #3b82f6 !important;
+              padding-bottom: 0.5rem !important;
             }
+            
             .html-document-viewer h2 { 
               font-size: 1.875rem !important; 
               font-weight: 600 !important; 
@@ -413,10 +419,10 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
               margin: 1.5rem 0 0.75rem 0 !important; 
               color: #374151 !important; 
               display: block !important;
-              border: 2px solid #10b981 !important;
-              padding: 0.5rem !important;
-              background: #ecfdf5 !important;
+              border-bottom: 2px solid #10b981 !important;
+              padding-bottom: 0.3rem !important;
             }
+            
             .html-document-viewer h3 { 
               font-size: 1.5rem !important; 
               font-weight: 600 !important; 
@@ -424,19 +430,117 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
               margin: 1.25rem 0 0.5rem 0 !important; 
               color: #4b5563 !important; 
               display: block !important;
-              border: 2px solid #f59e0b !important;
-              padding: 0.5rem !important;
-              background: #fffbeb !important;
+              border-bottom: 1px solid #f59e0b !important;
+              padding-bottom: 0.2rem !important;
             }
+            
             .html-document-viewer p { 
               margin-bottom: 1rem !important; 
               line-height: 1.75 !important; 
               font-size: 1rem !important;
               color: #374151 !important;
-              min-height: 1.5rem !important;
             }
+            
             .html-document-viewer > :first-child { 
               margin-top: 0 !important; 
+            }
+            
+            .html-document-viewer img:not([style*="margin"]) { 
+              margin: 1rem auto;
+              display: block;
+            }
+            
+            .html-document-viewer img { 
+              max-width: 100% !important; 
+              height: auto !important; 
+            }
+            
+            .html-document-viewer figure[data-type="enhanced-image"] {
+              /* Preservar estilos inline do figure */
+            }
+            
+            .html-document-viewer figure[data-type="enhanced-image"] img {
+              /* Preservar estilos inline da imagem, apenas garantir responsividade */
+              max-width: 100% !important;
+            }
+            
+            .html-document-viewer figure[data-type="enhanced-image"]:not([data-align]),
+            .html-document-viewer figure[data-type="enhanced-image"][data-align="center"] {
+              text-align: center;
+              margin-left: auto;
+              margin-right: auto;
+            }
+            
+            .html-document-viewer figure[data-type="enhanced-image"]:not([data-align]) img,
+            .html-document-viewer figure[data-type="enhanced-image"][data-align="center"] img {
+              margin-left: auto;
+              margin-right: auto;
+              display: block;
+            }
+            
+            .html-document-viewer video:not([style*="margin"]) { 
+              margin: 1rem auto;
+              display: block;
+            }
+            
+            .html-document-viewer video { 
+              max-width: 100% !important; 
+              height: auto !important; 
+            }
+            
+            .html-document-viewer figure[data-type="enhanced-video"] {
+              /* Preservar estilos inline do figure */
+            }
+            
+            .html-document-viewer figure[data-type="enhanced-video"] video {
+              /* Preservar estilos inline do vídeo, apenas garantir responsividade */
+              max-width: 100% !important;
+            }
+            
+            .html-document-viewer figure[data-type="enhanced-video"]:not([data-align]),
+            .html-document-viewer figure[data-type="enhanced-video"][data-align="center"] {
+              text-align: center;
+              margin-left: auto;
+              margin-right: auto;
+            }
+            
+            .html-document-viewer figure[data-type="enhanced-video"]:not([data-align]) video,
+            .html-document-viewer figure[data-type="enhanced-video"][data-align="center"] video {
+              margin-left: auto;
+              margin-right: auto;
+              display: block;
+            }
+            
+            .html-document-viewer blockquote {
+              border-left: 4px solid #3182ce !important;
+              margin: 1rem 0 !important;
+              padding: 0.5rem 1rem !important;
+              background: #f7fafc !important;
+              border-radius: 0 8px 8px 0 !important;
+            }
+            
+            .html-document-viewer code {
+              background: #f7fafc !important;
+              padding: 0.2rem 0.4rem !important;
+              border-radius: 4px !important;
+              font-family: 'Courier New', monospace !important;
+            }
+            
+            .html-document-viewer pre {
+              background: #2d3748 !important;
+              color: #fff !important;
+              padding: 1rem !important;
+              border-radius: 8px !important;
+              overflow-x: auto !important;
+            }
+            
+            .html-document-viewer a { 
+              color: #3182ce !important; 
+              text-decoration: none !important; 
+            }
+            
+            .html-document-viewer a:hover { 
+              text-decoration: underline !important; 
             }
           `}</style>
           <div 

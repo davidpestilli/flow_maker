@@ -186,7 +186,7 @@ const AppContent: React.FC = () => {
           // =============== ABA CREATOR ===============
           <ReactFlowProvider>
             <>
-              {/* SIDEBAR - apenas na aba Creator */}
+              {/* SIDEBAR - apenas na aba FlowStudio */}
               <div 
                 className="flex-shrink-0 bg-white border-r border-gray-300 h-full overflow-y-auto"
                 style={slideControls.getSidebarStyle()}
@@ -335,7 +335,7 @@ const AppContent: React.FC = () => {
             appState.setCurrentNodes(nodes);
             appState.setCurrentEdges(edges);
             
-            // Navegar para Creator se necessário
+            // Navegar para FlowStudio se necessário
             if (appState.activeTab !== 'creator') {
               appState.setActiveTab('creator');
               appState.setCurrentRoute('creator');
@@ -583,7 +583,7 @@ const AppWithAuth: React.FC = () => {
                   Bem-vindo ao Flow Creator!
                 </h3>
                 <div className="mt-1 text-sm text-green-700">
-                  Você fez login com sucesso. Comece criando seu primeiro fluxograma na aba Creator.
+                  Você fez login com sucesso. Comece criando seu primeiro fluxograma na aba FlowStudio.
                 </div>
               </div>
               <div className="ml-auto pl-3">
