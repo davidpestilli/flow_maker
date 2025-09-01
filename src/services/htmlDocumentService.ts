@@ -577,6 +577,57 @@ export class HtmlDocumentService {
   }
 
   /**
+   * Move um documento para uma pasta
+   */
+  static async moveDocumentToFolder(documentId: string, folderId: string | null = null): Promise<{ success: boolean; error?: string }> {
+    try {
+      console.log(`📁 Movendo documento ${documentId} para pasta:`, folderId || 'Raiz');
+
+      const { data, error } = await supabase
+        .from('html_documents')
+        .update({
+          folder_id: folderId,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', documentId)
+        .select('id, title, folder_id')
+        .single();
+
+      if (error) {
+        console.error('❌ Erro ao mover documento:', error);
+        return {
+          success: false,
+          error: `Erro ao mover documento: ${error.message}`
+        };
+      }
+
+      if (!data) {
+        return {
+          success: false,
+          error: 'Documento não encontrado'
+        };
+      }
+
+      console.log('✅ Documento movido com sucesso:', {
+        id: data.id,
+        title: data.title,
+        newFolderId: data.folder_id
+      });
+
+      return {
+        success: true
+      };
+
+    } catch (error) {
+      console.error('❌ Erro inesperado ao mover documento:', error);
+      return {
+        success: false,
+        error: `Erro inesperado: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
+      };
+    }
+  }
+
+  /**
    * Verifica se um documento existe
    */
   static async documentExists(documentId: string): Promise<boolean> {

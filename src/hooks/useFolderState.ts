@@ -55,6 +55,9 @@ export interface UseFolderStateReturn {
   // Ações de fluxo
   moveFlowToFolder: (flowId: string, targetFolderId: string | null, options?: { followFlow?: boolean }) => void;
   
+  // Ações de documento
+  moveDocumentToFolder: (documentId: string, targetFolderId: string | null, documents: any[], onDocumentsChange: (docs: any[]) => void, options?: { followDocument?: boolean }) => Promise<{ success: boolean; error?: string }>;
+  
   // Estados de UI
   hasSelectedFolders: boolean;
   canNavigateBack: boolean;
@@ -389,6 +392,58 @@ export const useFolderState = ({
     }
   }, [flows, onFlowsChange, navigateToFolder, navigateToRoot, navigationState.currentFolderId]);
 
+  // =============== AÇÕES DE DOCUMENTO ===============
+  
+  const moveDocumentToFolder = useCallback(async (documentId: string, targetFolderId: string | null, documents: any[], onDocumentsChange: (docs: any[]) => void, options?: { followDocument?: boolean }) => {
+    
+    try {
+      // 🆕 CHAMAR SERVIÇO DO SUPABASE PRIMEIRO
+      const { HtmlDocumentService } = await import('../services/htmlDocumentService');
+      const result = await HtmlDocumentService.moveDocumentToFolder(documentId, targetFolderId);
+      
+      if (!result.success) {
+        console.warn('⚠️ Erro no Supabase, mas continuando com atualização local:', result.error);
+      } else {
+        console.log('✅ Documento movido no Supabase com sucesso');
+      }
+      
+      // Atualizar estado local independentemente do resultado do Supabase
+      const updatedDocuments = documents.map(doc =>
+        doc.id === documentId ? { ...doc, folderId: targetFolderId } : doc
+      );
+      
+      onDocumentsChange(updatedDocuments);
+      
+      // 🆕 NAVEGAÇÃO OPCIONAL: Usuário pode escolher seguir o documento
+      const followDocument = options?.followDocument ?? false; // Por padrão, não seguir
+      
+      if (followDocument) {
+        if (targetFolderId) {
+          navigateToFolder(targetFolderId);
+        } else {
+          navigateToRoot();
+        }
+      }
+      
+      return { success: true };
+      
+    } catch (error) {
+      console.error('❌ Erro ao mover documento:', error);
+      
+      // Ainda assim, tentar atualizar o estado local
+      const updatedDocuments = documents.map(doc =>
+        doc.id === documentId ? { ...doc, folderId: targetFolderId } : doc
+      );
+      
+      onDocumentsChange(updatedDocuments);
+      
+      return { 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Erro desconhecido'
+      };
+    }
+  }, [navigateToFolder, navigateToRoot]);
+
   // =============== RETURN ===============
   
   return {
@@ -421,6 +476,9 @@ export const useFolderState = ({
     
     // Ações de fluxo
     moveFlowToFolder,
+    
+    // Ações de documento
+    moveDocumentToFolder,
     
     // Estados de UI
     hasSelectedFolders,

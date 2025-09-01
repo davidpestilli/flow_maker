@@ -419,6 +419,13 @@ export const useAppState = () => {
     localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
   }, [publishedDocuments]);
 
+  // 🆕 Handler para atualização direta de documentos (usado pela movimentação de pastas)
+  const handleDocumentsChange = useCallback((updatedDocuments: PublishedDocument[]) => {
+    setPublishedDocuments(updatedDocuments);
+    localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocuments));
+    console.log('📄 Documentos atualizados em tempo real:', updatedDocuments.length);
+  }, []);
+
   // =============== 🆕 HANDLERS DE FOLDERS ===============
   
   const generateFolderId = (): string => {
@@ -976,6 +983,7 @@ export const useAppState = () => {
     handleCloneDocument,
     handlePublishDocument,
     handleUpdateDocumentPublicStatus,
+    handleDocumentsChange, // 🆕 Para atualização em tempo real
 
     // 🆕 Handlers de folders
     handleCreateFolder,

@@ -55,6 +55,7 @@ export interface PublisherProps {
   onSyncDocumentsWithSupabase?: (documents: PublishedDocument[]) => void;
   onUpdateDocumentPublicStatus?: (documentId: string, isPublic: boolean) => void;
   onCloneDocument?: (clonedDocument: PublishedDocument) => void;
+  onDocumentsChange?: (documents: PublishedDocument[]) => void; // 🆕 Para atualização em tempo real
   highlightedDocumentId?: string | null;
   
   // 🆕 NOVOS HANDLERS para pastas
@@ -79,6 +80,7 @@ const Publisher = ({
   onCloneDocument,
   highlightedDocumentId = null,
   onUpdateDocumentPublicStatus,
+  onDocumentsChange = () => {}, // 🆕 Para atualização em tempo real
   
   // 🆕 NOVOS PROPS para pastas
   onFoldersChange = () => {},
@@ -490,9 +492,28 @@ const Publisher = ({
                           isHighlighted={highlightedDocumentId === document.id}
                           // 🆕 PROPS para sistema de pastas
                           availableFolders={folderState.dropdownOptions}
-                          onMoveToFolder={(docId, folderId) => {
-                            // TODO: implementar moveDocumentToFolder similar ao moveFlowToFolder
-                            console.log('Movendo documento', docId, 'para pasta', folderId);
+                          onMoveToFolder={async (docId, folderId) => {
+                            try {
+                              const result = await folderState.moveDocumentToFolder(
+                                docId, 
+                                folderId, 
+                                publishedDocuments,
+                                (updatedDocs) => {
+                                  // 🔧 CORRIGIDO: Usar onDocumentsChange para atualização em tempo real
+                                  onDocumentsChange(updatedDocs);
+                                }
+                              );
+                              
+                              if (result.success) {
+                                console.log('✅ Documento movido com sucesso');
+                              } else {
+                                console.error('❌ Erro ao mover documento:', result.error);
+                                alert(`Erro ao mover documento: ${result.error}`);
+                              }
+                            } catch (error) {
+                              console.error('❌ Erro inesperado ao mover documento:', error);
+                              alert('Erro inesperado ao mover documento. Tente novamente.');
+                            }
                           }}
                           currentFolderId={document.folderId}
                         />
