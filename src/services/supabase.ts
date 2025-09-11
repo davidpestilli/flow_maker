@@ -13,6 +13,58 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   }
 })
 
+// Tratamento automático de erros de autenticação
+supabase.auth.onAuthStateChange(async (event, session) => {
+  console.log('🔐 Auth state change:', event, session ? 'session exists' : 'no session');
+  
+  if (event === 'TOKEN_REFRESHED') {
+    console.log('✅ Token renovado com sucesso');
+  } else if (event === 'SIGNED_OUT') {
+    console.log('👋 Usuário deslogado');
+    // Limpar dados locais relacionados à sessão
+    localStorage.removeItem('supabase.auth.token');
+  }
+});
+
+// Interceptar erros de refresh token e limpar automaticamente
+const originalFetch = window.fetch;
+window.fetch = async (...args) => {
+  try {
+    const response = await originalFetch(...args);
+    
+    // Verificar se é uma requisição para o Supabase auth
+    const url = args[0] as string;
+    if (typeof url === 'string' && url.includes('supabase.co/auth/v1/token')) {
+      
+      // Se houve erro 400 (Bad Request) na renovação do token
+      if (!response.ok && response.status === 400) {
+        console.log('🚨 Erro na renovação do token, limpando autenticação...');
+        
+        // Fazer logout silencioso
+        try {
+          await supabase.auth.signOut();
+          
+          // Limpar localStorage relacionado ao Supabase
+          Object.keys(localStorage).forEach(key => {
+            if (key.startsWith('sb-') || key.includes('supabase')) {
+              localStorage.removeItem(key);
+              console.log(`🧹 Removido: ${key}`);
+            }
+          });
+          
+          console.log('✅ Autenticação limpa devido ao token inválido');
+        } catch (signOutError) {
+          console.error('❌ Erro ao fazer logout:', signOutError);
+        }
+      }
+    }
+    
+    return response;
+  } catch (error) {
+    return originalFetch(...args);
+  }
+};
+
 // Tipos para o banco de dados (atualizados para containers)
 export interface FlowRecord {
   id: string

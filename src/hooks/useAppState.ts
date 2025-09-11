@@ -273,15 +273,124 @@ export const useAppState = () => {
     }
   }, [publishedFlows]);
 
+  // Estado para evitar loops infinitos de limpeza
+  const [quotaExceededFlag, setQuotaExceededFlag] = useState(false);
+
+  // Função utilitária para salvar no localStorage com tratamento de quota
+  const safeLocalStorageSet = useCallback((key: string, data: any) => {
+    // Se já estamos em estado de quota excedida, não tentar salvar para evitar loops
+    if (quotaExceededFlag && key === 'publishedFlows') {
+      console.log('🛑 Evitando loop: quota já excedida, não salvando publishedFlows');
+      return null;
+    }
+
+    try {
+      const serializedData = JSON.stringify(data);
+      
+      // Verificar tamanho aproximado (em caracteres)
+      const sizeInChars = serializedData.length;
+      const sizeInMB = sizeInChars * 2 / (1024 * 1024); // Aproximação: 2 bytes por char
+      
+      console.log(`💾 Tentando salvar ${key}: ${sizeInMB.toFixed(2)}MB`);
+      
+      // Se for muito grande, implementar limpeza preventiva
+      if (sizeInMB > 4) { // Limite menor para prevenir problemas
+        console.log('⚠️ Dados grandes, aplicando limpeza preventiva...');
+        
+        if (key === 'publishedFlows' && Array.isArray(data)) {
+          // Manter apenas os 50 flows mais recentes (mais conservador)
+          const limitedData = data
+            .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+            .slice(0, 50);
+          
+          console.log(`🧹 Reduzido de ${data.length} para ${limitedData.length} flows`);
+          const limitedSerialized = JSON.stringify(limitedData);
+          localStorage.setItem(key, limitedSerialized);
+          return limitedData;
+        }
+      }
+      
+      localStorage.setItem(key, serializedData);
+      return data;
+    } catch (error: any) {
+      console.error(`❌ Erro ao salvar ${key}:`, error);
+      
+      if (error.name === 'QuotaExceededError') {
+        console.log('🚨 Quota excedida! Implementando limpeza emergencial...');
+        
+        // Marcar flag para evitar loops
+        setQuotaExceededFlag(true);
+        
+        // Limpeza emergencial mais agressiva
+        try {
+          // Limpar TUDO relacionado à aplicação primeiro
+          const keysToRemove = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const storageKey = localStorage.key(i);
+            if (storageKey && (
+              storageKey.includes('published') || 
+              storageKey.includes('document') || 
+              storageKey.includes('flow') ||
+              storageKey.includes('folder') ||
+              storageKey.startsWith('sb-')
+            )) {
+              keysToRemove.push(storageKey);
+            }
+          }
+          
+          keysToRemove.forEach(k => {
+            localStorage.removeItem(k);
+            console.log(`🧹 Removido: ${k}`);
+          });
+          
+          // Agora tentar salvar apenas uma versão mínima
+          if (key === 'publishedFlows' && Array.isArray(data)) {
+            const minimalData = data
+              .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+              .slice(0, 10) // Apenas 10 mais recentes
+              .map(flow => ({
+                id: flow.id,
+                title: flow.title,
+                publishedAt: flow.publishedAt,
+                nodes: flow.nodes?.slice(0, 5) || [], // Máximo 5 nodes por flow
+                edges: flow.edges?.slice(0, 5) || [], // Máximo 5 edges por flow
+                isPublic: flow.isPublic || false,
+                folderId: flow.folderId || null
+              }));
+            
+            try {
+              localStorage.setItem(key, JSON.stringify(minimalData));
+              console.log(`🆘 Salvo versão mínima: ${minimalData.length} flows`);
+              
+              // Limpar flag após sucesso
+              setTimeout(() => setQuotaExceededFlag(false), 5000);
+              
+              return minimalData;
+            } catch (finalError) {
+              console.error('❌ Falha final na limpeza:', finalError);
+              // Limpar flag mesmo em caso de erro
+              setTimeout(() => setQuotaExceededFlag(false), 10000);
+            }
+          }
+        } catch (cleanupError) {
+          console.error('❌ Erro na limpeza emergencial:', cleanupError);
+          setTimeout(() => setQuotaExceededFlag(false), 10000);
+        }
+      }
+      
+      return null;
+    }
+  }, [quotaExceededFlag]);
+
   const handleDeleteFlow = useCallback((flowId: string) => {
     if (window.confirm('Tem certeza que deseja excluir este fluxograma?')) {
-      setPublishedFlows(prev => prev.filter(flow => flow.id !== flowId));
-      
-      // Salvar no localStorage
       const updatedFlows = publishedFlows.filter(flow => flow.id !== flowId);
-      localStorage.setItem('publishedFlows', JSON.stringify(updatedFlows));
+      setPublishedFlows(updatedFlows);
+      
+      // Salvar no localStorage com tratamento seguro
+      safeLocalStorageSet('publishedFlows', updatedFlows);
     }
-  }, [publishedFlows]);
+  }, [publishedFlows, safeLocalStorageSet]);
 
   const handleCloneFlow = useCallback((flow: PublishedFlow) => {
     const clonedFlow: PublishedFlow = {
@@ -292,26 +401,27 @@ export const useAppState = () => {
       folderId: null // 🆕 Clones vão para Raiz por padrão
     };
     
-    setPublishedFlows(prev => [clonedFlow, ...prev]);
-    
-    // Salvar no localStorage
     const updatedFlows = [clonedFlow, ...publishedFlows];
-    localStorage.setItem('publishedFlows', JSON.stringify(updatedFlows));
-  }, [publishedFlows]);
+    setPublishedFlows(updatedFlows);
+    
+    // Salvar no localStorage com tratamento seguro
+    const savedFlows = safeLocalStorageSet('publishedFlows', updatedFlows);
+    if (savedFlows && savedFlows.length !== updatedFlows.length) {
+      // Se houve limpeza, atualizar o estado também
+      setPublishedFlows(savedFlows);
+    }
+  }, [publishedFlows, safeLocalStorageSet]);
 
   const handleUpdateFlowPublicStatus = useCallback((flowId: string, isPublic: boolean) => {
-    setPublishedFlows(prev => 
-      prev.map(flow => 
-        flow.id === flowId ? { ...flow, isPublic } : flow
-      )
-    );
-    
-    // Salvar no localStorage
     const updatedFlows = publishedFlows.map(flow => 
       flow.id === flowId ? { ...flow, isPublic } : flow
     );
-    localStorage.setItem('publishedFlows', JSON.stringify(updatedFlows));
-  }, [publishedFlows]);
+    
+    setPublishedFlows(updatedFlows);
+    
+    // Salvar no localStorage com tratamento seguro
+    safeLocalStorageSet('publishedFlows', updatedFlows);
+  }, [publishedFlows, safeLocalStorageSet]);
 
   const handleCancelEdit = useCallback(() => {
     if (window.confirm('Tem certeza que deseja cancelar a edição? Todas as alterações não salvas serão perdidas.')) {
@@ -492,7 +602,7 @@ export const useAppState = () => {
           ? { ...flow, folderId: targetFolderId }
           : flow
       );
-      localStorage.setItem('publishedFlows', JSON.stringify(updatedFlows));
+      safeLocalStorageSet('publishedFlows', updatedFlows);
       
     } catch (error) {
       // Ainda assim, atualizar estado local
@@ -509,9 +619,9 @@ export const useAppState = () => {
           ? { ...flow, folderId: targetFolderId }
           : flow
       );
-      localStorage.setItem('publishedFlows', JSON.stringify(updatedFlows));
+      safeLocalStorageSet('publishedFlows', updatedFlows);
     }
-  }, [publishedFlows]);
+  }, [publishedFlows, safeLocalStorageSet]);
 
   // =============== HANDLERS DE ROTA ===============
   
@@ -634,7 +744,7 @@ export const useAppState = () => {
           setPublishedFlows(mappedFlows);
           
           // Salvar no localStorage como backup
-          localStorage.setItem('publishedFlows', JSON.stringify(mappedFlows));
+          safeLocalStorageSet('publishedFlows', mappedFlows);
         }
         
         if (result.folders) {
@@ -665,7 +775,7 @@ export const useAppState = () => {
         }));
         
         setPublishedFlows(flows);
-        localStorage.setItem('publishedFlows', JSON.stringify(flows));
+        safeLocalStorageSet('publishedFlows', flows);
       }
       
       // 🆕 Carregar pastas
@@ -783,12 +893,16 @@ export const useAppState = () => {
     }
   }, [pendingFlowData, loadCanvasDataFuncRef.current]);
 
-  // Auto-salvar fluxos no localStorage quando publishedFlows mudar
+  // Auto-salvar fluxos no localStorage quando publishedFlows mudar (com debounce e proteção contra quota)
   useEffect(() => {
-    if (publishedFlows.length > 0) {
-      localStorage.setItem('publishedFlows', JSON.stringify(publishedFlows));
+    if (publishedFlows.length > 0 && !quotaExceededFlag) {
+      const timeoutId = setTimeout(() => {
+        safeLocalStorageSet('publishedFlows', publishedFlows);
+      }, 1000); // Debounce de 1 segundo
+
+      return () => clearTimeout(timeoutId);
     }
-  }, [publishedFlows]);
+  }, [publishedFlows, safeLocalStorageSet, quotaExceededFlag]);
 
   // Auto-salvar pastas no localStorage quando folders mudar
   useEffect(() => {

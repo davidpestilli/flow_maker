@@ -16,7 +16,8 @@ export const useAreaSelection = (
   edges: Edge[],
   onSelectionChange: (selectedElements: { nodes: Node[]; edges: Edge[] }) => void
 ) => {
-  const { screenToFlowPosition } = useReactFlow();
+  const reactFlowInstance = useReactFlow();
+  const screenToFlowPosition = reactFlowInstance?.screenToFlowPosition;
   const [selectionState, setSelectionState] = useState<SelectionState>({
     isSelecting: false,
     startPosition: { x: 0, y: 0 },
@@ -117,6 +118,8 @@ export const useAreaSelection = (
     };
 
     // Converter posições da tela para coordenadas do flow
+    if (!screenToFlowPosition) return;
+    
     const startFlowPos = screenToFlowPosition(selectionState.startPosition);
     const currentFlowPos = screenToFlowPosition(currentPos);
 
