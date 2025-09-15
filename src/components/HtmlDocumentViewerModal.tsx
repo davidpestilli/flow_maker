@@ -1,6 +1,8 @@
 // HtmlDocumentViewerModal.tsx - Modal para visualização interativa de documentos HTML
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { X, Download, Eye, Clock, FileText, Tag, ZoomIn } from 'lucide-react';
+import { X, Download, Eye, Clock, FileText, Tag, ZoomIn, FileOutput } from 'lucide-react';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 import type { PublishedDocument } from '../types/publishedDocument';
 
 interface HtmlDocumentViewerModalProps {
@@ -10,6 +12,7 @@ interface HtmlDocumentViewerModalProps {
 
 const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewerModalProps) => {
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   
   // Estados para lightbox
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
@@ -300,6 +303,84 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
     }
   };
 
+  // Handler para gerar PDF
+  const handleGeneratePdf = async () => {
+    if (!viewingDocument) return;
+
+    setIsGeneratingPdf(true);
+
+    try {
+      // Selecionar o elemento que contém o conteúdo do documento
+      const contentElement = document.querySelector('.html-document-viewer');
+      if (!contentElement) {
+        throw new Error('Elemento de conteúdo não encontrado');
+      }
+
+      // Criar canvas do conteúdo com configurações otimizadas
+      const canvas = await html2canvas(contentElement as HTMLElement, {
+        scale: 1, // Reduzir escala para diminuir tamanho
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        scrollX: 0,
+        scrollY: 0,
+        width: contentElement.scrollWidth,
+        height: contentElement.scrollHeight,
+        removeContainer: true,
+        imageTimeout: 15000,
+        logging: false
+      });
+
+      // Configurar o PDF com compressão
+      const imgData = canvas.toDataURL('image/jpeg', 0.8); // JPEG com 80% de qualidade para menor tamanho
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+        compress: true // Ativar compressão do PDF
+      });
+
+      // Dimensões da página A4 em mm
+      const pageWidth = 210;
+      const pageHeight = 297;
+      const margin = 15;
+      const contentWidth = pageWidth - (margin * 2);
+      const contentHeight = pageHeight - (margin * 2);
+
+      // Calcular dimensões da imagem
+      const imgWidth = canvas.width;
+      const imgHeight = canvas.height;
+      const ratio = Math.min(contentWidth / (imgWidth * 0.264583), contentHeight / (imgHeight * 0.264583));
+
+      const scaledWidth = imgWidth * 0.264583 * ratio;
+      const scaledHeight = imgHeight * 0.264583 * ratio;
+
+      // Adicionar conteúdo diretamente na primeira página (sem página de metadados)
+      pdf.addImage(imgData, 'JPEG', margin, margin, scaledWidth, scaledHeight, undefined, 'MEDIUM');
+
+      // Se a imagem é muito alta, dividir em páginas
+      if (scaledHeight > contentHeight) {
+        const pagesNeeded = Math.ceil(scaledHeight / contentHeight);
+
+        for (let i = 1; i < pagesNeeded; i++) {
+          pdf.addPage();
+          const yOffset = -(i * contentHeight);
+          pdf.addImage(imgData, 'JPEG', margin, margin + yOffset, scaledWidth, scaledHeight, undefined, 'MEDIUM');
+        }
+      }
+
+      // Salvar o PDF
+      const fileName = `${viewingDocument.title.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
+      pdf.save(fileName);
+
+    } catch (error) {
+      console.error('Erro ao gerar PDF:', error);
+      alert(`Erro ao gerar PDF:\n\n${error instanceof Error ? error.message : 'Erro desconhecido'}`);
+    } finally {
+      setIsGeneratingPdf(false);
+    }
+  };
+
   // Fechar com ESC
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -353,6 +434,15 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
           
           <div className="flex items-center space-x-2">
             <button
+              onClick={handleGeneratePdf}
+              disabled={isGeneratingPdf}
+              className="flex items-center space-x-2 px-3 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <FileOutput className="w-4 h-4" />
+              <span>{isGeneratingPdf ? 'Gerando PDF...' : 'Baixar PDF'}</span>
+            </button>
+
+            <button
               onClick={handleDownloadHtml}
               disabled={isDownloading}
               className="flex items-center space-x-2 px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -360,7 +450,7 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
               <Download className="w-4 h-4" />
               <span>{isDownloading ? 'Baixando...' : 'Baixar HTML'}</span>
             </button>
-            
+
             <button
               onClick={onClose}
               className="flex items-center justify-center w-10 h-10 bg-gray-100 text-gray-600 rounded-md hover:bg-gray-200 transition-colors"
