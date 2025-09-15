@@ -286,40 +286,79 @@ export const useAppState = () => {
 
     try {
       const serializedData = JSON.stringify(data);
-      
+
       // Verificar tamanho aproximado (em caracteres)
       const sizeInChars = serializedData.length;
       const sizeInMB = sizeInChars * 2 / (1024 * 1024); // Aproximação: 2 bytes por char
-      
+
       console.log(`💾 Tentando salvar ${key}: ${sizeInMB.toFixed(2)}MB`);
-      
-      // Se for muito grande, implementar limpeza preventiva
-      if (sizeInMB > 4) { // Limite menor para prevenir problemas
+
+      // Se for muito grande, implementar limpeza preventiva mais agressiva
+      if (sizeInMB > 2) { // Limite muito menor para prevenir problemas
         console.log('⚠️ Dados grandes, aplicando limpeza preventiva...');
-        
+
         if (key === 'publishedFlows' && Array.isArray(data)) {
-          // Manter apenas os 50 flows mais recentes (mais conservador)
+          // Manter apenas os 20 flows mais recentes (muito mais conservador)
           const limitedData = data
             .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
-            .slice(0, 50);
+            .slice(0, 20)
+            .map(flow => ({
+              id: flow.id,
+              title: flow.title,
+              publishedAt: flow.publishedAt,
+              nodes: flow.nodes?.slice(0, 10) || [], // Máximo 10 nodes por flow
+              edges: flow.edges?.slice(0, 10) || [], // Máximo 10 edges por flow
+              isPublic: flow.isPublic || false,
+              folderId: flow.folderId || null
+            }));
 
           console.log(`🧹 Reduzido de ${data.length} para ${limitedData.length} flows`);
           const limitedSerialized = JSON.stringify(limitedData);
+
+          // Verificar se ainda é muito grande
+          const limitedSizeInMB = limitedSerialized.length * 2 / (1024 * 1024);
+          if (limitedSizeInMB > 2) {
+            console.log('⚠️ Ainda muito grande, reduzindo mais...');
+            const superLimitedData = limitedData.slice(0, 10);
+            localStorage.setItem(key, JSON.stringify(superLimitedData));
+            return superLimitedData;
+          }
+
           localStorage.setItem(key, limitedSerialized);
           return limitedData;
         } else if (key === 'publishedDocuments' && Array.isArray(data)) {
-          // Manter apenas os 30 documentos mais recentes (ainda mais conservador)
+          // Manter apenas os 15 documentos mais recentes (ainda mais conservador)
           const limitedData = data
             .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
-            .slice(0, 30);
+            .slice(0, 15)
+            .map(doc => ({
+              id: doc.id,
+              title: doc.title,
+              publishedAt: doc.publishedAt,
+              content: doc.content?.substring(0, 500) || '', // Máximo 500 caracteres de conteúdo
+              description: doc.description?.substring(0, 100) || '',
+              isPublic: doc.isPublic || false,
+              folderId: doc.folderId || null,
+              tags: doc.tags?.slice(0, 2) || [] // Máximo 2 tags
+            }));
 
           console.log(`🧹 Reduzido de ${data.length} para ${limitedData.length} documentos`);
           const limitedSerialized = JSON.stringify(limitedData);
+
+          // Verificar se ainda é muito grande
+          const limitedSizeInMB = limitedSerialized.length * 2 / (1024 * 1024);
+          if (limitedSizeInMB > 2) {
+            console.log('⚠️ Ainda muito grande, reduzindo mais...');
+            const superLimitedData = limitedData.slice(0, 8);
+            localStorage.setItem(key, JSON.stringify(superLimitedData));
+            return superLimitedData;
+          }
+
           localStorage.setItem(key, limitedSerialized);
           return limitedData;
         }
       }
-      
+
       localStorage.setItem(key, serializedData);
       return data;
     } catch (error: any) {
@@ -353,24 +392,38 @@ export const useAppState = () => {
             console.log(`🧹 Removido: ${k}`);
           });
           
-          // Agora tentar salvar apenas uma versão mínima
+          // Agora tentar salvar apenas uma versão ultra-mínima
           if (key === 'publishedFlows' && Array.isArray(data)) {
             const minimalData = data
               .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
-              .slice(0, 10) // Apenas 10 mais recentes
+              .slice(0, 5) // Apenas 5 mais recentes
               .map(flow => ({
                 id: flow.id,
-                title: flow.title,
+                title: flow.title?.substring(0, 50) || '',
                 publishedAt: flow.publishedAt,
-                nodes: flow.nodes?.slice(0, 5) || [], // Máximo 5 nodes por flow
-                edges: flow.edges?.slice(0, 5) || [], // Máximo 5 edges por flow
+                nodes: [], // Remover nodes temporariamente
+                edges: [], // Remover edges temporariamente
                 isPublic: flow.isPublic || false,
                 folderId: flow.folderId || null
               }));
 
             try {
-              localStorage.setItem(key, JSON.stringify(minimalData));
-              console.log(`🆘 Salvo versão mínima: ${minimalData.length} flows`);
+              const minimalSerialized = JSON.stringify(minimalData);
+              const finalSizeInMB = minimalSerialized.length * 2 / (1024 * 1024);
+
+              if (finalSizeInMB > 1) {
+                // Se ainda for muito grande, salvar apenas IDs
+                const ultraMinimalData = data.slice(0, 3).map(flow => ({
+                  id: flow.id,
+                  title: flow.title?.substring(0, 20) || '',
+                  publishedAt: flow.publishedAt
+                }));
+                localStorage.setItem(key, JSON.stringify(ultraMinimalData));
+                console.log(`🆘🆘 Salvo versão ultra-mínima: ${ultraMinimalData.length} flows`);
+              } else {
+                localStorage.setItem(key, minimalSerialized);
+                console.log(`🆘 Salvo versão mínima: ${minimalData.length} flows`);
+              }
 
               // Limpar flag após sucesso
               setTimeout(() => setQuotaExceededFlag(false), 5000);
@@ -378,27 +431,42 @@ export const useAppState = () => {
               return minimalData;
             } catch (finalError) {
               console.error('❌ Falha final na limpeza:', finalError);
-              // Limpar flag mesmo em caso de erro
+              // Como último recurso, não salvar nada
               setTimeout(() => setQuotaExceededFlag(false), 10000);
+              return [];
             }
           } else if (key === 'publishedDocuments' && Array.isArray(data)) {
             const minimalData = data
               .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
-              .slice(0, 5) // Apenas 5 documentos mais recentes
+              .slice(0, 3) // Apenas 3 documentos mais recentes
               .map(doc => ({
                 id: doc.id,
-                title: doc.title,
+                title: doc.title?.substring(0, 50) || '',
                 publishedAt: doc.publishedAt,
-                content: doc.content?.substring(0, 1000) || '', // Máximo 1000 caracteres de conteúdo
-                description: doc.description?.substring(0, 100) || '',
+                content: '', // Remover conteúdo temporariamente
+                description: doc.description?.substring(0, 50) || '',
                 isPublic: doc.isPublic || false,
                 folderId: doc.folderId || null,
-                tags: doc.tags?.slice(0, 3) || [] // Máximo 3 tags
+                tags: [] // Remover tags temporariamente
               }));
 
             try {
-              localStorage.setItem(key, JSON.stringify(minimalData));
-              console.log(`🆘 Salvo versão mínima: ${minimalData.length} documentos`);
+              const minimalSerialized = JSON.stringify(minimalData);
+              const finalSizeInMB = minimalSerialized.length * 2 / (1024 * 1024);
+
+              if (finalSizeInMB > 1) {
+                // Se ainda for muito grande, salvar apenas IDs
+                const ultraMinimalData = data.slice(0, 2).map(doc => ({
+                  id: doc.id,
+                  title: doc.title?.substring(0, 20) || '',
+                  publishedAt: doc.publishedAt
+                }));
+                localStorage.setItem(key, JSON.stringify(ultraMinimalData));
+                console.log(`🆘🆘 Salvo versão ultra-mínima: ${ultraMinimalData.length} documentos`);
+              } else {
+                localStorage.setItem(key, minimalSerialized);
+                console.log(`🆘 Salvo versão mínima: ${minimalData.length} documentos`);
+              }
 
               // Limpar flag após sucesso
               setTimeout(() => setQuotaExceededFlag(false), 5000);
@@ -406,8 +474,9 @@ export const useAppState = () => {
               return minimalData;
             } catch (finalError) {
               console.error('❌ Falha final na limpeza:', finalError);
-              // Limpar flag mesmo em caso de erro
+              // Como último recurso, não salvar nada
               setTimeout(() => setQuotaExceededFlag(false), 10000);
+              return [];
             }
           }
         } catch (cleanupError) {
