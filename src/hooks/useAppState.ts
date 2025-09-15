@@ -279,8 +279,8 @@ export const useAppState = () => {
   // Função utilitária para salvar no localStorage com tratamento de quota
   const safeLocalStorageSet = useCallback((key: string, data: any) => {
     // Se já estamos em estado de quota excedida, não tentar salvar para evitar loops
-    if (quotaExceededFlag && key === 'publishedFlows') {
-      console.log('🛑 Evitando loop: quota já excedida, não salvando publishedFlows');
+    if (quotaExceededFlag && (key === 'publishedFlows' || key === 'publishedDocuments')) {
+      console.log(`🛑 Evitando loop: quota já excedida, não salvando ${key}`);
       return null;
     }
 
@@ -302,8 +302,18 @@ export const useAppState = () => {
           const limitedData = data
             .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
             .slice(0, 50);
-          
+
           console.log(`🧹 Reduzido de ${data.length} para ${limitedData.length} flows`);
+          const limitedSerialized = JSON.stringify(limitedData);
+          localStorage.setItem(key, limitedSerialized);
+          return limitedData;
+        } else if (key === 'publishedDocuments' && Array.isArray(data)) {
+          // Manter apenas os 30 documentos mais recentes (ainda mais conservador)
+          const limitedData = data
+            .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+            .slice(0, 30);
+
+          console.log(`🧹 Reduzido de ${data.length} para ${limitedData.length} documentos`);
           const limitedSerialized = JSON.stringify(limitedData);
           localStorage.setItem(key, limitedSerialized);
           return limitedData;
@@ -357,14 +367,42 @@ export const useAppState = () => {
                 isPublic: flow.isPublic || false,
                 folderId: flow.folderId || null
               }));
-            
+
             try {
               localStorage.setItem(key, JSON.stringify(minimalData));
               console.log(`🆘 Salvo versão mínima: ${minimalData.length} flows`);
-              
+
               // Limpar flag após sucesso
               setTimeout(() => setQuotaExceededFlag(false), 5000);
-              
+
+              return minimalData;
+            } catch (finalError) {
+              console.error('❌ Falha final na limpeza:', finalError);
+              // Limpar flag mesmo em caso de erro
+              setTimeout(() => setQuotaExceededFlag(false), 10000);
+            }
+          } else if (key === 'publishedDocuments' && Array.isArray(data)) {
+            const minimalData = data
+              .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+              .slice(0, 5) // Apenas 5 documentos mais recentes
+              .map(doc => ({
+                id: doc.id,
+                title: doc.title,
+                publishedAt: doc.publishedAt,
+                content: doc.content?.substring(0, 1000) || '', // Máximo 1000 caracteres de conteúdo
+                description: doc.description?.substring(0, 100) || '',
+                isPublic: doc.isPublic || false,
+                folderId: doc.folderId || null,
+                tags: doc.tags?.slice(0, 3) || [] // Máximo 3 tags
+              }));
+
+            try {
+              localStorage.setItem(key, JSON.stringify(minimalData));
+              console.log(`🆘 Salvo versão mínima: ${minimalData.length} documentos`);
+
+              // Limpar flag após sucesso
+              setTimeout(() => setQuotaExceededFlag(false), 5000);
+
               return minimalData;
             } catch (finalError) {
               console.error('❌ Falha final na limpeza:', finalError);
@@ -453,13 +491,13 @@ export const useAppState = () => {
     // Remove documento do estado local (confirmação e deleção do Supabase já foram feitas nas abas)
     setPublishedDocuments(prev => {
       const updatedDocs = prev.filter(doc => doc.id !== documentId);
-      
-      // Salvar no localStorage
-      localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
-      
+
+      // Salvar no localStorage com tratamento seguro
+      safeLocalStorageSet('publishedDocuments', updatedDocs);
+
       return updatedDocs;
     });
-  }, []);
+  }, [safeLocalStorageSet]);
 
   const handleCloneDocument = useCallback((document: PublishedDocument) => {
     const clonedDocument: PublishedDocument = {
@@ -470,16 +508,16 @@ export const useAppState = () => {
       folderId: null, // Clones vão para Raiz por padrão
       isPublic: false // Clones começam como privados
     };
-    
+
     setPublishedDocuments(prev => {
       const updatedDocs = [clonedDocument, ...prev];
-      
-      // Salvar no localStorage
-      localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
-      
+
+      // Salvar no localStorage com tratamento seguro
+      safeLocalStorageSet('publishedDocuments', updatedDocs);
+
       return updatedDocs;
     });
-  }, []);
+  }, [safeLocalStorageSet]);
 
   const handlePublishDocument = useCallback((document: HtmlDocumentDetailed) => {
     // Converter HtmlDocumentDetailed para PublishedDocument
@@ -505,36 +543,35 @@ export const useAppState = () => {
         // Create: adicionar novo documento no início
         updatedDocs = [publishedDocument, ...prev];
       }
-      
-      // Salvar no localStorage
-      localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
-      
+
+      // Salvar no localStorage com tratamento seguro
+      safeLocalStorageSet('publishedDocuments', updatedDocs);
+
       return updatedDocs;
     });
     
     console.log('📊 Documento adicionado ao Publisher:', document.title);
-  }, []);
+  }, [safeLocalStorageSet]);
 
   const handleUpdateDocumentPublicStatus = useCallback((documentId: string, isPublic: boolean) => {
-    setPublishedDocuments(prev => 
-      prev.map(doc => 
+    setPublishedDocuments(prev => {
+      const updatedDocs = prev.map(doc =>
         doc.id === documentId ? { ...doc, isPublic } : doc
-      )
-    );
-    
-    // Salvar no localStorage
-    const updatedDocs = publishedDocuments.map(doc => 
-      doc.id === documentId ? { ...doc, isPublic } : doc
-    );
-    localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocs));
-  }, [publishedDocuments]);
+      );
+
+      // Salvar no localStorage com tratamento seguro
+      safeLocalStorageSet('publishedDocuments', updatedDocs);
+
+      return updatedDocs;
+    });
+  }, [safeLocalStorageSet]);
 
   // 🆕 Handler para atualização direta de documentos (usado pela movimentação de pastas)
   const handleDocumentsChange = useCallback((updatedDocuments: PublishedDocument[]) => {
     setPublishedDocuments(updatedDocuments);
-    localStorage.setItem('publishedDocuments', JSON.stringify(updatedDocuments));
+    safeLocalStorageSet('publishedDocuments', updatedDocuments);
     console.log('📄 Documentos atualizados em tempo real:', updatedDocuments.length);
-  }, []);
+  }, [safeLocalStorageSet]);
 
   // =============== 🆕 HANDLERS DE FOLDERS ===============
   
@@ -970,14 +1007,14 @@ export const useAppState = () => {
           
           // Mesclar com localStorage (Supabase tem prioridade)
           setPublishedDocuments(prev => {
-            const localOnly = prev.filter(localDoc => 
+            const localOnly = prev.filter(localDoc =>
               !supabaseDocuments.some(supaDoc => supaDoc.id === localDoc.id)
             );
             const mergedDocuments = [...supabaseDocuments, ...localOnly];
-            
-            // Atualizar localStorage com dados mesclados
-            localStorage.setItem('publishedDocuments', JSON.stringify(mergedDocuments));
-            
+
+            // Atualizar localStorage com dados mesclados usando função segura
+            safeLocalStorageSet('publishedDocuments', mergedDocuments);
+
             return mergedDocuments;
           });
           
