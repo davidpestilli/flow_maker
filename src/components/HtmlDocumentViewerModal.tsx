@@ -347,25 +347,60 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
       const contentWidth = pageWidth - (margin * 2);
       const contentHeight = pageHeight - (margin * 2);
 
-      // Calcular dimensões da imagem
+      // Calcular dimensões da imagem mantendo proporções legíveis
       const imgWidth = canvas.width;
       const imgHeight = canvas.height;
-      const ratio = Math.min(contentWidth / (imgWidth * 0.264583), contentHeight / (imgHeight * 0.264583));
 
-      const scaledWidth = imgWidth * 0.264583 * ratio;
-      const scaledHeight = imgHeight * 0.264583 * ratio;
+      // Definir largura fixa para manter legibilidade (usar toda a largura disponível)
+      const pdfWidth = contentWidth;
+      // Calcular altura proporcional
+      const pdfHeight = (imgHeight / imgWidth) * pdfWidth;
 
-      // Adicionar conteúdo diretamente na primeira página (sem página de metadados)
-      pdf.addImage(imgData, 'JPEG', margin, margin, scaledWidth, scaledHeight, undefined, 'MEDIUM');
+      // Converter para pixels: 1mm = 3.779528 pixels aproximadamente
+      const mmToPx = 3.779528;
 
-      // Se a imagem é muito alta, dividir em páginas
-      if (scaledHeight > contentHeight) {
-        const pagesNeeded = Math.ceil(scaledHeight / contentHeight);
+      // Se o conteúdo cabe em uma página
+      if (pdfHeight <= contentHeight) {
+        pdf.addImage(imgData, 'JPEG', margin, margin, pdfWidth, pdfHeight, undefined, 'MEDIUM');
+      } else {
+        // Dividir o conteúdo em múltiplas páginas
+        const pagesNeeded = Math.ceil(pdfHeight / contentHeight);
 
-        for (let i = 1; i < pagesNeeded; i++) {
-          pdf.addPage();
-          const yOffset = -(i * contentHeight);
-          pdf.addImage(imgData, 'JPEG', margin, margin + yOffset, scaledWidth, scaledHeight, undefined, 'MEDIUM');
+        for (let pageIndex = 0; pageIndex < pagesNeeded; pageIndex++) {
+          if (pageIndex > 0) {
+            pdf.addPage();
+          }
+
+          // Calcular a porção da imagem para esta página
+          const startY = pageIndex * contentHeight;
+          const endY = Math.min(startY + contentHeight, pdfHeight);
+          const pageContentHeight = endY - startY;
+
+          // Calcular as coordenadas da imagem original
+          const srcStartY = (startY / pdfHeight) * imgHeight;
+          const srcHeight = (pageContentHeight / pdfHeight) * imgHeight;
+
+          // Criar um canvas temporário com apenas a porção necessária
+          const tempCanvas = document.createElement('canvas');
+          const tempCtx = tempCanvas.getContext('2d');
+
+          if (tempCtx) {
+            tempCanvas.width = imgWidth;
+            tempCanvas.height = srcHeight;
+
+            // Desenhar apenas a porção necessária da imagem original
+            tempCtx.drawImage(
+              canvas,
+              0, srcStartY, imgWidth, srcHeight,  // Fonte (porção da imagem original)
+              0, 0, imgWidth, srcHeight           // Destino (canvas temporário)
+            );
+
+            // Converter para dados de imagem
+            const tempImgData = tempCanvas.toDataURL('image/jpeg', 0.8);
+
+            // Adicionar ao PDF
+            pdf.addImage(tempImgData, 'JPEG', margin, margin, pdfWidth, pageContentHeight, undefined, 'MEDIUM');
+          }
         }
       }
 
