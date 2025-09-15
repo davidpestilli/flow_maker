@@ -941,6 +941,17 @@ export const useAppState = () => {
     }
   }, [publishedFlows, safeLocalStorageSet, quotaExceededFlag]);
 
+  // Auto-salvar documentos no localStorage quando publishedDocuments mudar (com debounce e proteção contra quota)
+  useEffect(() => {
+    if (publishedDocuments.length > 0 && !quotaExceededFlag) {
+      const timeoutId = setTimeout(() => {
+        safeLocalStorageSet('publishedDocuments', publishedDocuments);
+      }, 1000); // Debounce de 1 segundo
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [publishedDocuments, safeLocalStorageSet, quotaExceededFlag]);
+
   // Auto-salvar pastas no localStorage quando folders mudar
   useEffect(() => {
     if (folders.length > 0) {
