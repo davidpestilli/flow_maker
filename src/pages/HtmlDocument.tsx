@@ -467,9 +467,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   // Função para mover documento para uma pasta
   const handleMoveDocument = async (documentId: string, targetFolderId: string | null) => {
     try {
-      const result = await HtmlDocumentService.updateDocument(documentId, {
-        folder_id: targetFolderId
-      });
+      const result = await HtmlDocumentService.moveDocumentToFolder(documentId, targetFolderId);
 
       if (result.success) {
         // Recarregar documentos da pasta atual
@@ -1744,7 +1742,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
                   <p className="text-gray-600">Carregando seus documentos...</p>
                 </div>
-              ) : documents.length === 0 ? (
+              ) : documents.length === 0 && folders.length === 0 ? (
                 <div className="p-8 text-center">
                   <div className="text-gray-400 mb-4">
                     <FileText size={64} className="mx-auto" />
@@ -1884,6 +1882,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                     {documents.map((doc) => (
                       <div
                         key={doc.id}
+                        title={doc.title}
                         className="border border-gray-200 rounded-lg p-4 hover:border-blue-400 hover:shadow-md transition-all relative"
                       >
                         <div
@@ -1999,6 +1998,27 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                       </div>
                     ))}
                   </div>
+
+                  {/* Mensagem quando não há documentos na pasta atual */}
+                  {documents.length === 0 && !currentFolderId && folders.length > 0 && (
+                    <div className="text-center py-8">
+                      <div className="text-gray-400 mb-4">
+                        <FileText size={48} className="mx-auto" />
+                      </div>
+                      <h4 className="text-lg font-medium text-gray-700 mb-2">Nenhum documento na raiz</h4>
+                      <p className="text-gray-500 mb-4">Seus documentos podem estar organizados nas pastas acima, ou você pode criar um novo documento aqui.</p>
+                    </div>
+                  )}
+
+                  {documents.length === 0 && currentFolderId && (
+                    <div className="text-center py-8">
+                      <div className="text-gray-400 mb-4">
+                        <FileText size={48} className="mx-auto" />
+                      </div>
+                      <h4 className="text-lg font-medium text-gray-700 mb-2">Pasta vazia</h4>
+                      <p className="text-gray-500">Esta pasta ainda não contém documentos. Crie um novo documento para começar.</p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

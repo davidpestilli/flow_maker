@@ -123,15 +123,16 @@ const Publisher = ({
     initialFolders: folders,
     flows: publishedFlows,
     onFoldersChange: (updatedFolders: Folder[]) => {
+      console.log('📁 Publisher onFoldersChange: Atualizando', updatedFolders.length, 'pastas');
+      console.log('📁 IDs atualizados:', updatedFolders.map(f => f.id));
+
       setFolders(updatedFolders);
       // Salvar no localStorage
       localStorage.setItem('publisherFolders', JSON.stringify(updatedFolders));
       onFoldersChange(updatedFolders);
-      
-      // Sincronizar com Supabase em background
-      syncFoldersWithSupabase().catch(error => {
-        // Error handling for automatic sync
-      });
+
+      // ❌ REMOVIDO: Não sincronizar automaticamente pois sobrescreve as mudanças locais
+      // A sincronização deve acontecer apenas na inicialização
     },
     onFlowsChange: (updatedFlows: PublishedFlow[]) => {
       onFlowsChange(updatedFlows);

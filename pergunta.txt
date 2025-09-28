@@ -1,0 +1,374 @@
+Se logs ainda não apareceram, limpe o cache
+
+Auth state change: SIGNED_IN session exists
+CriacaoCanvas.tsx:288 [React Flow]: It looks like you've created a new nodeTypes or edgeTypes object. If this wasn't on purpose please define the nodeTypes/edgeTypes outside of the component or memoize them. Help: https://reactflow.dev/error#002
+overrideMethod @ hook.js:600
+devWarn @ reactflow.js?v=8c0a4e36:3541
+(anonymous) @ reactflow.js?v=8c0a4e36:6927
+mountMemo @ react-dom_client.js?v=8c0a4e36:5056
+useMemo @ react-dom_client.js?v=8c0a4e36:16513
+exports.useMemo @ chunk-HUL2CLQT.js?v=8c0a4e36:915
+useNodeOrEdgeTypes @ reactflow.js?v=8c0a4e36:6922
+GraphView @ reactflow.js?v=8c0a4e36:6936
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4206
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+updateSimpleMemoComponent @ react-dom_client.js?v=8c0a4e36:6528
+updateMemoComponent @ react-dom_client.js?v=8c0a4e36:6482
+beginWork @ react-dom_client.js?v=8c0a4e36:7915
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<GraphView>
+exports.createElement @ chunk-HUL2CLQT.js?v=8c0a4e36:773
+ReactFlow @ reactflow.js?v=8c0a4e36:7275
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateForwardRef @ react-dom_client.js?v=8c0a4e36:6461
+beginWork @ react-dom_client.js?v=8c0a4e36:7864
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<ReactFlow>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+CriacaoCanvas @ CriacaoCanvas.tsx:288
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+beginWork @ react-dom_client.js?v=8c0a4e36:7654
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<CriacaoCanvas>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+Criacao @ Criacao.tsx:29
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+beginWork @ react-dom_client.js?v=8c0a4e36:7654
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<Criacao>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+AppContent @ App.tsx:235
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+beginWork @ react-dom_client.js?v=8c0a4e36:7654
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<AppContent>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+AppWithAuth @ App.tsx:571
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+beginWork @ react-dom_client.js?v=8c0a4e36:7654
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<AppWithAuth>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+App @ App.tsx:431
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+beginWork @ react-dom_client.js?v=8c0a4e36:7654
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<App>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+(anonymous) @ main.tsx:8Understand this warning
+CriacaoCanvas.tsx:288 [React Flow]: It looks like you've created a new nodeTypes or edgeTypes object. If this wasn't on purpose please define the nodeTypes/edgeTypes outside of the component or memoize them. Help: https://reactflow.dev/error#002
+overrideMethod @ hook.js:600
+devWarn @ reactflow.js?v=8c0a4e36:3541
+(anonymous) @ reactflow.js?v=8c0a4e36:6927
+mountMemo @ react-dom_client.js?v=8c0a4e36:5056
+useMemo @ react-dom_client.js?v=8c0a4e36:16513
+exports.useMemo @ chunk-HUL2CLQT.js?v=8c0a4e36:915
+useNodeOrEdgeTypes @ reactflow.js?v=8c0a4e36:6922
+GraphView @ reactflow.js?v=8c0a4e36:6937
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4206
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+updateSimpleMemoComponent @ react-dom_client.js?v=8c0a4e36:6528
+updateMemoComponent @ react-dom_client.js?v=8c0a4e36:6482
+beginWork @ react-dom_client.js?v=8c0a4e36:7915
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<GraphView>
+exports.createElement @ chunk-HUL2CLQT.js?v=8c0a4e36:773
+ReactFlow @ reactflow.js?v=8c0a4e36:7275
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateForwardRef @ react-dom_client.js?v=8c0a4e36:6461
+beginWork @ react-dom_client.js?v=8c0a4e36:7864
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<ReactFlow>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+CriacaoCanvas @ CriacaoCanvas.tsx:288
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+beginWork @ react-dom_client.js?v=8c0a4e36:7654
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<CriacaoCanvas>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+Criacao @ Criacao.tsx:29
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+beginWork @ react-dom_client.js?v=8c0a4e36:7654
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<Criacao>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+AppContent @ App.tsx:235
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+beginWork @ react-dom_client.js?v=8c0a4e36:7654
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<AppContent>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+AppWithAuth @ App.tsx:571
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+beginWork @ react-dom_client.js?v=8c0a4e36:7654
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<AppWithAuth>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+App @ App.tsx:431
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+beginWork @ react-dom_client.js?v=8c0a4e36:7654
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=8c0a4e36:11623
+performWorkUntilDeadline @ react-dom_client.js?v=8c0a4e36:36
+<App>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+(anonymous) @ main.tsx:8Understand this warning
+htmlDocumentService.ts:147 📁 Carregando documentos HTML...
+useAppState.ts:294 💾 Tentando salvar publishedFlows: 1.74MB
+htmlDocumentService.ts:147 📁 Carregando documentos HTML...
+useAppState.ts:294 💾 Tentando salvar publishedFlows: 1.74MB
+supabase.ts:18 🔐 Auth state change: INITIAL_SESSION session exists
+useAppState.ts:294 💾 Tentando salvar publishedDocuments: 1.79MB
+useAppState.ts:294 💾 Tentando salvar publishedFlows: 1.74MB
+folderOperations.ts:31 🔄 getAllFolders: Usando query direta (pular RPC)
+htmlDocumentService.ts:202 ✅ 5 documentos carregados
+useAppState.ts:294 💾 Tentando salvar publishedDocuments: 1.79MB
+useAppState.ts:1101 📊 5 documentos carregados do Supabase
+useAppState.ts:294 💾 Tentando salvar publishedDocuments: 1.79MB
+folderOperations.ts:31 🔄 getAllFolders: Usando query direta (pular RPC)
+htmlDocumentService.ts:202 ✅ 5 documentos carregados
+useAppState.ts:294 💾 Tentando salvar publishedDocuments: 1.79MB
+useAppState.ts:1101 📊 5 documentos carregados do Supabase
+useAppState.ts:294 💾 Tentando salvar publishedDocuments: 1.79MB
+folderOperations.ts:54 🔄 getAllFolders: Encontradas 19 pastas na tabela folders
+folderOperations.ts:55 🔄 IDs encontrados: (19) ['c6d23bfa-18b0-42e1-a9e7-6196eb0df511', '9c06042d-9e12-45c3-9363-fcf12a14e6cf', '3b8fa83b-de8c-4d37-8485-1d43d93714df', '79d3bcfb-6e33-4615-a474-3917266fe5e4', 'a71d78ba-54b0-4f32-81e1-050a233ad88b', '6f860645-3188-49a3-97e6-e131c2e98df8', '9cca9ee8-d6f1-432a-b7b5-997437c54206', '88e4fce3-0661-4db3-9881-fcd0f8fe6886', '6874793b-041a-4e4c-9718-c11120d1dd56', '452377f3-13bd-4d43-aca8-639b7ec3a775', '6478d8c0-4b80-4afb-808a-196b0ce4ca5b', '3b87f1ea-eb72-4c16-ba45-268c46ca9dc4', 'eb0e10a7-1515-4698-9eaf-e901aa6312d4', 'a81d1453-db6f-4846-80ab-97fe6bd629e0', '7a424a0f-3e8d-4e43-b6d4-c2ae0cb208e5', '5ef20ea7-fa18-491b-9415-de356ef84d15', '3aba81bc-ada5-4803-b113-9a3a6a9ae6b9', 'ad7b5d2e-11a0-4c7d-8370-ce1a3feb9a10', 'a18e9be1-f3c4-45dc-a2c9-476e62a8c186']
+folderOperations.ts:54 🔄 getAllFolders: Encontradas 19 pastas na tabela folders
+folderOperations.ts:55 🔄 IDs encontrados: (19) ['c6d23bfa-18b0-42e1-a9e7-6196eb0df511', '9c06042d-9e12-45c3-9363-fcf12a14e6cf', '3b8fa83b-de8c-4d37-8485-1d43d93714df', '79d3bcfb-6e33-4615-a474-3917266fe5e4', 'a71d78ba-54b0-4f32-81e1-050a233ad88b', '6f860645-3188-49a3-97e6-e131c2e98df8', '9cca9ee8-d6f1-432a-b7b5-997437c54206', '88e4fce3-0661-4db3-9881-fcd0f8fe6886', '6874793b-041a-4e4c-9718-c11120d1dd56', '452377f3-13bd-4d43-aca8-639b7ec3a775', '6478d8c0-4b80-4afb-808a-196b0ce4ca5b', '3b87f1ea-eb72-4c16-ba45-268c46ca9dc4', 'eb0e10a7-1515-4698-9eaf-e901aa6312d4', 'a81d1453-db6f-4846-80ab-97fe6bd629e0', '7a424a0f-3e8d-4e43-b6d4-c2ae0cb208e5', '5ef20ea7-fa18-491b-9415-de356ef84d15', '3aba81bc-ada5-4803-b113-9a3a6a9ae6b9', 'ad7b5d2e-11a0-4c7d-8370-ce1a3feb9a10', 'a18e9be1-f3c4-45dc-a2c9-476e62a8c186']
+folderState.ts:34 🔄 syncFoldersWithSupabase: Buscando pastas do Supabase...
+folderState.ts:34 🔄 syncFoldersWithSupabase: Buscando pastas do Supabase...
+useAppState.ts:294 💾 Tentando salvar publishedDocuments: 1.79MB
+useAppState.ts:294 💾 Tentando salvar publishedFlows: 6.85MB
+useAppState.ts:298 ⚠️ Dados grandes, aplicando limpeza preventiva...
+useAppState.ts:315 🧹 Reduzido de 58 para 20 flows
+useAppState.ts:294 💾 Tentando salvar publishedFlows: 0.44MB
+2folderOperations.ts:31 🔄 getAllFolders: Usando query direta (pular RPC)
+folderOperations.ts:54 🔄 getAllFolders: Encontradas 19 pastas na tabela folders
+folderOperations.ts:55 🔄 IDs encontrados: (19) ['c6d23bfa-18b0-42e1-a9e7-6196eb0df511', '9c06042d-9e12-45c3-9363-fcf12a14e6cf', '3b8fa83b-de8c-4d37-8485-1d43d93714df', '79d3bcfb-6e33-4615-a474-3917266fe5e4', 'a71d78ba-54b0-4f32-81e1-050a233ad88b', '6f860645-3188-49a3-97e6-e131c2e98df8', '9cca9ee8-d6f1-432a-b7b5-997437c54206', '88e4fce3-0661-4db3-9881-fcd0f8fe6886', '6874793b-041a-4e4c-9718-c11120d1dd56', '452377f3-13bd-4d43-aca8-639b7ec3a775', '6478d8c0-4b80-4afb-808a-196b0ce4ca5b', '3b87f1ea-eb72-4c16-ba45-268c46ca9dc4', 'eb0e10a7-1515-4698-9eaf-e901aa6312d4', 'a81d1453-db6f-4846-80ab-97fe6bd629e0', '7a424a0f-3e8d-4e43-b6d4-c2ae0cb208e5', '5ef20ea7-fa18-491b-9415-de356ef84d15', '3aba81bc-ada5-4803-b113-9a3a6a9ae6b9', 'ad7b5d2e-11a0-4c7d-8370-ce1a3feb9a10', 'a18e9be1-f3c4-45dc-a2c9-476e62a8c186']
+useAppState.ts:294 💾 Tentando salvar publishedFlows: 6.85MB
+useAppState.ts:298 ⚠️ Dados grandes, aplicando limpeza preventiva...
+useAppState.ts:315 🧹 Reduzido de 58 para 20 flows
+folderOperations.ts:54 🔄 getAllFolders: Encontradas 19 pastas na tabela folders
+folderOperations.ts:55 🔄 IDs encontrados: (19) ['c6d23bfa-18b0-42e1-a9e7-6196eb0df511', '9c06042d-9e12-45c3-9363-fcf12a14e6cf', '3b8fa83b-de8c-4d37-8485-1d43d93714df', '79d3bcfb-6e33-4615-a474-3917266fe5e4', 'a71d78ba-54b0-4f32-81e1-050a233ad88b', '6f860645-3188-49a3-97e6-e131c2e98df8', '9cca9ee8-d6f1-432a-b7b5-997437c54206', '88e4fce3-0661-4db3-9881-fcd0f8fe6886', '6874793b-041a-4e4c-9718-c11120d1dd56', '452377f3-13bd-4d43-aca8-639b7ec3a775', '6478d8c0-4b80-4afb-808a-196b0ce4ca5b', '3b87f1ea-eb72-4c16-ba45-268c46ca9dc4', 'eb0e10a7-1515-4698-9eaf-e901aa6312d4', 'a81d1453-db6f-4846-80ab-97fe6bd629e0', '7a424a0f-3e8d-4e43-b6d4-c2ae0cb208e5', '5ef20ea7-fa18-491b-9415-de356ef84d15', '3aba81bc-ada5-4803-b113-9a3a6a9ae6b9', 'ad7b5d2e-11a0-4c7d-8370-ce1a3feb9a10', 'a18e9be1-f3c4-45dc-a2c9-476e62a8c186']
+folderState.ts:48 🔄 syncFoldersWithSupabase: Atualizando estado com 19 pastas
+folderState.ts:49 🔄 IDs das pastas: (19) ['c6d23bfa-18b0-42e1-a9e7-6196eb0df511', '9c06042d-9e12-45c3-9363-fcf12a14e6cf', '3b8fa83b-de8c-4d37-8485-1d43d93714df', '79d3bcfb-6e33-4615-a474-3917266fe5e4', 'a71d78ba-54b0-4f32-81e1-050a233ad88b', '6f860645-3188-49a3-97e6-e131c2e98df8', '9cca9ee8-d6f1-432a-b7b5-997437c54206', '88e4fce3-0661-4db3-9881-fcd0f8fe6886', '6874793b-041a-4e4c-9718-c11120d1dd56', '452377f3-13bd-4d43-aca8-639b7ec3a775', '6478d8c0-4b80-4afb-808a-196b0ce4ca5b', '3b87f1ea-eb72-4c16-ba45-268c46ca9dc4', 'eb0e10a7-1515-4698-9eaf-e901aa6312d4', 'a81d1453-db6f-4846-80ab-97fe6bd629e0', '7a424a0f-3e8d-4e43-b6d4-c2ae0cb208e5', '5ef20ea7-fa18-491b-9415-de356ef84d15', '3aba81bc-ada5-4803-b113-9a3a6a9ae6b9', 'ad7b5d2e-11a0-4c7d-8370-ce1a3feb9a10', 'a18e9be1-f3c4-45dc-a2c9-476e62a8c186']
+folderState.ts:48 🔄 syncFoldersWithSupabase: Atualizando estado com 19 pastas
+folderState.ts:49 🔄 IDs das pastas: (19) ['c6d23bfa-18b0-42e1-a9e7-6196eb0df511', '9c06042d-9e12-45c3-9363-fcf12a14e6cf', '3b8fa83b-de8c-4d37-8485-1d43d93714df', '79d3bcfb-6e33-4615-a474-3917266fe5e4', 'a71d78ba-54b0-4f32-81e1-050a233ad88b', '6f860645-3188-49a3-97e6-e131c2e98df8', '9cca9ee8-d6f1-432a-b7b5-997437c54206', '88e4fce3-0661-4db3-9881-fcd0f8fe6886', '6874793b-041a-4e4c-9718-c11120d1dd56', '452377f3-13bd-4d43-aca8-639b7ec3a775', '6478d8c0-4b80-4afb-808a-196b0ce4ca5b', '3b87f1ea-eb72-4c16-ba45-268c46ca9dc4', 'eb0e10a7-1515-4698-9eaf-e901aa6312d4', 'a81d1453-db6f-4846-80ab-97fe6bd629e0', '7a424a0f-3e8d-4e43-b6d4-c2ae0cb208e5', '5ef20ea7-fa18-491b-9415-de356ef84d15', '3aba81bc-ada5-4803-b113-9a3a6a9ae6b9', 'ad7b5d2e-11a0-4c7d-8370-ce1a3feb9a10', 'a18e9be1-f3c4-45dc-a2c9-476e62a8c186']
+useAppState.ts:294 💾 Tentando salvar publishedFlows: 6.85MB
+useAppState.ts:298 ⚠️ Dados grandes, aplicando limpeza preventiva...
+useAppState.ts:315 🧹 Reduzido de 58 para 20 flows
+FolderCommands.tsx:96 🗑️ Botão deletar clicado
+FolderCommands.tsx:97 📂 hasSelectedFolders: true
+FolderCommands.tsx:98 📊 selectedCount: 1
+FolderNavigator.tsx:65 🔘 handleDeleteFolders chamado
+FolderNavigator.tsx:66 📂 hasSelectedFolders: true
+FolderNavigator.tsx:74 📞 Chamando onDeleteSelectedFolders...
+useFolderState.ts:224 🗑️ Iniciando exclusão de pastas...
+useFolderState.ts:225 📋 Pastas selecionadas: ['a18e9be1-f3c4-45dc-a2c9-476e62a8c186']
+useFolderState.ts:267 🔥 Tentando deletar as seguintes pastas do Supabase: ['a18e9be1-f3c4-45dc-a2c9-476e62a8c186']
+useFolderState.ts:271 🗑️ Deletando pasta a18e9be1-f3c4-45dc-a2c9-476e62a8c186...
+foldersService.ts:233 🗑️ Deletando pasta: a18e9be1-f3c4-45dc-a2c9-476e62a8c186
+foldersService.ts:236 🔐 User ID atual: 2c467a78-f3ee-43ca-86d0-59a79999010d
+foldersService.ts:252 🔍 Verificação da pasta antes da exclusão: {id: 'a18e9be1-f3c4-45dc-a2c9-476e62a8c186', name: 'teste', user_id: null}
+foldersService.ts:253 🔍 Erro na verificação: null
+useFolderState.ts:274 📋 Resultado para a18e9be1-f3c4-45dc-a2c9-476e62a8c186: {success: false, error: 'Pasta pertence a outro usuário. Pasta user_id: nul…uário atual: 2c467a78-f3ee-43ca-86d0-59a79999010d'}
+useFolderState.ts:277 ❌ FALHA ao deletar pasta a18e9be1-f3c4-45dc-a2c9-476e62a8c186: Pasta pertence a outro usuário. Pasta user_id: null, Usuário atual: 2c467a78-f3ee-43ca-86d0-59a79999010d
+overrideMethod @ hook.js:608
+(anonymous) @ useFolderState.ts:277
+await in (anonymous)
+handleDeleteFolders @ FolderNavigator.tsx:75
+executeDispatch @ react-dom_client.js?v=8c0a4e36:11736
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+processDispatchQueue @ react-dom_client.js?v=8c0a4e36:11772
+(anonymous) @ react-dom_client.js?v=8c0a4e36:12182
+batchedUpdates$1 @ react-dom_client.js?v=8c0a4e36:2628
+dispatchEventForPluginEventSystem @ react-dom_client.js?v=8c0a4e36:11877
+dispatchEvent @ react-dom_client.js?v=8c0a4e36:14792
+dispatchDiscreteEvent @ react-dom_client.js?v=8c0a4e36:14773
+<button>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+FolderNavigator @ FolderNavigator.tsx:258
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+beginWork @ react-dom_client.js?v=8c0a4e36:7654
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performSyncWorkOnRoot @ react-dom_client.js?v=8c0a4e36:11635
+flushSyncWorkAcrossRoots_impl @ react-dom_client.js?v=8c0a4e36:11536
+processRootScheduleInMicrotask @ react-dom_client.js?v=8c0a4e36:11558
+(anonymous) @ react-dom_client.js?v=8c0a4e36:11649
+<FolderNavigator>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+Publisher @ Publisher.tsx:391
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+beginWork @ react-dom_client.js?v=8c0a4e36:7654
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performSyncWorkOnRoot @ react-dom_client.js?v=8c0a4e36:11635
+flushSyncWorkAcrossRoots_impl @ react-dom_client.js?v=8c0a4e36:11536
+processRootScheduleInMicrotask @ react-dom_client.js?v=8c0a4e36:11558
+(anonymous) @ react-dom_client.js?v=8c0a4e36:11649
+<Publisher>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=8c0a4e36:250
+AppContent @ App.tsx:271
+react-stack-bottom-frame @ react-dom_client.js?v=8c0a4e36:17424
+renderWithHooksAgain @ react-dom_client.js?v=8c0a4e36:4281
+renderWithHooks @ react-dom_client.js?v=8c0a4e36:4217
+updateFunctionComponent @ react-dom_client.js?v=8c0a4e36:6619
+beginWork @ react-dom_client.js?v=8c0a4e36:7654
+runWithFiberInDEV @ react-dom_client.js?v=8c0a4e36:1485
+performUnitOfWork @ react-dom_client.js?v=8c0a4e36:10868
+workLoopSync @ react-dom_client.js?v=8c0a4e36:10728
+renderRootSync @ react-dom_client.js?v=8c0a4e36:10711
+performWorkOnRoot @ react-dom_client.js?v=8c0a4e36:10330
+performSyncWorkOnRoot @ react-dom_client.js?v=8c0a4e36:11635
+flushSyncWorkAcrossRoots_impl @ react-dom_client.js?v=8c0a4e36:11536
+processRootScheduleInMicrotask @ react-dom_client.js?v=8c0a4e36:11558
+(anonymous) @ react-dom_client.js?v=8c0a4e36:11649Understand this error
+Publisher.tsx:126 📁 Publisher onFoldersChange: Atualizando 18 pastas
+Publisher.tsx:127 📁 IDs atualizados: (18) ['c6d23bfa-18b0-42e1-a9e7-6196eb0df511', '9c06042d-9e12-45c3-9363-fcf12a14e6cf', '3b8fa83b-de8c-4d37-8485-1d43d93714df', '79d3bcfb-6e33-4615-a474-3917266fe5e4', 'a71d78ba-54b0-4f32-81e1-050a233ad88b', '6f860645-3188-49a3-97e6-e131c2e98df8', '9cca9ee8-d6f1-432a-b7b5-997437c54206', '88e4fce3-0661-4db3-9881-fcd0f8fe6886', '6874793b-041a-4e4c-9718-c11120d1dd56', '452377f3-13bd-4d43-aca8-639b7ec3a775', '6478d8c0-4b80-4afb-808a-196b0ce4ca5b', '3b87f1ea-eb72-4c16-ba45-268c46ca9dc4', 'eb0e10a7-1515-4698-9eaf-e901aa6312d4', 'a81d1453-db6f-4846-80ab-97fe6bd629e0', '7a424a0f-3e8d-4e43-b6d4-c2ae0cb208e5', '5ef20ea7-fa18-491b-9415-de356ef84d15', '3aba81bc-ada5-4803-b113-9a3a6a9ae6b9', 'ad7b5d2e-11a0-4c7d-8370-ce1a3feb9a10']
+folderOperations.ts:31 🔄 getAllFolders: Usando query direta (pular RPC)
+folderOperations.ts:31 🔄 getAllFolders: Usando query direta (pular RPC)
+FolderNavigator.tsx:76 📋 Resultado da exclusão: {success: true, warning: undefined}
+FolderNavigator.tsx:79 ✅ Exclusão bem-sucedida
+folderOperations.ts:54 🔄 getAllFolders: Encontradas 19 pastas na tabela folders
+folderOperations.ts:55 🔄 IDs encontrados: (19) ['c6d23bfa-18b0-42e1-a9e7-6196eb0df511', '9c06042d-9e12-45c3-9363-fcf12a14e6cf', '3b8fa83b-de8c-4d37-8485-1d43d93714df', '79d3bcfb-6e33-4615-a474-3917266fe5e4', 'a71d78ba-54b0-4f32-81e1-050a233ad88b', '6f860645-3188-49a3-97e6-e131c2e98df8', '9cca9ee8-d6f1-432a-b7b5-997437c54206', '88e4fce3-0661-4db3-9881-fcd0f8fe6886', '6874793b-041a-4e4c-9718-c11120d1dd56', '452377f3-13bd-4d43-aca8-639b7ec3a775', '6478d8c0-4b80-4afb-808a-196b0ce4ca5b', '3b87f1ea-eb72-4c16-ba45-268c46ca9dc4', 'eb0e10a7-1515-4698-9eaf-e901aa6312d4', 'a81d1453-db6f-4846-80ab-97fe6bd629e0', '7a424a0f-3e8d-4e43-b6d4-c2ae0cb208e5', '5ef20ea7-fa18-491b-9415-de356ef84d15', '3aba81bc-ada5-4803-b113-9a3a6a9ae6b9', 'ad7b5d2e-11a0-4c7d-8370-ce1a3feb9a10', 'a18e9be1-f3c4-45dc-a2c9-476e62a8c186']
+folderOperations.ts:54 🔄 getAllFolders: Encontradas 19 pastas na tabela folders
+folderOperations.ts:55 🔄 IDs encontrados: (19) ['c6d23bfa-18b0-42e1-a9e7-6196eb0df511', '9c06042d-9e12-45c3-9363-fcf12a14e6cf', '3b8fa83b-de8c-4d37-8485-1d43d93714df', '79d3bcfb-6e33-4615-a474-3917266fe5e4', 'a71d78ba-54b0-4f32-81e1-050a233ad88b', '6f860645-3188-49a3-97e6-e131c2e98df8', '9cca9ee8-d6f1-432a-b7b5-997437c54206', '88e4fce3-0661-4db3-9881-fcd0f8fe6886', '6874793b-041a-4e4c-9718-c11120d1dd56', '452377f3-13bd-4d43-aca8-639b7ec3a775', '6478d8c0-4b80-4afb-808a-196b0ce4ca5b', '3b87f1ea-eb72-4c16-ba45-268c46ca9dc4', 'eb0e10a7-1515-4698-9eaf-e901aa6312d4', 'a81d1453-db6f-4846-80ab-97fe6bd629e0', '7a424a0f-3e8d-4e43-b6d4-c2ae0cb208e5', '5ef20ea7-fa18-491b-9415-de356ef84d15', '3aba81bc-ada5-4803-b113-9a3a6a9ae6b9', 'ad7b5d2e-11a0-4c7d-8370-ce1a3feb9a10', 'a18e9be1-f3c4-45dc-a2c9-476e62a8c186']
+useAppState.ts:294 💾 Tentando salvar publishedFlows: 6.85MB
+useAppState.ts:298 ⚠️ Dados grandes, aplicando limpeza preventiva...
+useAppState.ts:315 🧹 Reduzido de 58 para 20 flows
+useAppState.ts:294 💾 Tentando salvar publishedFlows: 6.85MB
+useAppState.ts:298 ⚠️ Dados grandes, aplicando limpeza preventiva...
+useAppState.ts:315 🧹 Reduzido de 58 para 20 flows
+useAppState.ts:294 💾 Tentando salvar publishedFlows: 6.85MB
+useAppState.ts:298 ⚠️ Dados grandes, aplicando limpeza preventiva...
+useAppState.ts:315 🧹 Reduzido de 58 para 20 flows

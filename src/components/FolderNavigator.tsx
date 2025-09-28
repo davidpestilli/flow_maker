@@ -20,7 +20,7 @@ interface FolderNavigatorProps {
   onNavigateToParent: () => void;
   onNavigateToRoot: () => void;
   onCreateFolder: (name: string) => Promise<{ success: boolean; error?: string }>;
-  onDeleteSelectedFolders: () => { success: boolean; error?: string; warning?: string };
+  onDeleteSelectedFolders: () => Promise<{ success: boolean; error?: string; warning?: string }>;
   onCopyFolder: (folderId: string) => { success: boolean; error?: string };
   onToggleFolderSelection: (folderId: string) => void;
   onSelectAllFolders: () => void;
@@ -61,18 +61,34 @@ const FolderNavigator: React.FC<FolderNavigatorProps> = ({
     return result;
   };
 
-  const handleDeleteFolders = () => {
-    if (!hasSelectedFolders) return;
-    
-    const result = onDeleteSelectedFolders();
-    if (result.success) {
-      setShowDeleteConfirmation(false);
-      if (result.warning) {
-        // Mostrar toast ou alert com o warning
-        alert(result.warning);
+  const handleDeleteFolders = async () => {
+    console.log('🔘 handleDeleteFolders chamado');
+    console.log('📂 hasSelectedFolders:', hasSelectedFolders);
+
+    if (!hasSelectedFolders) {
+      console.log('❌ Nenhuma pasta selecionada (hasSelectedFolders=false)');
+      return;
+    }
+
+    try {
+      console.log('📞 Chamando onDeleteSelectedFolders...');
+      const result = await onDeleteSelectedFolders();
+      console.log('📋 Resultado da exclusão:', result);
+
+      if (result.success) {
+        console.log('✅ Exclusão bem-sucedida');
+        setShowDeleteConfirmation(false);
+        if (result.warning) {
+          // Mostrar toast ou alert com o warning
+          alert(result.warning);
+        }
+      } else if (result.error) {
+        console.log('❌ Erro na exclusão:', result.error);
+        alert(result.error);
       }
-    } else if (result.error) {
-      alert(result.error);
+    } catch (error: any) {
+      console.error('❌ Erro ao deletar pastas:', error);
+      alert('Erro inesperado ao deletar pastas. Tente novamente.');
     }
   };
 

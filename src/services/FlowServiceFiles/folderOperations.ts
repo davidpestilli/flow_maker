@@ -27,48 +27,33 @@ export class FolderOperations {
   static async getAllFolders(): Promise<FolderListResult> {
     try {
       
-      // Tentar usar função SQL primeiro, se falhar usar query direta
-      try {
-        const { data, error } = await supabase.rpc('get_all_folders')
-        
-        if (!error && data) {
-          // Converter para formato FolderData
-          const folders: FolderData[] = data.map((record: any) => ({
-            id: record.id,
-            name: record.name,
-            parentId: record.parent_id,
-            createdAt: new Date(record.created_at),
-            updatedAt: new Date(record.updated_at),
-            flowCount: record.flow_count || 0,
-            level: record.level || 0,
-            path: record.path || record.name
-          }))
-          
-          return { success: true, folders }
-        } else {
-          throw error || new Error('Função SQL não retornou dados')
+      // ❌ TEMPORÁRIO: Pular função RPC que pode ter cache - usar query direta
+      console.log('🔄 getAllFolders: Usando query direta (pular RPC)');
+
+      // Query direta na tabela folders (contexto: flows)
+      const { data, error } = await supabase
+        .from('folders')
+        .select('*')
+        .eq('context', 'flows') // Apenas pastas de fluxos
+        .order('created_at', { ascending: true })
+
+      if (error) {
+        return {
+          success: false,
+          error: error.message
         }
-      } catch (sqlError) {
-        
-        // Fallback: Query direta
-        const { data, error } = await supabase
-          .from('folders')
-          .select('*')
-          .order('created_at', { ascending: true })
-        
-        if (error) {
-          return { 
-            success: false, 
-            error: error.message 
-          }
+      }
+
+      if (!data) {
+        console.log('🔄 getAllFolders: Nenhuma pasta encontrada');
+        return {
+          success: true,
+          folders: []
         }
-        
-        if (!data) {
-          return { 
-            success: true, 
-            folders: [] 
-          }
-        }
+      }
+
+      console.log('🔄 getAllFolders: Encontradas', data.length, 'pastas na tabela folders');
+      console.log('🔄 IDs encontrados:', data.map((f: any) => f.id));
         
         // Converter dados e calcular contagem de flows manualmente
         const folders: FolderData[] = await Promise.all(
@@ -91,10 +76,9 @@ export class FolderOperations {
             }
           })
         )
-        
+
         return { success: true, folders }
-      }
-      
+
     } catch (error: any) {
       return {
         success: false,
@@ -147,12 +131,13 @@ export class FolderOperations {
         }
       } catch (sqlError) {
         
-        // Fallback: INSERT direto
+        // Fallback: INSERT direto (contexto: flows)
         const { data, error } = await supabase
           .from('folders')
           .insert([{
             name: name.trim(),
             parent_id: parentId,
+            context: 'flows', // Contexto específico para fluxos
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
           }])
@@ -215,6 +200,7 @@ export class FolderOperations {
         .insert([{
           name: name.trim(),
           parent_id: parentId,
+          context: 'flows', // Contexto anônimo para fluxos
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         }])
@@ -393,11 +379,12 @@ export class FolderOperations {
         // Fallback: UPDATE direto
         const { error: updateError } = await supabase
           .from('folders')
-          .update({ 
+          .update({
             name: newName.trim(),
             updated_at: new Date().toISOString()
           })
           .eq('id', folderId)
+          .eq('context', 'flows')
         
         if (updateError) {
           throw updateError
@@ -444,6 +431,7 @@ export class FolderOperations {
           .from('folders')
           .select('id')
           .eq('parent_id', folderId)
+          .eq('context', 'flows')
           .limit(1)
         
         if (subfolders && subfolders.length > 0) {
@@ -471,6 +459,7 @@ export class FolderOperations {
           .from('folders')
           .delete()
           .eq('id', folderId)
+          .eq('context', 'flows')
         
         if (deleteError) {
           throw deleteError
@@ -493,10 +482,11 @@ export class FolderOperations {
   static async getFolderStats(): Promise<FolderResult<any>> {
     try {
       
-      // Contar pastas
+      // Contar pastas (contexto: flows)
       const { data: foldersData, error: foldersError } = await supabase
         .from('folders')
         .select('id', { count: 'exact' })
+        .eq('context', 'flows')
       
       if (foldersError) {
         throw foldersError
@@ -575,11 +565,12 @@ export class FolderOperations {
       
       const { error } = await supabase
         .from('folders')
-        .update({ 
+        .update({
           parent_id: newParentId,
           updated_at: new Date().toISOString()
         })
         .eq('id', folderId)
+        .eq('context', 'flows')
       
       if (error) {
         throw error
@@ -614,6 +605,7 @@ export class FolderOperations {
           .from('folders')
           .select('parent_id')
           .eq('id', currentId)
+          .eq('context', 'flows')
           .single()
         
         currentId = data?.parent_id || null
@@ -681,6 +673,7 @@ export class FolderOperations {
           .from('folders')
           .select('name, parent_id')
           .eq('id', currentId)
+          .eq('context', 'flows')
           .single() as { data: { name: string; parent_id: string | null } | null; error: any }
         
         if (error) {

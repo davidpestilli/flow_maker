@@ -177,9 +177,7 @@ useEffect(() => {
 
     const baseStyle = {
       backgroundColor,
-      borderColor: (selected && !isInteractiveMode) ? '#3b82f6' : borderColor,
-      borderWidth: `${(selected && !isInteractiveMode) ? Math.max(borderWidth, 2) : borderWidth}px`,
-      borderStyle: 'solid' as const,
+      border: `${(selected && !isInteractiveMode) ? Math.max(borderWidth, 2) : borderWidth}px solid ${(selected && !isInteractiveMode) ? '#3b82f6' : borderColor}`,
       padding: `${padding}px`,
       filter: hasShadow ? `drop-shadow(0 4px 6px rgba(0, 0, 0, ${shadowOpacity}))` : 'none',
       opacity: nodeOpacity,
@@ -314,9 +312,7 @@ const renderTextContent = () => {
     // Estilo base comum a todos os elementos
     const baseStyle = {
       backgroundColor,
-      borderColor: (selected && !isInteractiveMode) ? '#3b82f6' : borderColor,
-      borderWidth: `${(selected && !isInteractiveMode) ? Math.max(borderWidth, 2) : borderWidth}px`,
-      borderStyle: 'solid' as const,
+      border: `${(selected && !isInteractiveMode) ? Math.max(borderWidth, 2) : borderWidth}px solid ${(selected && !isInteractiveMode) ? '#3b82f6' : borderColor}`,
       padding: `${padding}px`,
       opacity: nodeOpacity,
       cursor: isInteractiveMode && isClickable ? 'pointer' : 'default',
@@ -388,7 +384,6 @@ if (label.startsWith('lucide-')) {
                 alignItems: 'center',
                 justifyContent: 'center',
                 // Manter todas as propriedades visuais
-                border: `${baseStyle.borderWidth || 2}px solid ${baseStyle.borderColor}`,
                 backgroundColor: baseStyle.backgroundColor,
               }}
             >

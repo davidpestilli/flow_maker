@@ -58,14 +58,14 @@ const FolderCommands: React.FC<FolderCommandsProps> = ({
   const primaryButtonStyle = {
     ...buttonStyle,
     backgroundColor: '#3b82f6',
-    borderColor: '#3b82f6',
+    border: '1px solid #3b82f6',
     color: 'white'
   };
 
   const dangerButtonStyle = {
     ...buttonStyle,
     backgroundColor: '#dc2626',
-    borderColor: '#dc2626',
+    border: '1px solid #dc2626',
     color: 'white'
   };
 
@@ -92,7 +92,12 @@ const FolderCommands: React.FC<FolderCommandsProps> = ({
       </button>
 
       <button
-        onClick={onDeleteFolders}
+        onClick={() => {
+          console.log('🗑️ Botão deletar clicado');
+          console.log('📂 hasSelectedFolders:', hasSelectedFolders);
+          console.log('📊 selectedCount:', selectedCount);
+          onDeleteFolders();
+        }}
         disabled={!hasSelectedFolders}
         style={hasSelectedFolders ? dangerButtonStyle : disabledButtonStyle}
         onMouseEnter={(e) => {

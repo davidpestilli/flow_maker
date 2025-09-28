@@ -44,7 +44,7 @@ export interface UseFolderStateReturn {
   
   // Ações de pasta
   createFolder: (name: string) => Promise<{ success: boolean; error?: string }>;
-  deleteSelectedFolders: () => { success: boolean; error?: string; warning?: string };
+  deleteSelectedFolders: () => Promise<{ success: boolean; error?: string; warning?: string }>;
   copyFolder: (folderId: string) => { success: boolean; error?: string };
   
   // Ações de seleção
@@ -220,64 +220,95 @@ export const useFolderState = ({
     }
   }, [folders, navigationState.currentFolderId, onFoldersChange]);
   
-  const deleteSelectedFolders = useCallback(() => {
+  const deleteSelectedFolders = useCallback(async () => {
+    console.log('🗑️ Iniciando exclusão de pastas...');
+    console.log('📋 Pastas selecionadas:', navigationState.selectedFolderIds);
+
     if (navigationState.selectedFolderIds.length === 0) {
+      console.log('❌ Nenhuma pasta selecionada');
       return { success: false, error: 'Nenhuma pasta selecionada' };
     }
-    
-    // Validar todas as pastas selecionadas
-    let totalSubfolders = 0;
-    let totalFlows = 0;
-    
-    for (const folderId of navigationState.selectedFolderIds) {
-      const validation = validateFolderDeletion(folderId, folders, flows);
-      if (!validation.isValid) {
-        return { success: false, error: validation.errorMessage };
+
+    try {
+      // Validar todas as pastas selecionadas
+      let totalSubfolders = 0;
+      let totalFlows = 0;
+
+      for (const folderId of navigationState.selectedFolderIds) {
+        const validation = validateFolderDeletion(folderId, folders, flows);
+        if (!validation.isValid) {
+          return { success: false, error: validation.errorMessage };
+        }
+
+        // Contar subpastas e fluxos que serão deletados
+        const subfolders = getAllSubfolders(folderId, folders);
+        totalSubfolders += subfolders.length;
+
+        const flowsInFolder = flows.filter(f => f.folderId === folderId);
+        const flowsInSubfolders = subfolders.reduce((acc, sf) =>
+          acc + flows.filter(f => f.folderId === sf.id).length, 0
+        );
+        totalFlows += flowsInFolder.length + flowsInSubfolders;
       }
-      
-      // Contar subpastas e fluxos que serão deletados
-      const subfolders = getAllSubfolders(folderId, folders);
-      totalSubfolders += subfolders.length;
-      
-      const flowsInFolder = flows.filter(f => f.folderId === folderId);
-      const flowsInSubfolders = subfolders.reduce((acc, sf) => 
-        acc + flows.filter(f => f.folderId === sf.id).length, 0
-      );
-      totalFlows += flowsInFolder.length + flowsInSubfolders;
-    }
-    
-    // Deletar pastas e subpastas
-    const foldersToDelete = new Set<string>();
-    
-    navigationState.selectedFolderIds.forEach(folderId => {
-      foldersToDelete.add(folderId);
-      getAllSubfolders(folderId, folders).forEach(sf => {
-        foldersToDelete.add(sf.id);
+
+      // 🆕 DELETAR NO SUPABASE PRIMEIRO
+      const { FoldersService } = await import('../services/foldersService');
+
+      // Deletar pastas e subpastas no Supabase
+      const foldersToDelete = new Set<string>();
+
+      navigationState.selectedFolderIds.forEach(folderId => {
+        foldersToDelete.add(folderId);
+        getAllSubfolders(folderId, folders).forEach(sf => {
+          foldersToDelete.add(sf.id);
+        });
       });
-    });
-    
-    const updatedFolders = folders.filter(f => !foldersToDelete.has(f.id));
-    
-    // Mover fluxos das pastas deletadas para a Raiz
-    const updatedFlows = flows.map(flow => {
-      if (flow.folderId && foldersToDelete.has(flow.folderId)) {
-        return { ...flow, folderId: null };
+
+      console.log('🔥 Tentando deletar as seguintes pastas do Supabase:', Array.from(foldersToDelete));
+
+      // Deletar cada pasta no Supabase
+      for (const folderId of foldersToDelete) {
+        console.log(`🗑️ Deletando pasta ${folderId}...`);
+        const result = await FoldersService.deleteFolder(folderId);
+
+        console.log(`📋 Resultado para ${folderId}:`, result);
+
+        if (!result.success) {
+          console.error(`❌ FALHA ao deletar pasta ${folderId}:`, result.error);
+          // Continuar tentando as outras pastas
+        } else {
+          console.log(`✅ Pasta ${folderId} deletada no Supabase com sucesso`);
+        }
       }
-      return flow;
-    });
-    
-    setFolders(updatedFolders);
-    onFoldersChange(updatedFolders);
-    onFlowsChange(updatedFlows);
-    
-    // Limpar seleção
-    setNavigationState(prev => ({ ...prev, selectedFolderIds: [] }));
-    
-    const warningMessage = totalFlows > 0 || totalSubfolders > 0 
-      ? `${totalSubfolders} subpasta(s) e ${totalFlows} fluxo(s) foram movidos para a Raiz`
-      : undefined;
-    
-    return { success: true, warning: warningMessage };
+
+      // Atualizar estado local
+      const updatedFolders = folders.filter(f => !foldersToDelete.has(f.id));
+
+      // Mover fluxos das pastas deletadas para a Raiz
+      const updatedFlows = flows.map(flow => {
+        if (flow.folderId && foldersToDelete.has(flow.folderId)) {
+          return { ...flow, folderId: null };
+        }
+        return flow;
+      });
+
+      setFolders(updatedFolders);
+      onFoldersChange(updatedFolders);
+      onFlowsChange(updatedFlows);
+
+      // Limpar seleção
+      setNavigationState(prev => ({ ...prev, selectedFolderIds: [] }));
+
+      const warningMessage = totalFlows > 0 || totalSubfolders > 0
+        ? `${totalSubfolders} subpasta(s) e ${totalFlows} fluxo(s) foram movidos para a Raiz`
+        : undefined;
+
+      return { success: true, warning: warningMessage };
+
+    } catch (error: any) {
+      console.error('❌ Erro ao deletar pastas:', error);
+      return { success: false, error: error.message || 'Erro inesperado ao deletar pastas' };
+    }
   }, [navigationState.selectedFolderIds, folders, flows, onFoldersChange, onFlowsChange]);
   
   const copyFolder = useCallback((folderId: string) => {

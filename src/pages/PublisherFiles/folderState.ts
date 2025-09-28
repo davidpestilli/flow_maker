@@ -31,9 +31,10 @@ export const usePublisherFolderState = (): PublisherFolderStateHook => {
 
   const syncFoldersWithSupabase = async () => {
     try {
-      
+      console.log('🔄 syncFoldersWithSupabase: Buscando pastas do Supabase...');
+
       const result = await FlowService.getAllFoldersHybrid();
-      
+
       if (result.success && result.folders) {
         // Converter FolderData para Folder
         const convertedFolders: Folder[] = result.folders.map(folderData => ({
@@ -43,14 +44,19 @@ export const usePublisherFolderState = (): PublisherFolderStateHook => {
           createdAt: folderData.createdAt,
           updatedAt: folderData.updatedAt
         }));
-        
+
+        console.log('🔄 syncFoldersWithSupabase: Atualizando estado com', convertedFolders.length, 'pastas');
+        console.log('🔄 IDs das pastas:', convertedFolders.map(f => f.id));
+
         setFolders(convertedFolders);
-        
+
         // Salvar no localStorage como backup
         localStorage.setItem('publisherFolders', JSON.stringify(convertedFolders));
       } else {
+        console.log('❌ syncFoldersWithSupabase: Erro ao buscar pastas');
       }
     } catch (error) {
+      console.error('❌ syncFoldersWithSupabase: Erro:', error);
       throw error;
     }
   };

@@ -3,9 +3,12 @@ import { addEdge, MarkerType } from "reactflow";
 import type { Edge, Connection } from "reactflow";
 import { DraggableStepEdge } from "../../components/edges/DraggableStepEdge";
 
-export const edgeTypes = {
+// ✅ Mover edgeTypes para fora para evitar recriação
+const EDGE_TYPES = {
   draggableStep: DraggableStepEdge,
 };
+
+export const edgeTypes = EDGE_TYPES;
 
 export const initialEdges: Edge[] = [];
 

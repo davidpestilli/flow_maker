@@ -226,7 +226,9 @@ const HtmlDocumentCard: React.FC<HtmlDocumentCardProps> = ({
       )}
 
       {/* Card Principal */}
-      <div style={{
+      <div
+        title={document.title}
+        style={{
         backgroundColor: 'white',
         borderRadius: '12px',
         padding: '20px',

@@ -43,7 +43,7 @@ export class FoldersService {
         };
       }
 
-      // Buscar pastas com contagem de documentos
+      // Buscar pastas com contagem de documentos (contexto: documents)
       const { data, error } = await supabase
         .from('folders')
         .select(`
@@ -51,6 +51,7 @@ export class FoldersService {
           html_documents!inner(count)
         `)
         .eq('user_id', userId)
+        .eq('context', 'documents') // Apenas pastas de documentos
         .is('parent_id', null) // Apenas um nível
         .order('name');
 
@@ -99,11 +100,12 @@ export class FoldersService {
         };
       }
 
-      // Verificar se já existe uma pasta com o mesmo nome
+      // Verificar se já existe uma pasta com o mesmo nome no contexto documents
       const { data: existing } = await supabase
         .from('folders')
         .select('id')
         .eq('user_id', userId)
+        .eq('context', 'documents')
         .eq('name', name.trim())
         .is('parent_id', null)
         .single();
@@ -115,13 +117,14 @@ export class FoldersService {
         };
       }
 
-      // Criar nova pasta
+      // Criar nova pasta no contexto documents
       const { data, error } = await supabase
         .from('folders')
         .insert({
           name: name.trim(),
           user_id: userId,
           parent_id: null,
+          context: 'documents', // Contexto específico para documentos
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         })
@@ -166,11 +169,12 @@ export class FoldersService {
         };
       }
 
-      // Verificar se já existe uma pasta com o mesmo nome
+      // Verificar se já existe uma pasta com o mesmo nome no contexto documents
       const { data: existing } = await supabase
         .from('folders')
         .select('id')
         .eq('user_id', userId)
+        .eq('context', 'documents')
         .eq('name', newName.trim())
         .neq('id', folderId)
         .is('parent_id', null)
@@ -192,6 +196,7 @@ export class FoldersService {
         })
         .eq('id', folderId)
         .eq('user_id', userId) // Segurança: apenas pastas do usuário
+        .eq('context', 'documents') // Apenas pastas de documentos
         .select('*')
         .single();
 
@@ -233,11 +238,55 @@ export class FoldersService {
       console.log('🗑️ Deletando pasta:', folderId);
 
       const userId = await this.getCurrentUserId();
+      console.log('🔐 User ID atual:', userId);
+
       if (!userId) {
         return {
           success: false,
           error: 'Usuário não autenticado'
         };
+      }
+
+      // Verificar se a pasta existe e pertence ao usuário antes de tentar deletar
+      const { data: folderCheck, error: checkError } = await supabase
+        .from('folders')
+        .select('id, name, user_id, context')
+        .eq('id', folderId)
+        .eq('context', 'documents') // Apenas pastas de documentos
+        .single();
+
+      console.log('🔍 Verificação da pasta antes da exclusão:', folderCheck);
+      console.log('🔍 Erro na verificação:', checkError);
+
+      if (checkError || !folderCheck) {
+        return {
+          success: false,
+          error: `Pasta não encontrada: ${checkError?.message || 'Registro não existe'}`
+        };
+      }
+
+      // Permitir exclusão se:
+      // 1. A pasta pertence ao usuário atual (user_id === userId)
+      // 2. A pasta é órfã/anônima (user_id === null) - pode ser reclamada pelo usuário atual
+      if (folderCheck.user_id !== null && folderCheck.user_id !== userId) {
+        return {
+          success: false,
+          error: `Pasta pertence a outro usuário. Pasta user_id: ${folderCheck.user_id}, Usuário atual: ${userId}`
+        };
+      }
+
+      // Se a pasta é órfã (user_id = null), associá-la ao usuário atual antes de deletar
+      if (folderCheck.user_id === null) {
+        console.log('📝 Pasta órfã detectada, associando ao usuário atual antes da exclusão');
+        const { error: updateError } = await supabase
+          .from('folders')
+          .update({ user_id: userId })
+          .eq('id', folderId);
+
+        if (updateError) {
+          console.warn('⚠️ Falha ao associar pasta órfã ao usuário:', updateError);
+          // Continuar mesmo assim, pois a pasta é órfã
+        }
       }
 
       // Primeiro, mover todos os documentos desta pasta para a raiz (folder_id = null)
@@ -258,17 +307,30 @@ export class FoldersService {
       }
 
       // Agora deletar a pasta
-      const { error: deleteError } = await supabase
+      const { data: deletedData, error: deleteError } = await supabase
         .from('folders')
         .delete()
         .eq('id', folderId)
-        .eq('user_id', userId); // Segurança: apenas pastas do usuário
+        .eq('user_id', userId) // Segurança: apenas pastas do usuário
+        .eq('context', 'documents') // Apenas pastas de documentos
+        .select(); // Retornar os dados deletados para verificação
 
       if (deleteError) {
         console.error('❌ Erro ao deletar pasta:', deleteError);
         return {
           success: false,
           error: `Erro ao deletar pasta: ${deleteError.message}`
+        };
+      }
+
+      console.log('🔍 Dados deletados do Supabase:', deletedData);
+      console.log('📊 Quantidade de registros deletados:', deletedData?.length || 0);
+
+      if (!deletedData || deletedData.length === 0) {
+        console.error('⚠️ Nenhum registro foi deletado! Possível problema de permissões ou pasta não encontrada');
+        return {
+          success: false,
+          error: 'Pasta não foi encontrada ou você não tem permissão para deletá-la'
         };
       }
 
@@ -363,6 +425,7 @@ export class FoldersService {
         .select('id')
         .eq('id', folderId)
         .eq('user_id', userId)
+        .eq('context', 'documents')
         .single();
 
       return !error && !!data;
