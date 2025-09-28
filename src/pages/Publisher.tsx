@@ -496,13 +496,14 @@ const Publisher = ({
                           onMoveToFolder={async (docId, folderId) => {
                             try {
                               const result = await folderState.moveDocumentToFolder(
-                                docId, 
-                                folderId, 
+                                docId,
+                                folderId,
                                 publishedDocuments,
                                 (updatedDocs) => {
                                   // 🔧 CORRIGIDO: Usar onDocumentsChange para atualização em tempo real
                                   onDocumentsChange(updatedDocs);
-                                }
+                                },
+                                { context: 'publisher' } // 🆕 Especificar contexto Publisher
                               );
                               
                               if (result.success) {

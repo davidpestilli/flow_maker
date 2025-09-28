@@ -577,11 +577,28 @@ export class HtmlDocumentService {
   }
 
   /**
-   * Move um documento para uma pasta
+   * Move um documento para uma pasta (contexto DocumentStudio)
    */
   static async moveDocumentToFolder(documentId: string, folderId: string | null = null): Promise<{ success: boolean; error?: string }> {
     try {
       console.log(`📁 Movendo documento ${documentId} para pasta:`, folderId || 'Raiz');
+
+      // Se folderId não é null, verificar se a pasta existe no contexto 'documents'
+      if (folderId) {
+        const { data: folderCheck } = await supabase
+          .from('folders')
+          .select('id, context')
+          .eq('id', folderId)
+          .eq('context', 'documents')
+          .single();
+
+        if (!folderCheck) {
+          return {
+            success: false,
+            error: 'Pasta não encontrada no contexto de documentos'
+          };
+        }
+      }
 
       const { data, error } = await supabase
         .from('html_documents')
@@ -620,6 +637,74 @@ export class HtmlDocumentService {
 
     } catch (error) {
       console.error('❌ Erro inesperado ao mover documento:', error);
+      return {
+        success: false,
+        error: `Erro inesperado: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
+      };
+    }
+  }
+
+  /**
+   * Move um documento para uma pasta no contexto Publisher (permite pastas com context = 'flows')
+   */
+  static async moveDocumentToFolderPublisher(documentId: string, folderId: string | null = null): Promise<{ success: boolean; error?: string }> {
+    try {
+      console.log(`📁 Movendo documento ${documentId} para pasta Publisher:`, folderId || 'Raiz');
+
+      // Se folderId não é null, verificar se a pasta existe no contexto 'flows'
+      if (folderId) {
+        const { data: folderCheck } = await supabase
+          .from('folders')
+          .select('id, context')
+          .eq('id', folderId)
+          .eq('context', 'flows')
+          .single();
+
+        if (!folderCheck) {
+          return {
+            success: false,
+            error: 'Pasta não encontrada no contexto de fluxos/publisher'
+          };
+        }
+      }
+
+      const { data, error } = await supabase
+        .from('html_documents')
+        .update({
+          folder_id: folderId,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', documentId)
+        .select('id, title, folder_id')
+        .single();
+
+      if (error) {
+        console.error('❌ Erro ao mover documento no Publisher:', error);
+        return {
+          success: false,
+          error: `Erro ao mover documento: ${error.message}`
+        };
+      }
+
+      if (!data) {
+        return {
+          success: false,
+          error: 'Documento não encontrado'
+        };
+      }
+
+      console.log('✅ Documento movido com sucesso no Publisher:', {
+        id: data.id,
+        title: data.title,
+        newFolderId: data.folder_id
+      });
+
+      return {
+        success: true
+      };
+
+    } catch (error) {
+      console.error('❌ Erro inesperado ao mover documento no Publisher:', error);
       return {
         success: false,
         error: `Erro inesperado: ${error instanceof Error ? error.message : 'Erro desconhecido'}`

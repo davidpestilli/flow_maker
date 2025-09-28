@@ -425,15 +425,24 @@ export const useFolderState = ({
 
   // =============== AÇÕES DE DOCUMENTO ===============
   
-  const moveDocumentToFolder = useCallback(async (documentId: string, targetFolderId: string | null, documents: any[], onDocumentsChange: (docs: any[]) => void, options?: { followDocument?: boolean }) => {
-    
+  const moveDocumentToFolder = useCallback(async (documentId: string, targetFolderId: string | null, documents: any[], onDocumentsChange: (docs: any[]) => void, options?: { followDocument?: boolean; context?: 'documents' | 'publisher' }) => {
+
     try {
-      // 🆕 CHAMAR SERVIÇO DO SUPABASE PRIMEIRO
+      // 🆕 CHAMAR SERVIÇO DO SUPABASE PRIMEIRO - usar método correto baseado no contexto
       const { HtmlDocumentService } = await import('../services/htmlDocumentService');
-      const result = await HtmlDocumentService.moveDocumentToFolder(documentId, targetFolderId);
-      
+      const context = options?.context || 'documents';
+
+      const result = context === 'publisher'
+        ? await HtmlDocumentService.moveDocumentToFolderPublisher(documentId, targetFolderId)
+        : await HtmlDocumentService.moveDocumentToFolder(documentId, targetFolderId);
+
       if (!result.success) {
         console.warn('⚠️ Erro no Supabase, mas continuando com atualização local:', result.error);
+        // Retornar erro em caso de falha crítica
+        return {
+          success: false,
+          error: result.error
+        };
       } else {
         console.log('✅ Documento movido no Supabase com sucesso');
       }
