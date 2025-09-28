@@ -1,11 +1,13 @@
 // pages/HtmlDocument.tsx - Editor de Documentos HTML Ricos
 import React, { useState, useRef, useEffect } from 'react';
-import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2, Link, LinkIcon, ChevronDown, EyeOff, ArrowLeft } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2, Link, LinkIcon, ChevronDown, EyeOff, ArrowLeft, FolderPlus, Folder, FolderOpen, Edit3, X } from 'lucide-react';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
 import { ImageOperations } from '../services/FlowServiceFiles/imageOperations';
 import { VideoOperations } from '../services/FlowServiceFiles/videoOperations';
 import { HtmlDocumentService, type HtmlDocumentDetailed } from '../services/htmlDocumentService';
+import { FoldersService, type FolderDetailed } from '../services/foldersService';
 import { DeepseekTextService } from '../services/deepseekTextService';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -125,7 +127,20 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   const [linkUrl, setLinkUrl] = useState('');
   const [linkText, setLinkText] = useState('');
   const [isEditingLink, setIsEditingLink] = useState(false);
-  
+
+  // Estados para pastas
+  const [folders, setFolders] = useState<FolderDetailed[]>([]);
+  const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
+  const [currentFolderName, setCurrentFolderName] = useState<string>('Todos os Documentos');
+  const [isLoadingFolders, setIsLoadingFolders] = useState(false);
+  const [showCreateFolderModal, setShowCreateFolderModal] = useState(false);
+  const [showRenameFolderModal, setShowRenameFolderModal] = useState(false);
+  const [selectedFolderForRename, setSelectedFolderForRename] = useState<FolderDetailed | null>(null);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [folderError, setFolderError] = useState<string | null>(null);
+  const [showFolderDropdown, setShowFolderDropdown] = useState<string | null>(null);
+  const [showMoveDocumentModal, setShowMoveDocumentModal] = useState(false);
+  const [selectedDocumentForMove, setSelectedDocumentForMove] = useState<DocumentData | null>(null);
 
   // Refs
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -205,10 +220,13 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
     },
   });
 
-  // Carregar documentos ao montar o componente
+  // Carregar documentos e pastas ao montar o componente
   useEffect(() => {
+    loadFolders();
     loadUserDocuments();
   }, []);
+
+
 
   // Novo useEffect para carregar documento específico para edição
   useEffect(() => {
@@ -294,16 +312,26 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   }, []);
 
   // Função para carregar documentos do usuário
-  const loadUserDocuments = async () => {
+  const loadUserDocuments = async (folderId: string | null = currentFolderId) => {
     setIsLoadingDocuments(true);
     setError(null);
-    
+
     try {
-      const result = await HtmlDocumentService.loadUserDocuments({ showAllUsers: true });
-      
+      const result = await HtmlDocumentService.loadUserDocuments({
+        showAllUsers: true, // Carregar documentos de todos os usuários
+        folderId: folderId
+      });
+
       if (result.success && result.documents) {
         setDocuments(result.documents);
-        console.log(`📁 ${result.documents.length} documentos carregados do banco`);
+        console.log(`📁 ${result.documents.length} documentos carregados do banco (pasta: ${folderId || 'raiz'})`);
+        console.log('🔍 Debug - showAllUsers: true, folderId:', folderId);
+        console.log('🔍 Debug - Documentos carregados:', result.documents.map(doc => ({
+          id: doc.id,
+          title: doc.title,
+          user_id: doc.user_id,
+          folder_id: doc.folder_id
+        })));
       } else {
         setError(result.error || 'Erro ao carregar documentos');
         console.error('❌ Erro ao carregar documentos:', result.error);
@@ -314,6 +342,148 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
       console.error('❌ Erro inesperado ao carregar documentos:', error);
     } finally {
       setIsLoadingDocuments(false);
+    }
+  };
+
+  // Função para carregar pastas
+  const loadFolders = async () => {
+    setIsLoadingFolders(true);
+    setFolderError(null);
+
+    try {
+      const result = await FoldersService.loadUserFolders();
+
+      if (result.success && result.folders) {
+        setFolders(result.folders);
+        console.log(`📁 ${result.folders.length} pastas carregadas`);
+      } else {
+        setFolderError(result.error || 'Erro ao carregar pastas');
+        console.error('❌ Erro ao carregar pastas:', result.error);
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      setFolderError(`Erro inesperado: ${errorMessage}`);
+      console.error('❌ Erro inesperado ao carregar pastas:', error);
+    } finally {
+      setIsLoadingFolders(false);
+    }
+  };
+
+  // Função para criar pasta
+  const handleCreateFolder = async (name: string) => {
+    setFolderError(null);
+
+    const validation = FoldersService.validateFolderName(name);
+    if (!validation.valid) {
+      setFolderError(validation.error || 'Nome inválido');
+      return;
+    }
+
+    try {
+      const result = await FoldersService.createFolder(name);
+
+      if (result.success) {
+        await loadFolders();
+        setShowCreateFolderModal(false);
+        setNewFolderName('');
+        console.log('✅ Pasta criada com sucesso');
+      } else {
+        setFolderError(result.error || 'Erro ao criar pasta');
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      setFolderError(`Erro inesperado: ${errorMessage}`);
+    }
+  };
+
+  // Função para renomear pasta
+  const handleRenameFolder = async (folderId: string, newName: string) => {
+    setFolderError(null);
+
+    const validation = FoldersService.validateFolderName(newName);
+    if (!validation.valid) {
+      setFolderError(validation.error || 'Nome inválido');
+      return;
+    }
+
+    try {
+      const result = await FoldersService.renameFolder(folderId, newName);
+
+      if (result.success) {
+        await loadFolders();
+        setShowRenameFolderModal(false);
+        setSelectedFolderForRename(null);
+        setNewFolderName('');
+        console.log('✅ Pasta renomeada com sucesso');
+      } else {
+        setFolderError(result.error || 'Erro ao renomear pasta');
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      setFolderError(`Erro inesperado: ${errorMessage}`);
+    }
+  };
+
+  // Função para deletar pasta
+  const handleDeleteFolder = async (folder: FolderDetailed) => {
+    if (!confirm(`Tem certeza que deseja deletar a pasta "${folder.name}"?\n\nTodos os documentos desta pasta serão movidos para a raiz.\nEsta ação não pode ser desfeita.`)) {
+      return;
+    }
+
+    try {
+      const result = await FoldersService.deleteFolder(folder.id!);
+
+      if (result.success) {
+        await loadFolders();
+        // Se estava visualizando a pasta deletada, voltar para raiz
+        if (currentFolderId === folder.id) {
+          setCurrentFolderId(null);
+          setCurrentFolderName('Todos os Documentos');
+          await loadUserDocuments(null);
+        }
+        console.log('✅ Pasta deletada com sucesso');
+      } else {
+        setFolderError(result.error || 'Erro ao deletar pasta');
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      setFolderError(`Erro inesperado: ${errorMessage}`);
+    }
+  };
+
+  // Função para navegar para uma pasta
+  const handleSelectFolder = async (folder: FolderDetailed | null) => {
+    if (folder) {
+      setCurrentFolderId(folder.id!);
+      setCurrentFolderName(folder.name);
+    } else {
+      setCurrentFolderId(null);
+      setCurrentFolderName('Todos os Documentos');
+    }
+
+    await loadUserDocuments(folder?.id || null);
+  };
+
+  // Função para mover documento para uma pasta
+  const handleMoveDocument = async (documentId: string, targetFolderId: string | null) => {
+    try {
+      const result = await HtmlDocumentService.updateDocument(documentId, {
+        folder_id: targetFolderId
+      });
+
+      if (result.success) {
+        // Recarregar documentos da pasta atual
+        await loadUserDocuments();
+        await loadFolders(); // Atualizar contagem de documentos nas pastas
+        setShowMoveDocumentModal(false);
+        setSelectedDocumentForMove(null);
+        console.log('✅ Documento movido com sucesso');
+      } else {
+        alert(`Erro ao mover documento: ${result.error}`);
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      alert(`Erro inesperado ao mover documento: ${errorMessage}`);
     }
   };
 
@@ -1108,9 +1278,10 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
       is_public: false,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-      template_id: 'blank'
+      template_id: 'blank',
+      folder_id: currentFolderId // Documentos novos ficam na pasta atual ou raiz
     };
-    
+
     setCurrentDocument(newDoc);
     setTitle(newDoc.title);
     
@@ -1531,13 +1702,22 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                   <FileText size={20} />
                   Documento em Branco
                 </button>
-                
+
                 <button
                   onClick={() => setShowTemplates(true)}
                   className="flex items-center gap-2 px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors"
                 >
                   📋 Templates
                 </button>
+
+                <button
+                  onClick={() => setShowCreateFolderModal(true)}
+                  className="flex items-center gap-2 px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors"
+                >
+                  <FolderPlus size={20} />
+                  Nova Pasta
+                </button>
+
               </div>
             </div>
 
@@ -1574,16 +1754,130 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                 </div>
               ) : (
                 <div className="p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold text-gray-900">
-                      Seus Documentos ({documents.length})
-                    </h3>
-                    <button
-                      onClick={loadUserDocuments}
-                      className="text-sm text-blue-600 hover:text-blue-500"
-                    >
-                      🔄 Atualizar
-                    </button>
+                  {/* Navegação por pastas */}
+                  <div className="mb-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        {currentFolderId ? (
+                          <button
+                            onClick={() => handleSelectFolder(null)}
+                            className="flex items-center gap-1 text-blue-600 hover:text-blue-500 text-sm"
+                          >
+                            <ArrowLeft size={16} />
+                            Voltar para raiz
+                          </button>
+                        ) : null}
+                        <h3 className="text-lg font-semibold text-gray-900">
+                          {currentFolderName} ({documents.length} documentos)
+                        </h3>
+                      </div>
+                      <button
+                        onClick={() => loadUserDocuments()}
+                        className="text-sm text-blue-600 hover:text-blue-500"
+                      >
+                        🔄 Atualizar
+                      </button>
+                    </div>
+
+                    {/* Lista de pastas (apenas quando na raiz) */}
+                    {!currentFolderId && folders.length > 0 && (
+                      <div className="mb-4">
+                        <h4 className="text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                          <Folder size={16} />
+                          Pastas ({folders.length})
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
+                          {folders.map((folder) => (
+                            <div
+                              key={folder.id}
+                              className="border border-gray-200 rounded-lg p-3 hover:border-blue-400 hover:shadow-md transition-all relative group"
+                            >
+                              <div
+                                className="cursor-pointer flex items-center gap-2"
+                                onClick={() => handleSelectFolder(folder)}
+                              >
+                                <FolderOpen size={20} className="text-blue-600" />
+                                <div>
+                                  <h5 className="font-medium text-gray-900">{folder.name}</h5>
+                                  <p className="text-sm text-gray-500">
+                                    {folder.document_count || 0} documentos
+                                  </p>
+                                </div>
+                              </div>
+
+                              {/* Menu de ações da pasta */}
+                              <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Menu as="div" className="relative">
+                                  <Menu.Button
+                                    className="p-1 text-gray-400 hover:text-gray-600 rounded"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <MoreVertical size={16} />
+                                  </Menu.Button>
+                                  <Transition
+                                    as={Fragment}
+                                    enter="transition ease-out duration-100"
+                                    enterFrom="transform opacity-0 scale-95"
+                                    enterTo="transform opacity-100 scale-100"
+                                    leave="transition ease-in duration-75"
+                                    leaveFrom="transform opacity-100 scale-100"
+                                    leaveTo="transform opacity-0 scale-95"
+                                  >
+                                    <Menu.Items className="absolute right-0 mt-1 w-48 bg-white rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
+                                      <div className="py-1">
+                                        <Menu.Item>
+                                          {({ active }) => (
+                                            <button
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSelectedFolderForRename(folder);
+                                                setNewFolderName(folder.name);
+                                                setShowRenameFolderModal(true);
+                                              }}
+                                              className={`${active ? 'bg-gray-100' : ''} flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 text-left`}
+                                            >
+                                              <Edit3 size={16} />
+                                              Renomear
+                                            </button>
+                                          )}
+                                        </Menu.Item>
+                                        <Menu.Item>
+                                          {({ active }) => (
+                                            <button
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleDeleteFolder(folder);
+                                              }}
+                                              className={`${active ? 'bg-red-50' : ''} flex items-center gap-2 w-full px-4 py-2 text-sm text-red-600 text-left`}
+                                            >
+                                              <Trash2 size={16} />
+                                              Deletar
+                                            </button>
+                                          )}
+                                        </Menu.Item>
+                                      </div>
+                                    </Menu.Items>
+                                  </Transition>
+                                </Menu>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Separador entre pastas e documentos */}
+                    {!currentFolderId && folders.length > 0 && documents.length > 0 && (
+                      <div className="border-t border-gray-200 mb-4"></div>
+                    )}
+
+                    {/* Cabeçalho dos documentos */}
+                    {documents.length > 0 && (
+                      <h4 className="text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                        <FileText size={16} />
+                        Documentos ({documents.length})
+                      </h4>
+                    )}
                   </div>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1636,6 +1930,18 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                           {/* Dropdown menu */}
                           {activeDropdown === doc.id && (
                             <div className="absolute right-0 top-8 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[150px]">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedDocumentForMove(doc);
+                                  setShowMoveDocumentModal(true);
+                                  setActiveDropdown(null);
+                                }}
+                                className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 rounded-lg flex items-center gap-2"
+                              >
+                                <Folder size={14} />
+                                Mover para pasta
+                              </button>
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -1701,7 +2007,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
 
         {/* Modal de Templates */}
         {showTemplates && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4" style={{zIndex: 9999}}>
             <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-auto">
               <div className="p-6 border-b border-gray-200">
                 <div className="flex items-center justify-between">
@@ -1743,6 +2049,152 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
               </div>
             </div>
           </div>
+        )}
+
+        {/* Modais para pastas */}
+        {showCreateFolderModal && createPortal(
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4" style={{zIndex: 9999}}>
+            <div className="bg-white rounded-xl shadow-xl max-w-md w-full">
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                    <FolderPlus size={24} className="text-purple-600" />
+                    Nova Pasta
+                  </h2>
+                  <button
+                    onClick={() => {
+                      setShowCreateFolderModal(false);
+                      setNewFolderName('');
+                      setFolderError(null);
+                    }}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+
+                {folderError && (
+                  <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
+                    <p className="text-sm text-red-600">{folderError}</p>
+                  </div>
+                )}
+
+                <div className="mb-6">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Nome da Pasta
+                  </label>
+                  <input
+                    type="text"
+                    value={newFolderName}
+                    onChange={(e) => setNewFolderName(e.target.value)}
+                    placeholder="Digite o nome da pasta"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    autoFocus
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter' && newFolderName.trim()) {
+                        handleCreateFolder(newFolderName);
+                      }
+                    }}
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3">
+                  <button
+                    onClick={() => {
+                      setShowCreateFolderModal(false);
+                      setNewFolderName('');
+                      setFolderError(null);
+                    }}
+                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={() => handleCreateFolder(newFolderName)}
+                    disabled={!newFolderName.trim()}
+                    className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  >
+                    Criar Pasta
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+        {showMoveDocumentModal && selectedDocumentForMove && createPortal(
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4" style={{zIndex: 9999}}>
+            <div className="bg-white rounded-xl shadow-xl max-w-md w-full">
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                    <Folder size={24} className="text-blue-600" />
+                    Mover Documento
+                  </h2>
+                  <button
+                    onClick={() => {
+                      setShowMoveDocumentModal(false);
+                      setSelectedDocumentForMove(null);
+                    }}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+
+                <div className="mb-6">
+                  <p className="text-sm text-gray-600 mb-4">
+                    Mover "<strong>{selectedDocumentForMove.title}</strong>" para:
+                  </p>
+
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    <button
+                      onClick={() => handleMoveDocument(selectedDocumentForMove.id!, null)}
+                      className={`w-full p-3 text-left border rounded-lg hover:bg-gray-50 flex items-center gap-2 transition-colors ${
+                        selectedDocumentForMove.folder_id === null ? 'bg-blue-50 border-blue-200' : 'border-gray-200'
+                      }`}
+                    >
+                      <FileText size={16} className="text-gray-600" />
+                      <span>📁 Raiz (Todos os Documentos)</span>
+                      {selectedDocumentForMove.folder_id === null && (
+                        <span className="ml-auto text-xs text-blue-600">Atual</span>
+                      )}
+                    </button>
+
+                    {folders.map((folder) => (
+                      <button
+                        key={folder.id}
+                        onClick={() => handleMoveDocument(selectedDocumentForMove.id!, folder.id!)}
+                        className={`w-full p-3 text-left border rounded-lg hover:bg-gray-50 flex items-center gap-2 transition-colors ${
+                          selectedDocumentForMove.folder_id === folder.id ? 'bg-blue-50 border-blue-200' : 'border-gray-200'
+                        }`}
+                      >
+                        <Folder size={16} className="text-purple-600" />
+                        <span>{folder.name}</span>
+                        {selectedDocumentForMove.folder_id === folder.id && (
+                          <span className="ml-auto text-xs text-blue-600">Atual</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    onClick={() => {
+                      setShowMoveDocumentModal(false);
+                      setSelectedDocumentForMove(null);
+                    }}
+                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
         )}
       </>
     );
@@ -3366,7 +3818,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
 
       {/* Modal de Templates - SEMPRE disponível */}
       {showTemplates && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4" style={{zIndex: 9999}}>
           <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-auto">
             <div className="p-6 border-b border-gray-200">
               <div className="flex items-center justify-between">
@@ -3500,6 +3952,242 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                     {isEditingLink ? 'Atualizar' : 'Inserir'}
                   </button>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal para criar pasta */}
+      {showCreateFolderModal && createPortal(
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4" style={{zIndex: 9999}}>
+              <div className="bg-white rounded-xl shadow-xl max-w-md w-full">
+                <div className="p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                      <FolderPlus size={24} className="text-purple-600" />
+                      Nova Pasta
+                    </h2>
+                    <button
+                      onClick={() => {
+                        setShowCreateFolderModal(false);
+                        setNewFolderName('');
+                        setFolderError(null);
+                      }}
+                      className="text-gray-400 hover:text-gray-600"
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
+
+                  {folderError && (
+                    <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
+                      <p className="text-sm text-red-600">{folderError}</p>
+                    </div>
+                  )}
+
+                  <div className="mb-6">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Nome da Pasta
+                    </label>
+                    <input
+                      type="text"
+                      value={newFolderName}
+                      onChange={(e) => setNewFolderName(e.target.value)}
+                      placeholder="Digite o nome da pasta"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      autoFocus
+                      onKeyPress={(e) => {
+                        if (e.key === 'Enter' && newFolderName.trim()) {
+                          handleCreateFolder(newFolderName);
+                        }
+                      }}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Não use caracteres especiais como: &lt; &gt; : " / \ | ? *
+                    </p>
+                  </div>
+
+                  <div className="flex justify-end gap-3">
+                    <button
+                      onClick={() => {
+                        setShowCreateFolderModal(false);
+                        setNewFolderName('');
+                        setFolderError(null);
+                      }}
+                      className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md transition-colors"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      onClick={() => handleCreateFolder(newFolderName)}
+                      disabled={!newFolderName.trim()}
+                      className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      Criar Pasta
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>,
+            document.body
+      )}
+
+      {/* Modal para mover documento */}
+      {showMoveDocumentModal && selectedDocumentForMove && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4" style={{zIndex: 9999}}>
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                  <Folder size={24} className="text-blue-600" />
+                  Mover Documento
+                </h2>
+                <button
+                  onClick={() => {
+                    setShowMoveDocumentModal(false);
+                    setSelectedDocumentForMove(null);
+                  }}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div className="mb-6">
+                <p className="text-sm text-gray-600 mb-4">
+                  Mover "<strong>{selectedDocumentForMove.title}</strong>" para:
+                </p>
+
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {/* Opção raiz */}
+                  <button
+                    onClick={() => handleMoveDocument(selectedDocumentForMove.id!, null)}
+                    className={`w-full p-3 text-left border rounded-lg hover:bg-gray-50 flex items-center gap-2 transition-colors ${
+                      selectedDocumentForMove.folder_id === null ? 'bg-blue-50 border-blue-200' : 'border-gray-200'
+                    }`}
+                  >
+                    <FileText size={16} className="text-gray-600" />
+                    <span>📁 Raiz (Todos os Documentos)</span>
+                    {selectedDocumentForMove.folder_id === null && (
+                      <span className="ml-auto text-xs text-blue-600">Atual</span>
+                    )}
+                  </button>
+
+                  {/* Lista de pastas */}
+                  {folders.map((folder) => (
+                    <button
+                      key={folder.id}
+                      onClick={() => handleMoveDocument(selectedDocumentForMove.id!, folder.id!)}
+                      className={`w-full p-3 text-left border rounded-lg hover:bg-gray-50 flex items-center gap-2 transition-colors ${
+                        selectedDocumentForMove.folder_id === folder.id ? 'bg-blue-50 border-blue-200' : 'border-gray-200'
+                      }`}
+                    >
+                      <FolderOpen size={16} className="text-blue-600" />
+                      <span>{folder.name}</span>
+                      <span className="text-xs text-gray-500">({folder.document_count || 0})</span>
+                      {selectedDocumentForMove.folder_id === folder.id && (
+                        <span className="ml-auto text-xs text-blue-600">Atual</span>
+                      )}
+                    </button>
+                  ))}
+
+                  {folders.length === 0 && (
+                    <div className="text-center py-8 text-gray-500">
+                      <FolderPlus size={32} className="mx-auto mb-2 opacity-50" />
+                      <p className="text-sm">Nenhuma pasta disponível</p>
+                      <p className="text-xs">Crie uma pasta primeiro</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  onClick={() => {
+                    setShowMoveDocumentModal(false);
+                    setSelectedDocumentForMove(null);
+                  }}
+                  className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md transition-colors"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal para renomear pasta */}
+      {showRenameFolderModal && selectedFolderForRename && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4" style={{zIndex: 9999}}>
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                  <Edit3 size={24} className="text-blue-600" />
+                  Renomear Pasta
+                </h2>
+                <button
+                  onClick={() => {
+                    setShowRenameFolderModal(false);
+                    setSelectedFolderForRename(null);
+                    setNewFolderName('');
+                    setFolderError(null);
+                  }}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              {folderError && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
+                  <p className="text-sm text-red-600">{folderError}</p>
+                </div>
+              )}
+
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Novo Nome da Pasta
+                </label>
+                <input
+                  type="text"
+                  value={newFolderName}
+                  onChange={(e) => setNewFolderName(e.target.value)}
+                  placeholder="Digite o novo nome da pasta"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  autoFocus
+                  onKeyPress={(e) => {
+                    if (e.key === 'Enter' && newFolderName.trim()) {
+                      handleRenameFolder(selectedFolderForRename.id!, newFolderName);
+                    }
+                  }}
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Não use caracteres especiais como: &lt; &gt; : " / \ | ? *
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button
+                  onClick={() => {
+                    setShowRenameFolderModal(false);
+                    setSelectedFolderForRename(null);
+                    setNewFolderName('');
+                    setFolderError(null);
+                  }}
+                  className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={() => handleRenameFolder(selectedFolderForRename.id!, newFolderName)}
+                  disabled={!newFolderName.trim()}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Renomear
+                </button>
               </div>
             </div>
           </div>
