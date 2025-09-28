@@ -2,12 +2,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2, Link, LinkIcon, ChevronDown, EyeOff, ArrowLeft, FolderPlus, Folder, FolderOpen, Edit3, X } from 'lucide-react';
+import HtmlDocumentCard from '../components/HtmlDocumentCard';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
 import { ImageOperations } from '../services/FlowServiceFiles/imageOperations';
 import { VideoOperations } from '../services/FlowServiceFiles/videoOperations';
 import { HtmlDocumentService, type HtmlDocumentDetailed } from '../services/htmlDocumentService';
 import { FoldersService, type FolderDetailed } from '../services/foldersService';
+import type { PublishedDocument } from '../types/publishedDocument';
+import type { FolderDropdownOption } from '../types/folderTypes';
 import { DeepseekTextService } from '../services/deepseekTextService';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -36,6 +39,46 @@ interface HtmlDocumentProps {
 
 // Usar interface do serviço para consistência
 type DocumentData = HtmlDocumentDetailed;
+
+// Função para converter HtmlDocumentDetailed para PublishedDocument
+const convertToPublishedDocument = (doc: HtmlDocumentDetailed): PublishedDocument => ({
+  id: doc.id || '',
+  title: doc.title,
+  content: doc.content,
+  description: doc.description || '',
+  is_public: doc.is_public || false,
+  created_at: doc.created_at || new Date().toISOString(),
+  updated_at: doc.updated_at || new Date().toISOString(),
+  user_id: doc.user_id || '',
+  folderId: doc.folder_id || null,
+  tags: doc.tags || [],
+  wordCount: doc.word_count || 0,
+  characterCount: doc.character_count || 0,
+  readingTimeMinutes: doc.reading_time_minutes || 0
+});
+
+// Função para criar opções de dropdown de pastas
+const createFolderDropdownOptions = (folders: FolderDetailed[]): FolderDropdownOption[] => {
+  const options: FolderDropdownOption[] = [
+    {
+      id: null,
+      name: 'Raiz (Todos os Documentos)',
+      type: 'root',
+      level: 0
+    }
+  ];
+
+  folders.forEach(folder => {
+    options.push({
+      id: folder.id || '',
+      name: folder.name,
+      type: 'folder',
+      level: 0
+    });
+  });
+
+  return options;
+};
 
 const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDeleteDocument, editDocumentId = null, onClearEditDocumentId, onGoBack }) => {
   // Estados principais
@@ -142,6 +185,12 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   const [showMoveDocumentModal, setShowMoveDocumentModal] = useState(false);
   const [selectedDocumentForMove, setSelectedDocumentForMove] = useState<DocumentData | null>(null);
 
+  // Estados para funcionalidades do Publisher
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [selectedDocumentForView, setSelectedDocumentForView] = useState<DocumentData | null>(null);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [selectedDocumentForShare, setSelectedDocumentForShare] = useState<DocumentData | null>(null);
+
   // Refs
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -236,7 +285,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
         setCurrentDocument(documentToEdit);
         setTitle(documentToEdit.title);
         setIsEditing(true);
-        console.log('📝 Carregando documento para edição:', documentToEdit.title);
         
         // Limpar o editDocumentId após carregar o documento
         if (onClearEditDocumentId) {
@@ -249,12 +297,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   // Sincronizar currentDocument com editor quando ambos estão disponíveis
   useEffect(() => {
     if (editor && currentDocument && currentDocument.content && currentDocument.id) {
-      console.log('📝 SETTING CONTENT to editor:', {
-        docId: currentDocument.id,
-        hasVideo: currentDocument.content.includes('enhanced-video'),
-        contentPreview: currentDocument.content.substring(0, 200),
-        editorDestroyed: editor.isDestroyed
-      });
       setTimeout(() => {
         editor.commands.setContent(currentDocument.content);
       }, 150);
@@ -324,14 +366,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
 
       if (result.success && result.documents) {
         setDocuments(result.documents);
-        console.log(`📁 ${result.documents.length} documentos carregados do banco (pasta: ${folderId || 'raiz'})`);
-        console.log('🔍 Debug - showAllUsers: true, folderId:', folderId);
-        console.log('🔍 Debug - Documentos carregados:', result.documents.map(doc => ({
-          id: doc.id,
-          title: doc.title,
-          user_id: doc.user_id,
-          folder_id: doc.folder_id
-        })));
       } else {
         setError(result.error || 'Erro ao carregar documentos');
         console.error('❌ Erro ao carregar documentos:', result.error);
@@ -355,7 +389,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
 
       if (result.success && result.folders) {
         setFolders(result.folders);
-        console.log(`📁 ${result.folders.length} pastas carregadas`);
       } else {
         setFolderError(result.error || 'Erro ao carregar pastas');
         console.error('❌ Erro ao carregar pastas:', result.error);
@@ -386,7 +419,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
         await loadFolders();
         setShowCreateFolderModal(false);
         setNewFolderName('');
-        console.log('✅ Pasta criada com sucesso');
       } else {
         setFolderError(result.error || 'Erro ao criar pasta');
       }
@@ -414,7 +446,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
         setShowRenameFolderModal(false);
         setSelectedFolderForRename(null);
         setNewFolderName('');
-        console.log('✅ Pasta renomeada com sucesso');
       } else {
         setFolderError(result.error || 'Erro ao renomear pasta');
       }
@@ -441,7 +472,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
           setCurrentFolderName('Todos os Documentos');
           await loadUserDocuments(null);
         }
-        console.log('✅ Pasta deletada com sucesso');
       } else {
         setFolderError(result.error || 'Erro ao deletar pasta');
       }
@@ -464,6 +494,52 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
     await loadUserDocuments(folder?.id || null);
   };
 
+  // Handlers para funcionalidades do Publisher
+  const handleViewDocument = (document: DocumentData) => {
+    setSelectedDocumentForView(document);
+    setShowViewModal(true);
+  };
+
+  const handleShareDocument = (document: DocumentData) => {
+    setSelectedDocumentForShare(document);
+    setShowShareModal(true);
+  };
+
+  const handleCloneDocument = async (document: DocumentData) => {
+    try {
+      const clonedDoc = {
+        ...document,
+        id: crypto.randomUUID(),
+        title: `${document.title} (Cópia)`,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+
+      const result = await HtmlDocumentService.saveDocument(clonedDoc);
+      if (result.success) {
+        await loadUserDocuments();
+        alert('✅ Documento clonado com sucesso!');
+      } else {
+        alert(`❌ Erro ao clonar documento: ${result.error}`);
+      }
+    } catch (error) {
+      alert('❌ Erro inesperado ao clonar documento');
+    }
+  };
+
+  const handleSaveDocumentToSupabase = async (documentId: string) => {
+    // Este handler pode ser usado para sync manual se necessário
+    alert('✅ Documento já está sincronizado com o Supabase');
+  };
+
+  const handleDeleteDocumentFromSupabase = async (documentId: string) => {
+    // Reutilizar a função de delete existente
+    const document = documents.find(doc => doc.id === documentId);
+    if (document) {
+      await handleDeleteDocument(documentId, document.title);
+    }
+  };
+
   // Função para mover documento para uma pasta
   const handleMoveDocument = async (documentId: string, targetFolderId: string | null) => {
     try {
@@ -472,10 +548,9 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
       if (result.success) {
         // Recarregar documentos da pasta atual
         await loadUserDocuments();
-        await loadFolders(); // Atualizar contagem de documentos nas pastas
+        await loadFolders();
         setShowMoveDocumentModal(false);
         setSelectedDocumentForMove(null);
-        console.log('✅ Documento movido com sucesso');
       } else {
         alert(`Erro ao mover documento: ${result.error}`);
       }
@@ -516,7 +591,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
           onDeleteDocument(documentId);
         }
         
-        console.log('✅ Documento deletado com sucesso');
       } else {
         alert(`Erro ao deletar documento:\n\n${result.error}`);
       }
@@ -1357,7 +1431,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
           }
         });
         
-        console.log('✅ Documento salvo com sucesso no banco');
       } else {
         throw new Error(result.error || 'Erro ao salvar documento');
       }
@@ -1395,7 +1468,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
           }
           
           alert('✅ Documento publicado com sucesso! Verifique a aba Publisher.');
-          console.log('📤 Documento publicado:', result.document.title);
         } else {
           throw new Error(result.error || 'Erro ao publicar documento');
         }
@@ -1448,7 +1520,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
       setUploadProgress(100);
 
       if (result.success && result.imageUrl) {
-        console.log('🖼️ Inserindo imagem no editor:', result.imageUrl);
         
         // Inserir imagem melhorada no editor com URL permanente do Supabase
         const insertResult = editor.chain().focus().setEnhancedImage({ 
@@ -1461,12 +1532,10 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
           opacity: 100
         }).run();
         
-        console.log('✅ Upload de imagem concluído. Comando executado:', insertResult);
         
         // Forçar atualização do editor após inserção
         setTimeout(() => {
           editor.commands.focus();
-          console.log('🔄 Editor atualizado após inserção da imagem');
         }, 100);
         
         // Limpar progresso após um breve delay
@@ -1521,7 +1590,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
       setUploadProgress(100);
 
       if (result.success && result.videoUrl) {
-        console.log('🎥 Inserindo vídeo no editor:', result.videoUrl);
         
         // Inserir vídeo melhorado usando a extensão customizada
         const insertResult = editor.chain().focus().setEnhancedVideo({
@@ -1537,12 +1605,10 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
           muted: false
         }).run();
         
-        console.log('✅ Upload de vídeo concluído. Comando executado:', insertResult);
         
         // Forçar atualização do editor após inserção
         setTimeout(() => {
           editor.commands.focus();
-          console.log('🔄 Editor atualizado após inserção do vídeo');
         }, 100);
         
         // Limpar progresso após um breve delay
@@ -1606,7 +1672,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
       }
 
       // ✅ Integração real com API Deepseek
-      console.log(`🤖 Processando texto com IA (${type}):`, contentToProcess.substring(0, 100) + '...');
 
       // Verificar se Deepseek está configurado
       if (!DeepseekTextService.isConfigured()) {
@@ -1661,7 +1726,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
           }
         }
         
-        console.log('✅ IA processou texto com sucesso');
         
         // Limpar prompt personalizado após uso
         if (type === 'custom') {
@@ -1878,8 +1942,43 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                     )}
                   </div>
                   
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))',
+                    gap: '24px'
+                  }}>
                     {documents.map((doc) => (
+                      <HtmlDocumentCard
+                        key={doc.id}
+                        document={convertToPublishedDocument(doc)}
+                        isSaving={false}
+                        saveResult={undefined}
+                        supabaseConnected={true}
+                        onView={(document) => handleViewDocument(doc)}
+                        onEdit={(documentId) => {
+                          setCurrentDocument(doc);
+                          setTitle(doc.title);
+                          if (editor) {
+                            setTimeout(() => {
+                              editor.commands.setContent(doc.content);
+                            }, 100);
+                          }
+                          setIsEditing(true);
+                        }}
+                        onShare={(document) => handleShareDocument(doc)}
+                        onClone={(document) => handleCloneDocument(doc)}
+                        onSaveToSupabase={handleSaveDocumentToSupabase}
+                        onDeleteSupabase={handleDeleteDocumentFromSupabase}
+                        allDocuments={documents.map(convertToPublishedDocument)}
+                        isHighlighted={false}
+                        availableFolders={createFolderDropdownOptions(folders)}
+                        onMoveToFolder={async (docId, folderId) => {
+                          await handleMoveDocument(docId, folderId);
+                        }}
+                        currentFolderId={doc.folder_id}
+                      />
+                    ))}
+                  </div>
                       <div
                         key={doc.id}
                         title={doc.title}
@@ -2271,11 +2370,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                   
                   // Debug para verificar o conteúdo
                   if (newPreviewState) {
-                    console.log('🔍 Entrando no modo Preview');
-                    console.log('📝 Editor:', editor ? 'Disponível' : 'Não disponível');
-                    console.log('📄 HTML do editor:', editor ? editor.getHTML() : 'N/A');
-                    console.log('🗂️ Documento atual:', currentDocument ? currentDocument.title : 'Nenhum');
-                    console.log('📋 Conteúdo do documento:', currentDocument ? currentDocument.content?.substring(0, 200) + '...' : 'N/A');
                   }
                 }}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
