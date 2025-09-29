@@ -28,7 +28,7 @@ export class FolderOperations {
     try {
       
       // ❌ TEMPORÁRIO: Pular função RPC que pode ter cache - usar query direta
-      console.log('🔄 getAllFolders: Usando query direta (pular RPC)');
+
 
       // Query direta na tabela folders (contexto: flows)
       const { data, error } = await supabase
@@ -38,22 +38,24 @@ export class FolderOperations {
         .order('created_at', { ascending: true })
 
       if (error) {
+        console.error('❌ Erro ao carregar pastas (Publisher):', error);
         return {
           success: false,
           error: error.message
         }
       }
 
+      console.log('✅ Pastas carregadas (Publisher):', data?.length || 0, 'pastas encontradas');
+
       if (!data) {
-        console.log('🔄 getAllFolders: Nenhuma pasta encontrada');
         return {
           success: true,
           folders: []
         }
       }
 
-      console.log('🔄 getAllFolders: Encontradas', data.length, 'pastas na tabela folders');
-      console.log('🔄 IDs encontrados:', data.map((f: any) => f.id));
+
+
         
         // Converter dados e calcular contagem de flows manualmente
         const folders: FolderData[] = await Promise.all(

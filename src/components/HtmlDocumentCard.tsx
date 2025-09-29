@@ -22,6 +22,11 @@ interface HtmlDocumentCardProps {
   availableFolders?: FolderDropdownOption[];
   onMoveToFolder?: (documentId: string, targetFolderId: string | null) => void;
   currentFolderId?: string | null;
+
+  // Props para bulk select
+  isBulkSelectMode?: boolean;
+  isSelected?: boolean;
+  onToggleSelection?: () => void;
 }
 
 const HtmlDocumentCard: React.FC<HtmlDocumentCardProps> = ({
@@ -39,7 +44,10 @@ const HtmlDocumentCard: React.FC<HtmlDocumentCardProps> = ({
   isHighlighted = false,
   availableFolders = [],
   onMoveToFolder = () => {},
-  currentFolderId
+  currentFolderId,
+  isBulkSelectMode = false,
+  isSelected = false,
+  onToggleSelection = () => {}
 }) => {
   
   // Estados para dropdown "Mover Para"
@@ -242,23 +250,40 @@ const HtmlDocumentCard: React.FC<HtmlDocumentCardProps> = ({
         {/* Cabeçalho */}
         <div style={{ marginBottom: '16px' }}>
           
-          {/* Status de publicação */}
+          {/* Status de publicação com checkbox de seleção */}
           <div style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             marginBottom: '8px'
           }}>
-            <span style={{
-              backgroundColor: document.isPublic ? '#d1fae5' : '#fef3c7',
-              color: document.isPublic ? '#065f46' : '#92400e',
-              padding: '4px 8px',
-              borderRadius: '6px',
-              fontSize: '0.75rem',
-              fontWeight: '500'
-            }}>
-              {document.isPublic ? '🌐 Público' : '🔒 Privado'}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {/* Checkbox para bulk select */}
+              {isBulkSelectMode && (
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  onChange={onToggleSelection}
+                  style={{
+                    width: '18px',
+                    height: '18px',
+                    cursor: 'pointer',
+                    accentColor: '#3b82f6'
+                  }}
+                />
+              )}
+
+              <span style={{
+                backgroundColor: document.isPublic ? '#d1fae5' : '#fef3c7',
+                color: document.isPublic ? '#065f46' : '#92400e',
+                padding: '4px 8px',
+                borderRadius: '6px',
+                fontSize: '0.75rem',
+                fontWeight: '500'
+              }}>
+                {document.isPublic ? '🌐 Público' : '🔒 Privado'}
+              </span>
+            </div>
             
             {/* Indicador de pasta */}
             {foldersEnabled && (

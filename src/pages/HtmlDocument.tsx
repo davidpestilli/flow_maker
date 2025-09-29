@@ -1575,8 +1575,9 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
       const result = await HtmlDocumentService.saveDocument(documentToSave);
       
       if (result.success && result.document) {
+        const wasNewDocument = !currentDocument.id;
         setCurrentDocument(result.document);
-        
+
         // Atualizar lista local
         setDocuments(prev => {
           const existing = prev.find(d => d.id === result.document!.id);
@@ -1586,7 +1587,14 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
             return [...prev, result.document!];
           }
         });
-        
+
+        // Mostrar feedback de sucesso
+        if (wasNewDocument) {
+          alert('✅ Documento criado e salvo com sucesso!');
+        } else {
+          alert('✅ Documento salvo com sucesso!');
+        }
+
       } else {
         throw new Error(result.error || 'Erro ao salvar documento');
       }
@@ -2488,7 +2496,17 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
               {isEditing && onGoBack && (
                 <button
                   onClick={() => {
-                    onGoBack();
+                    // Sempre sair do modo de edição localmente para consistência
+                    setIsEditing(false);
+                    setCurrentDocument(null);
+                    // Limpar o estado do editor
+                    if (editor) {
+                      editor.commands.setContent('');
+                    }
+                    // Limpar também o editDocumentId no estado global
+                    if (onClearEditDocumentId) {
+                      onClearEditDocumentId();
+                    }
                   }}
                   className="flex items-center justify-center w-8 h-8 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
                   title="Voltar à tela anterior"
@@ -2545,13 +2563,6 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
                 Salvar
               </button>
               
-              <button
-                onClick={handlePublish}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
-              >
-                <Share2 size={16} />
-                Publicar
-              </button>
               
               {/* Botão para ocultar header (similar ao Creator) */}
               <button
@@ -3839,14 +3850,8 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
                       </div>
                       
                       <div className="pt-3 border-t border-gray-200">
-                        <h4 className="text-sm font-medium text-gray-700 mb-2">Ações de Publicação</h4>
+                        <h4 className="text-sm font-medium text-gray-700 mb-2">Ações de Compartilhamento</h4>
                         <div className="space-y-2">
-                          <button
-                            onClick={handlePublish}
-                            className="w-full p-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-md transition-colors"
-                          >
-                            📤 Publicar Documento
-                          </button>
                           
                           <button
                             onClick={() => {

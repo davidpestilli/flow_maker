@@ -47,7 +47,6 @@ export class HtmlDocumentService {
    */
   static async saveDocument(documentData: HtmlDocumentData): Promise<SaveDocumentResult> {
     try {
-      console.log('💾 Salvando documento HTML:', documentData.title);
 
       // Preparar dados para inserção/atualização - filtrar apenas campos válidos da tabela
       const validTableFields = {
@@ -90,7 +89,7 @@ export class HtmlDocumentService {
           };
         }
 
-        console.log('✅ Documento atualizado:', data);
+
         return {
           success: true,
           document: data
@@ -114,7 +113,7 @@ export class HtmlDocumentService {
           };
         }
 
-        console.log('✅ Documento criado:', data);
+
         return {
           success: true,
           document: data
@@ -144,7 +143,7 @@ export class HtmlDocumentService {
     } = {}
   ): Promise<LoadDocumentsResult> {
     try {
-      console.log('📁 Carregando documentos HTML...');
+
 
       // Usar a view html_documents_detailed que já tem as informações calculadas
       let query = supabase
@@ -199,7 +198,7 @@ export class HtmlDocumentService {
         };
       }
 
-      console.log(`✅ ${data?.length || 0} documentos carregados`);
+
       return {
         success: true,
         documents: data || [],
@@ -220,7 +219,7 @@ export class HtmlDocumentService {
    */
   static async loadPublicDocument(documentId: string): Promise<SaveDocumentResult> {
     try {
-      console.log('📄 Carregando documento público:', documentId);
+
 
       const { data, error } = await supabase
         .from('html_documents_detailed')
@@ -244,7 +243,7 @@ export class HtmlDocumentService {
         };
       }
 
-      console.log('✅ Documento público carregado:', data.title);
+
       return {
         success: true,
         document: data
@@ -264,7 +263,7 @@ export class HtmlDocumentService {
    */
   static async loadDocument(documentId: string): Promise<SaveDocumentResult> {
     try {
-      console.log('📄 Carregando documento:', documentId);
+
 
       const { data, error } = await supabase
         .from('html_documents_detailed')
@@ -287,7 +286,7 @@ export class HtmlDocumentService {
         };
       }
 
-      console.log('✅ Documento carregado:', data.title);
+
       return {
         success: true,
         document: data
@@ -307,7 +306,7 @@ export class HtmlDocumentService {
    */
   static async deleteDocument(documentId: string): Promise<{ success: boolean; error?: string }> {
     try {
-      console.log('🗑️ Deletando documento:', documentId);
+
 
       const { error } = await supabase
         .from('html_documents')
@@ -322,7 +321,7 @@ export class HtmlDocumentService {
         };
       }
 
-      console.log('✅ Documento deletado com sucesso');
+
       return {
         success: true
       };
@@ -341,7 +340,7 @@ export class HtmlDocumentService {
    */
   static async publishDocument(documentId: string): Promise<SaveDocumentResult> {
     try {
-      console.log('🌐 Publicando documento:', documentId);
+
 
       const { data, error } = await supabase
         .from('html_documents')
@@ -362,7 +361,7 @@ export class HtmlDocumentService {
         };
       }
 
-      console.log('✅ Documento publicado com sucesso');
+
       return {
         success: true,
         document: data
@@ -382,7 +381,7 @@ export class HtmlDocumentService {
    */
   static async unpublishDocument(documentId: string): Promise<SaveDocumentResult> {
     try {
-      console.log('🔒 Despublicando documento:', documentId);
+
 
       const { data, error } = await supabase
         .from('html_documents')
@@ -403,7 +402,7 @@ export class HtmlDocumentService {
         };
       }
 
-      console.log('✅ Documento despublicado com sucesso');
+
       return {
         success: true,
         document: data
@@ -423,7 +422,7 @@ export class HtmlDocumentService {
    */
   static async duplicateDocument(documentId: string, newTitle?: string): Promise<SaveDocumentResult> {
     try {
-      console.log('📋 Duplicando documento:', documentId);
+
 
       // Primeiro carregamos o documento original
       const loadResult = await this.loadDocument(documentId);
@@ -478,7 +477,7 @@ export class HtmlDocumentService {
     };
   }> {
     try {
-      console.log('📊 Carregando estatísticas dos documentos...');
+
 
       const { data, error } = await supabase
         .rpc('get_all_documents_stats'); // Usar a função SQL que criamos
@@ -491,7 +490,7 @@ export class HtmlDocumentService {
         };
       }
 
-      console.log('✅ Estatísticas carregadas:', data);
+
       return {
         success: true,
         stats: data
@@ -548,7 +547,7 @@ export class HtmlDocumentService {
         const v = c == 'x' ? r : (r & 0x3 | 0x8);
         return v.toString(16);
       });
-      console.log('✅ UUID corrigido:', uuid);
+
     }
     
     return uuid;
@@ -581,7 +580,7 @@ export class HtmlDocumentService {
    */
   static async moveDocumentToFolder(documentId: string, folderId: string | null = null): Promise<{ success: boolean; error?: string }> {
     try {
-      console.log(`📁 Movendo documento ${documentId} para pasta:`, folderId || 'Raiz');
+
 
       // Se folderId não é null, verificar se a pasta existe no contexto 'documents'
       if (folderId) {
@@ -649,7 +648,7 @@ export class HtmlDocumentService {
    */
   static async moveDocumentToFolderPublisher(documentId: string, folderId: string | null = null): Promise<{ success: boolean; error?: string }> {
     try {
-      console.log(`📁 Movendo documento ${documentId} para pasta Publisher:`, folderId || 'Raiz');
+
 
       // Se folderId não é null, verificar se a pasta existe no contexto 'flows'
       if (folderId) {
@@ -726,6 +725,86 @@ export class HtmlDocumentService {
       return !error && !!data;
     } catch {
       return false;
+    }
+  }
+
+  /**
+   * Migra todos os documentos HTML para a raiz do DocumentStudio
+   * Remove todos os documents de pastas e os coloca na raiz (folder_id = null)
+   */
+  static async migrateAllDocumentsToRoot(): Promise<{ success: boolean; error?: string; migratedCount?: number }> {
+    try {
+
+
+      const userId = await this.getCurrentUserId();
+      if (!userId) {
+        return {
+          success: false,
+          error: 'Usuário não autenticado'
+        };
+      }
+
+      // Buscar todos os documentos do usuário que estão em pastas (folder_id não é null)
+      const { data: documents, error: fetchError } = await supabase
+        .from('html_documents')
+        .select('id, title, folder_id')
+        .eq('user_id', userId)
+        .not('folder_id', 'is', null); // Apenas documentos que estão em pastas
+
+      if (fetchError) {
+        console.error('❌ Erro ao buscar documentos para migração:', fetchError);
+        return {
+          success: false,
+          error: `Erro ao buscar documentos: ${fetchError.message}`
+        };
+      }
+
+      if (!documents || documents.length === 0) {
+
+        return {
+          success: true,
+          migratedCount: 0
+        };
+      }
+
+
+
+      // Atualizar todos os documentos para folder_id = null (raiz)
+      const { error: updateError } = await supabase
+        .from('html_documents')
+        .update({
+          folder_id: null,
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', userId)
+        .not('folder_id', 'is', null);
+
+      if (updateError) {
+        console.error('❌ Erro ao migrar documentos:', updateError);
+        return {
+          success: false,
+          error: `Erro ao migrar documentos: ${updateError.message}`
+        };
+      }
+
+
+
+      // Listar os documentos migrados
+      documents.forEach(doc => {
+
+      });
+
+      return {
+        success: true,
+        migratedCount: documents.length
+      };
+
+    } catch (error) {
+      console.error('❌ Erro inesperado na migração:', error);
+      return {
+        success: false,
+        error: `Erro inesperado: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
+      };
     }
   }
 }

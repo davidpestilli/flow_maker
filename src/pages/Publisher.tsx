@@ -10,9 +10,6 @@ import EmptyState from '../components/EmptyStateComponent';
 import FeaturesInfo from '../components/FeaturesInfo';
 import FlowViewerModal from '../components/FlowViewerModal';
 import ShareFlowModal from '../components/ShareFlowModal';
-import HtmlDocumentViewerModal from '../components/HtmlDocumentViewerModal';
-import ShareDocumentModal from '../components/ShareDocumentModal';
-import { HtmlDocumentService } from '../services/htmlDocumentService';
 
 // 🆕 NOVOS IMPORTS para sistema de pastas
 import FolderNavigator from '../components/FolderNavigator';
@@ -33,10 +30,8 @@ import {
   useModalHandlers
 } from './PublisherFiles/modalHandlers';
 
-// 🔧 CORRIGIDO - Import correto do PublishedFlow e PublishedDocument
+// Import do tipo PublishedFlow
 import type { PublishedFlow } from '../hooks/useAppState';
-import type { PublishedDocument } from '../types/publishedDocument';
-import HtmlDocumentCard from '../components/HtmlDocumentCard';
 
 // 🆕 PROPS ATUALIZADAS - Incluir handlers de pasta e documentos HTML
 export interface PublisherProps {
@@ -48,15 +43,6 @@ export interface PublisherProps {
   onCloneFlow?: (clonedFlow: PublishedFlow) => void;
   highlightedFlowId?: string | null;
   
-  // 🆕 PROPS para documentos HTML
-  publishedDocuments?: PublishedDocument[];
-  onEditDocument?: (documentId: string) => void;
-  onDeleteDocument?: (documentId: string) => void;
-  onSyncDocumentsWithSupabase?: (documents: PublishedDocument[]) => void;
-  onUpdateDocumentPublicStatus?: (documentId: string, isPublic: boolean) => void;
-  onCloneDocument?: (clonedDocument: PublishedDocument) => void;
-  onDocumentsChange?: (documents: PublishedDocument[]) => void; // 🆕 Para atualização em tempo real
-  highlightedDocumentId?: string | null;
   
   // 🆕 NOVOS HANDLERS para pastas
   onFoldersChange?: (folders: Folder[]) => void;
@@ -72,15 +58,6 @@ const Publisher = ({
   highlightedFlowId = null,
   onUpdateFlowPublicStatus,
   
-  // 🆕 PROPS para documentos HTML
-  publishedDocuments = [],
-  onEditDocument,
-  onDeleteDocument,
-  onSyncDocumentsWithSupabase,
-  onCloneDocument,
-  highlightedDocumentId = null,
-  onUpdateDocumentPublicStatus,
-  onDocumentsChange = () => {}, // 🆕 Para atualização em tempo real
   
   // 🆕 NOVOS PROPS para pastas
   onFoldersChange = () => {},
@@ -104,10 +81,6 @@ const Publisher = ({
     setViewingFlow,
     shareModalFlow,
     setShareModalFlow,
-    viewingDocument,
-    setViewingDocument,
-    shareModalDocument,
-    setShareModalDocument
   } = usePublisherState();
 
   // 🆕 ESTADOS DE PASTA
@@ -228,15 +201,10 @@ const Publisher = ({
     handleShareFlow,
     handleCloseViewerModal,
     handleCloseShareModal,
-    handleShareDocument,
-    handleCloseShareDocumentModal,
-    handleToggleDocumentPublic
   } = useModalHandlers({
     setViewingFlow,
     setShareModalFlow,
     onUpdateFlowPublicStatus,
-    setShareModalDocument,
-    onUpdateDocumentPublicStatus
   });
 
   const handleViewFlow = (flow: PublishedFlow) => {
@@ -249,91 +217,6 @@ const Publisher = ({
     }
   };
 
-  // =============== 🆕 HANDLERS DE DOCUMENTOS HTML ===============
-  
-  const handleEditDocument = useCallback((documentId: string) => {
-    if (!documentId) {
-      return;
-    }
-    
-    if (!onEditDocument) {
-      alert('Erro: Função de edição de documentos não está disponível');
-      return;
-    }
-    
-    onEditDocument(documentId);
-  }, [onEditDocument]);
-
-  const handleCloneDocument = useCallback(async (originalDocument: PublishedDocument) => {
-    try {
-      // Gerar UUID válido para o clone
-      const cloneId = HtmlDocumentService.generateDocumentId();
-      
-      // Criar cópia do documento
-      const clonedDocument: PublishedDocument = {
-        ...originalDocument,
-        id: cloneId,
-        title: `${originalDocument.title} (Cópia)`,
-        publishedAt: new Date(),
-        isPublic: false, // Clones começam como privados
-        folderId: null // 🆕 Clones vão para Raiz por padrão
-      };
-
-      // Notificar o componente pai
-      if (onCloneDocument) {
-        onCloneDocument(clonedDocument);
-      }
-
-      // Feedback visual
-      alert(`✅ Documento "${originalDocument.title}" clonado com sucesso!\n\n📝 O clone foi criado como "${clonedDocument.title}"`);
-      
-    } catch (error) {
-      alert('❌ Erro ao clonar o documento. Tente novamente.');
-    }
-  }, [onCloneDocument]);
-
-  const handleViewDocument = (document: PublishedDocument) => {
-    console.log('Abrindo modal de visualização para documento:', document.title);
-    setViewingDocument(document);
-  };
-
-
-  const handleSaveDocumentToSupabase = (documentId: string) => {
-    console.log('Salvando documento no Supabase:', documentId);
-    alert('Salvamento de documentos no Supabase será implementado em breve.');
-  };
-
-  const handleDeleteDocumentFromSupabase = async (documentId: string) => {
-    const document = publishedDocuments.find(doc => doc.id === documentId);
-    if (!document) {
-      alert('Documento não encontrado');
-      return;
-    }
-
-    const confirmed = confirm(`Tem certeza que deseja deletar o documento "${document.title}"?\n\nEsta ação não pode ser desfeita e o documento será removido permanentemente do Supabase.`);
-    if (!confirmed) {
-      return;
-    }
-
-    try {
-      const result = await HtmlDocumentService.deleteDocument(documentId);
-      
-      if (result.success) {
-        // Notificar o componente pai para remover o documento da lista
-        if (onDeleteDocument) {
-          onDeleteDocument(documentId);
-        }
-        console.log('✅ Documento deletado do Supabase com sucesso');
-        alert('Documento deletado com sucesso!');
-      } else {
-        alert(`Erro ao deletar documento do Supabase:\n\n${result.error}`);
-      }
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
-      alert(`Erro inesperado ao deletar documento:\n\n${errorMessage}`);
-      console.error('❌ Erro ao deletar documento do Supabase:', error);
-    }
-  };
 
   // =============== INICIALIZAÇÃO ===============
   useEffect(() => {
@@ -352,10 +235,6 @@ const Publisher = ({
     ? folderState.currentFolderFlows  // Se está numa pasta específica, mostrar fluxos dessa pasta
     : publishedFlows.filter(flow => flow.folderId === null); // Se está na Raiz, mostrar fluxos sem pasta
 
-  // 🆕 Determinar quais documentos mostrar baseado na pasta atual
-  const documentsToDisplay = folderState.navigationState.currentFolderId
-    ? publishedDocuments.filter(doc => doc.folderId === folderState.navigationState.currentFolderId)
-    : publishedDocuments.filter(doc => doc.folderId === null); // Se está na Raiz, mostrar documentos sem pasta
 
   // =============== RENDER ===============
   return (
@@ -409,7 +288,7 @@ const Publisher = ({
           <div style={{ marginTop: '32px' }}>
             
             {/* =============== ÁREA DE CONTEÚDO =============== */}
-            {flowsToDisplay.length === 0 && documentsToDisplay.length === 0 ? (
+            {flowsToDisplay.length === 0 ? (
               <EmptyState />
             ) : (
               <>
@@ -457,72 +336,6 @@ const Publisher = ({
                   </div>
                 )}
 
-                {/* 🆕 Seção de Documentos HTML */}
-                {documentsToDisplay.length > 0 && (
-                  <div style={{ marginBottom: '32px' }}>
-                    <h3 style={{ 
-                      fontSize: '1.25rem', 
-                      fontWeight: '600', 
-                      color: '#1f2937', 
-                      marginBottom: '16px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px'
-                    }}>
-                      📄 Documentos HTML ({documentsToDisplay.length})
-                    </h3>
-                    <div style={{ 
-                      display: 'grid', 
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', 
-                      gap: '24px' 
-                    }}>
-                      {documentsToDisplay.map((document) => (
-                        <HtmlDocumentCard
-                          key={document.id}
-                          document={document}
-                          isSaving={false} // TODO: implementar sistema de saving para documentos
-                          saveResult={undefined} // TODO: implementar sistema de resultados para documentos
-                          supabaseConnected={supabaseConnected}
-                          onView={handleViewDocument}
-                          onEdit={handleEditDocument}
-                          onShare={handleShareDocument}
-                          onClone={handleCloneDocument}
-                          onSaveToSupabase={handleSaveDocumentToSupabase}
-                          onDeleteSupabase={handleDeleteDocumentFromSupabase}
-                          allDocuments={publishedDocuments}
-                          isHighlighted={highlightedDocumentId === document.id}
-                          // 🆕 PROPS para sistema de pastas
-                          availableFolders={folderState.dropdownOptions}
-                          onMoveToFolder={async (docId, folderId) => {
-                            try {
-                              const result = await folderState.moveDocumentToFolder(
-                                docId,
-                                folderId,
-                                publishedDocuments,
-                                (updatedDocs) => {
-                                  // 🔧 CORRIGIDO: Usar onDocumentsChange para atualização em tempo real
-                                  onDocumentsChange(updatedDocs);
-                                },
-                                { context: 'publisher' } // 🆕 Especificar contexto Publisher
-                              );
-                              
-                              if (result.success) {
-                                console.log('✅ Documento movido com sucesso');
-                              } else {
-                                console.error('❌ Erro ao mover documento:', result.error);
-                                alert(`Erro ao mover documento: ${result.error}`);
-                              }
-                            } catch (error) {
-                              console.error('❌ Erro inesperado ao mover documento:', error);
-                              alert('Erro inesperado ao mover documento. Tente novamente.');
-                            }
-                          }}
-                          currentFolderId={document.folderId}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
               </>
             )}
 
@@ -553,23 +366,6 @@ const Publisher = ({
           />
         )}
 
-        {/* Modal de Compartilhamento de Documentos HTML */}
-        {shareModalDocument && (
-          <ShareDocumentModal
-            key={shareModalDocument.id}
-            documentId={shareModalDocument.id}
-            documentTitle={shareModalDocument.title}
-            isPublic={shareModalDocument.isPublic || false}
-            onClose={handleCloseShareDocumentModal}
-            onTogglePublic={(isPublic) => handleToggleDocumentPublic(shareModalDocument.id, isPublic)}
-          />
-        )}
-
-        {/* Modal do Visualizador de Documentos HTML */}
-        <HtmlDocumentViewerModal
-          viewingDocument={viewingDocument}
-          onClose={() => setViewingDocument(null)}
-        />
 
       </div>
     </>
