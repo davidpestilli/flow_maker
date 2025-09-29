@@ -1,8 +1,10 @@
 // HtmlDocumentViewerModal.tsx - Modal para visualização interativa de documentos HTML
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { X, Download, Eye, Clock, FileText, Tag, ZoomIn, FileOutput } from 'lucide-react';
+import { X, Download, Eye, Clock, FileText, Tag, ZoomIn, FileOutput, FileType } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { Document, Packer, Paragraph, TextRun, ImageRun, HeadingLevel } from 'docx';
+import { saveAs } from 'file-saver';
 import type { PublishedDocument } from '../types/publishedDocument';
 
 interface HtmlDocumentViewerModalProps {
@@ -11,8 +13,10 @@ interface HtmlDocumentViewerModalProps {
 }
 
 const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewerModalProps) => {
+
   const [isDownloading, setIsDownloading] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [isGeneratingWord, setIsGeneratingWord] = useState(false);
   
   // Estados para lightbox
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
@@ -23,7 +27,6 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
 
   // Funções do lightbox
   const handleImageClick = useCallback((src: string, alt: string = '') => {
-    console.log('🖼️ [Modal] Abrindo lightbox:', src);
     setExpandedImage(src);
     setExpandedImageAlt(alt);
     window.document.body.style.overflow = 'hidden'; // Prevenir scroll
@@ -35,7 +38,6 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
   }, [handleImageClick]);
 
   const handleCloseLightbox = useCallback(() => {
-    console.log('🖼️ [Modal] Fechando lightbox');
     setExpandedImage(null);
     setExpandedImageAlt('');
     window.document.body.style.overflow = 'unset'; // Restaurar scroll
@@ -80,13 +82,11 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
   // Configurar lightbox para o conteúdo do modal usando event delegation
   useEffect(() => {
     if (viewingDocument?.content) {
-      console.log('🖼️ [Modal] Configurando lightbox para imagens no modal...');
       
       const timer = setTimeout(() => {
         const modalContent = window.document.querySelector('.html-document-viewer');
         if (modalContent) {
           const images = modalContent.querySelectorAll('img');
-          console.log(`🖼️ [Modal] Encontradas ${images.length} imagens no modal`);
           
           // Aplicar estilos às imagens
           images.forEach((img) => {
@@ -106,7 +106,6 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
                 e.preventDefault();
                 e.stopPropagation(); // Evitar conflito com outros listeners
                 const img = target as HTMLImageElement;
-                console.log('🖼️ [Modal] Imagem clicada via delegation:', img.src);
                 if (handleImageClickRef.current) {
                   handleImageClickRef.current(img.src, img.alt || '');
                 }
@@ -162,6 +161,311 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
       };
     }
   }, [viewingDocument?.content]);
+
+  // Helper function to convert image URL to base64
+  const getImageAsBase64 = async (imageUrl: string): Promise<string | null> => {
+    try {
+      // If it's already a data URL, return as is
+      if (imageUrl.startsWith('data:')) {
+        return imageUrl;
+      }
+
+      const response = await fetch(imageUrl);
+      const blob = await response.blob();
+
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.readAsDataURL(blob);
+      });
+    } catch (error) {
+      console.error('Error converting image to base64:', error);
+      return null;
+    }
+  };
+
+  // Handler para download Word
+  const handleDownloadWord = async () => {
+    if (!viewingDocument) return;
+
+    setIsGeneratingWord(true);
+
+    try {
+      // Parse HTML content
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(viewingDocument.content, 'text/html');
+
+      const children: any[] = [];
+
+      // Add title
+      children.push(
+        new Paragraph({
+          children: [
+            new TextRun({
+              text: viewingDocument.title,
+              bold: true,
+              size: 32,
+            }),
+          ],
+          heading: HeadingLevel.TITLE,
+        })
+      );
+
+      // Add empty line after title
+      children.push(new Paragraph({ text: "" }));
+
+      // Process HTML content
+      const processNode = async (node: Node): Promise<any[]> => {
+        const paragraphs: any[] = [];
+
+        if (node.nodeType === Node.TEXT_NODE) {
+          let text = node.textContent || '';
+          // Normalize whitespace but preserve structure
+          text = text.replace(/\s+/g, ' ').trim();
+          if (text) {
+            return [
+              new Paragraph({
+                children: [new TextRun({ text })],
+              })
+            ];
+          }
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          const element = node as Element;
+
+          switch (element.tagName.toLowerCase()) {
+            case 'h1':
+              const h1Text = element.textContent?.trim();
+              if (h1Text) {
+                paragraphs.push(
+                  new Paragraph({
+                    children: [
+                      new TextRun({
+                        text: h1Text,
+                        bold: true,
+                        size: 28,
+                      }),
+                    ],
+                    heading: HeadingLevel.HEADING_1,
+                  })
+                );
+              }
+              break;
+
+            case 'h2':
+              const h2Text = element.textContent?.trim();
+              if (h2Text) {
+                paragraphs.push(
+                  new Paragraph({
+                    children: [
+                      new TextRun({
+                        text: h2Text,
+                        bold: true,
+                        size: 24,
+                      }),
+                    ],
+                    heading: HeadingLevel.HEADING_2,
+                  })
+                );
+              }
+              break;
+
+            case 'h3':
+              const h3Text = element.textContent?.trim();
+              if (h3Text) {
+                paragraphs.push(
+                  new Paragraph({
+                    children: [
+                      new TextRun({
+                        text: h3Text,
+                        bold: true,
+                        size: 20,
+                      }),
+                    ],
+                    heading: HeadingLevel.HEADING_3,
+                  })
+                );
+              }
+              break;
+
+            case 'p':
+              const children: TextRun[] = [];
+
+              // Get the inner HTML and process it more carefully
+              const innerHTML = element.innerHTML;
+
+              // Simple approach: get all text content and preserve spaces between words
+              const textContent = element.textContent || '';
+              const normalizedText = textContent.replace(/\s+/g, ' ').trim();
+
+              if (normalizedText) {
+                // Check for formatting elements within the paragraph
+                const hasFormatting = element.querySelector('strong, b, em, i, span');
+
+                if (!hasFormatting) {
+                  // Simple text paragraph
+                  children.push(new TextRun({ text: normalizedText }));
+                } else {
+                  // Complex paragraph with formatting - process node by node
+                  for (const child of element.childNodes) {
+                    if (child.nodeType === Node.TEXT_NODE) {
+                      let text = child.textContent || '';
+                      if (text.trim()) {
+                        // Normalize spaces but keep one space
+                        text = text.replace(/\s+/g, ' ');
+                        children.push(new TextRun({ text }));
+                      }
+                    } else if (child.nodeType === Node.ELEMENT_NODE) {
+                      const childElement = child as Element;
+                      let text = childElement.textContent || '';
+
+                      if (text.trim()) {
+                        text = text.replace(/\s+/g, ' ');
+
+                        const runOptions: any = { text };
+
+                        if (childElement.tagName.toLowerCase() === 'strong' || childElement.tagName.toLowerCase() === 'b') {
+                          runOptions.bold = true;
+                        }
+                        if (childElement.tagName.toLowerCase() === 'em' || childElement.tagName.toLowerCase() === 'i') {
+                          runOptions.italics = true;
+                        }
+
+                        children.push(new TextRun(runOptions));
+                      }
+                    }
+                  }
+                }
+
+                if (children.length > 0) {
+                  paragraphs.push(new Paragraph({ children }));
+                }
+              }
+              break;
+
+            case 'img':
+              const imgSrc = element.getAttribute('src');
+              if (imgSrc) {
+                try {
+                  const base64Image = await getImageAsBase64(imgSrc);
+                  if (base64Image) {
+                    // Extract the actual base64 data and format
+                    const base64Data = base64Image.split(',')[1];
+                    const format = base64Image.split(';')[0].split('/')[1];
+
+                    paragraphs.push(
+                      new Paragraph({
+                        children: [
+                          new ImageRun({
+                            data: base64Data,
+                            transformation: {
+                              width: 400,
+                              height: 300,
+                            },
+                            type: format === 'jpeg' ? 'jpg' : format,
+                          }),
+                        ],
+                        alignment: 'center',
+                      })
+                    );
+                  }
+                } catch (error) {
+                  console.error('Error processing image:', error);
+                  // Add a placeholder text for failed images
+                  paragraphs.push(
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: `[Imagem: ${element.getAttribute('alt') || 'Imagem não disponível'}]`,
+                          italics: true,
+                        }),
+                      ],
+                    })
+                  );
+                }
+              }
+              break;
+
+            case 'figure':
+              // Process figure elements (which might contain images)
+              const figureImg = element.querySelector('img');
+              if (figureImg) {
+                const imgSrc = figureImg.getAttribute('src');
+                if (imgSrc) {
+                  try {
+                    const base64Image = await getImageAsBase64(imgSrc);
+                    if (base64Image) {
+                      const base64Data = base64Image.split(',')[1];
+                      const format = base64Image.split(';')[0].split('/')[1];
+
+                      paragraphs.push(
+                        new Paragraph({
+                          children: [
+                            new ImageRun({
+                              data: base64Data,
+                              transformation: {
+                                width: 400,
+                                height: 300,
+                              },
+                              type: format === 'jpeg' ? 'jpg' : format,
+                            }),
+                          ],
+                          alignment: 'center',
+                        })
+                      );
+                    }
+                  } catch (error) {
+                    console.error('Error processing figure image:', error);
+                  }
+                }
+              }
+              break;
+
+            case 'br':
+              paragraphs.push(new Paragraph({ text: "" }));
+              break;
+
+            default:
+              // For other elements, process children recursively
+              for (const child of element.childNodes) {
+                const childParagraphs = await processNode(child);
+                paragraphs.push(...childParagraphs);
+              }
+              break;
+          }
+        }
+
+        return paragraphs;
+      };
+
+      // Process all body content
+      for (const node of doc.body.childNodes) {
+        const nodeParagraphs = await processNode(node);
+        children.push(...nodeParagraphs);
+      }
+
+      // Create Word document
+      const wordDoc = new Document({
+        sections: [
+          {
+            properties: {},
+            children: children,
+          },
+        ],
+      });
+
+      // Generate and download (using blob instead of buffer for browser compatibility)
+      const blob = await Packer.toBlob(wordDoc);
+
+      const fileName = `${viewingDocument.title.replace(/[^a-zA-Z0-9]/g, '_')}.docx`;
+      saveAs(blob, fileName);
+
+    } catch (error) {
+      console.error('Erro ao gerar documento Word:', error);
+      alert('Erro ao gerar documento Word. Tente novamente.');
+    } finally {
+      setIsGeneratingWord(false);
+    }
+  };
 
   // Handler para download HTML
   const handleDownloadHtml = async () => {
@@ -433,7 +737,10 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
     };
   }, [viewingDocument, onClose]);
 
-  if (!viewingDocument) return null;
+  if (!viewingDocument) {
+    return null;
+  }
+
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
@@ -475,6 +782,15 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
             >
               <FileOutput className="w-4 h-4" />
               <span>{isGeneratingPdf ? 'Gerando PDF...' : 'Baixar PDF'}</span>
+            </button>
+
+            <button
+              onClick={handleDownloadWord}
+              disabled={isGeneratingWord}
+              className="flex items-center space-x-2 px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <FileType className="w-4 h-4" />
+              <span>{isGeneratingWord ? 'Gerando Word...' : 'Baixar Word'}</span>
             </button>
 
             <button
