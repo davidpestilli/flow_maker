@@ -29,28 +29,17 @@ export interface LoadFoldersResult {
 
 export class FoldersService {
   /**
-   * Carrega todas as pastas do usuário (apenas um nível)
+   * Carrega todas as pastas de todos os usuários (apenas um nível) - Visualização compartilhada
    */
   static async loadUserFolders(): Promise<LoadFoldersResult> {
     try {
-
-
-      const userId = await this.getCurrentUserId();
-      if (!userId) {
-        return {
-          success: false,
-          error: 'Usuário não autenticado'
-        };
-      }
-
-      // Buscar pastas com contagem de documentos (contexto: documents)
+      // Buscar pastas com contagem de documentos de TODOS os usuários (contexto: documents)
       const { data, error } = await supabase
         .from('folders')
         .select(`
           *,
           html_documents(count)
         `)
-        .eq('user_id', userId)
         .eq('context', 'documents') // Apenas pastas de documentos
         .is('parent_id', null) // Apenas um nível
         .order('name');
@@ -354,13 +343,9 @@ export class FoldersService {
    */
   static async countDocumentsInFolder(folderId: string | null): Promise<number> {
     try {
-      const userId = await this.getCurrentUserId();
-      if (!userId) return 0;
-
       let query = supabase
         .from('html_documents')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId);
+        .select('id', { count: 'exact', head: true });
 
       if (folderId === null) {
         query = query.is('folder_id', null);
@@ -414,18 +399,14 @@ export class FoldersService {
   }
 
   /**
-   * Verifica se uma pasta existe e pertence ao usuário
+   * Verifica se uma pasta existe (qualquer usuário) - Visualização compartilhada
    */
   static async folderExists(folderId: string): Promise<boolean> {
     try {
-      const userId = await this.getCurrentUserId();
-      if (!userId) return false;
-
       const { data, error } = await supabase
         .from('folders')
         .select('id')
         .eq('id', folderId)
-        .eq('user_id', userId)
         .eq('context', 'documents')
         .single();
 

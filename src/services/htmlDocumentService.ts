@@ -789,10 +789,7 @@ export class HtmlDocumentService {
 
 
 
-      // Listar os documentos migrados
-      documents.forEach(doc => {
-
-      });
+      // Documentos migrados com sucesso
 
       return {
         success: true,
