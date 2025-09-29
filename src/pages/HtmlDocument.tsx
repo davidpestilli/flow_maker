@@ -1,5 +1,5 @@
 // pages/HtmlDocument.tsx - Editor de Documentos HTML Ricos
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, startTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2, Link, LinkIcon, ChevronDown, EyeOff, ArrowLeft, FolderPlus, Folder, FolderOpen, Edit3, X } from 'lucide-react';
 import HtmlDocumentCard from '../components/HtmlDocumentCard';
@@ -356,9 +356,11 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
   // Sincronizar currentDocument com editor quando ambos estão disponíveis
   useEffect(() => {
     if (editor && currentDocument && currentDocument.content && currentDocument.id) {
-      setTimeout(() => {
-        editor.commands.setContent(currentDocument.content);
-      }, 150);
+      startTransition(() => {
+        setTimeout(() => {
+          editor.commands.setContent(currentDocument.content);
+        }, 150);
+      });
     }
   }, [editor, currentDocument?.id]); // Use ID instead of content to avoid loops
 
@@ -1509,9 +1511,11 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
     
     // Atualizar conteúdo do editor Tiptap
     if (editor) {
-      setTimeout(() => {
-        editor.commands.setContent(newDoc.content);
-      }, 100);
+      startTransition(() => {
+        setTimeout(() => {
+          editor.commands.setContent(newDoc.content);
+        }, 100);
+      });
     }
     
     setIsEditing(true);
@@ -1535,9 +1539,11 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
     
     // Atualizar conteúdo do editor Tiptap
     if (editor) {
-      setTimeout(() => {
-        editor.commands.setContent(newDoc.content);
-      }, 100);
+      startTransition(() => {
+        setTimeout(() => {
+          editor.commands.setContent(newDoc.content);
+        }, 100);
+      });
     }
     
     setIsEditing(true);
@@ -1852,10 +1858,14 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
           // Há texto selecionado - trabalhar apenas com a seleção
           if (type === 'improve' || type === 'grammar' || type === 'custom') {
             // Substituir texto selecionado
-            editor.chain().focus().deleteSelection().insertContent(result.content).run();
+            startTransition(() => {
+              editor.chain().focus().deleteSelection().insertContent(result.content).run();
+            });
           } else if (type === 'continue') {
             // Para continuar escrevendo, adicionar após a seleção
-            editor.chain().focus().setTextSelection(editor.view.state.selection.to).insertContent(' ' + result.content).run();
+            startTransition(() => {
+              editor.chain().focus().setTextSelection(editor.view.state.selection.to).insertContent(' ' + result.content).run();
+            });
           }
         } else {
           // Sem seleção - verificar se documento tem mídia para preservar
@@ -1864,15 +1874,19 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
           
           if (type === 'continue') {
             // Para continuar escrevendo, sempre adicionar no final
-            const endPosition = editor.view.state.doc.content.size;
-            editor.chain().focus().setTextSelection(endPosition).insertContent(' ' + result.content).run();
+            startTransition(() => {
+              const endPosition = editor.view.state.doc.content.size;
+              editor.chain().focus().setTextSelection(endPosition).insertContent(' ' + result.content).run();
+            });
           } else if (hasMedia) {
             // Documento tem mídia - avisar usuário para selecionar texto específico
             alert('⚠️ Seu documento contém imagens ou vídeos. Para preservá-los, selecione apenas o texto que deseja melhorar/corrigir antes de usar a IA.');
             return;
           } else {
             // Documento é apenas texto - pode substituir tudo
-            editor.chain().focus().setContent(result.content).run();
+            startTransition(() => {
+              editor.chain().focus().setContent(result.content).run();
+            });
           }
         }
         
@@ -2209,9 +2223,11 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
                           setCurrentDocument(doc);
                           setTitle(doc.title);
                           if (editor) {
-                            setTimeout(() => {
-                              editor.commands.setContent(doc.content);
-                            }, 100);
+                            startTransition(() => {
+                              setTimeout(() => {
+                                editor.commands.setContent(doc.content);
+                              }, 100);
+                            });
                           }
                           setIsEditing(true);
                         }}
