@@ -33,7 +33,7 @@ export class FoldersService {
    */
   static async loadUserFolders(): Promise<LoadFoldersResult> {
     try {
-      console.log('📁 Carregando pastas do usuário...');
+
 
       const userId = await this.getCurrentUserId();
       if (!userId) {
@@ -48,7 +48,7 @@ export class FoldersService {
         .from('folders')
         .select(`
           *,
-          html_documents!inner(count)
+          html_documents(count)
         `)
         .eq('user_id', userId)
         .eq('context', 'documents') // Apenas pastas de documentos
@@ -56,12 +56,13 @@ export class FoldersService {
         .order('name');
 
       if (error) {
-        console.error('❌ Erro ao carregar pastas:', error);
+        console.error('❌ Erro ao carregar pastas (DocumentStudio):', error);
         return {
           success: false,
           error: `Erro ao carregar pastas: ${error.message}`
         };
       }
+
 
       // Processar dados para incluir contagem de documentos
       const folders = (data || []).map(folder => ({
@@ -69,7 +70,7 @@ export class FoldersService {
         document_count: folder.html_documents?.[0]?.count || 0
       }));
 
-      console.log(`✅ ${folders.length} pastas carregadas`);
+
       return {
         success: true,
         folders,
@@ -90,7 +91,7 @@ export class FoldersService {
    */
   static async createFolder(name: string): Promise<SaveFolderResult> {
     try {
-      console.log('📁 Criando nova pasta:', name);
+
 
       const userId = await this.getCurrentUserId();
       if (!userId) {
@@ -139,7 +140,7 @@ export class FoldersService {
         };
       }
 
-      console.log('✅ Pasta criada:', data);
+
       return {
         success: true,
         folder: { ...data, document_count: 0 }
@@ -159,7 +160,7 @@ export class FoldersService {
    */
   static async renameFolder(folderId: string, newName: string): Promise<SaveFolderResult> {
     try {
-      console.log('📝 Renomeando pasta:', folderId, 'para:', newName);
+
 
       const userId = await this.getCurrentUserId();
       if (!userId) {
@@ -215,7 +216,7 @@ export class FoldersService {
         };
       }
 
-      console.log('✅ Pasta renomeada:', data);
+
       return {
         success: true,
         folder: data
@@ -235,10 +236,10 @@ export class FoldersService {
    */
   static async deleteFolder(folderId: string): Promise<{ success: boolean; error?: string }> {
     try {
-      console.log('🗑️ Deletando pasta:', folderId);
+
 
       const userId = await this.getCurrentUserId();
-      console.log('🔐 User ID atual:', userId);
+
 
       if (!userId) {
         return {
@@ -255,8 +256,8 @@ export class FoldersService {
         .eq('context', 'documents') // Apenas pastas de documentos
         .single();
 
-      console.log('🔍 Verificação da pasta antes da exclusão:', folderCheck);
-      console.log('🔍 Erro na verificação:', checkError);
+
+
 
       if (checkError || !folderCheck) {
         return {
@@ -277,7 +278,7 @@ export class FoldersService {
 
       // Se a pasta é órfã (user_id = null), associá-la ao usuário atual antes de deletar
       if (folderCheck.user_id === null) {
-        console.log('📝 Pasta órfã detectada, associando ao usuário atual antes da exclusão');
+
         const { error: updateError } = await supabase
           .from('folders')
           .update({ user_id: userId })
@@ -323,8 +324,8 @@ export class FoldersService {
         };
       }
 
-      console.log('🔍 Dados deletados do Supabase:', deletedData);
-      console.log('📊 Quantidade de registros deletados:', deletedData?.length || 0);
+
+
 
       if (!deletedData || deletedData.length === 0) {
         console.error('⚠️ Nenhum registro foi deletado! Possível problema de permissões ou pasta não encontrada');
@@ -334,7 +335,7 @@ export class FoldersService {
         };
       }
 
-      console.log('✅ Pasta deletada e documentos movidos para a raiz');
+
       return {
         success: true
       };

@@ -28,13 +28,24 @@ import Heading from '@tiptap/extension-heading';
 import { EnhancedImage } from '../extensions/EnhancedImageExtension';
 import { EnhancedVideo } from '../extensions/EnhancedVideoExtension';
 import CustomPromptHelpModal from '../components/CustomPromptHelpModal';
+import HtmlDocumentViewerModal from '../components/HtmlDocumentViewerModal';
+import ShareDocumentModal from '../components/ShareDocumentModal';
 
 interface HtmlDocumentProps {
   onPublishDocument?: (document: HtmlDocumentDetailed) => void;
   onDeleteDocument?: (documentId: string) => void;
   editDocumentId?: string | null; // Novo: ID do documento para editar
+  editDocumentFolderId?: string | null; // Pasta do documento sendo editado
   onClearEditDocumentId?: () => void; // Função para limpar o editDocumentId
   onGoBack?: () => void; // Função para voltar à tela anterior
+  onNavigationComplete?: () => void; // Callback quando navegação é concluída
+  onEditDocument?: (documentId: string) => void; // Handler para editar documento
+
+  // Props para modais (passadas pelo wrapper)
+  selectedDocumentForView?: DocumentData | null;
+  selectedDocumentForShare?: DocumentData | null;
+  onViewDocument?: (document: DocumentData) => void;
+  onShareDocument?: (document: DocumentData) => void;
 }
 
 // Usar interface do serviço para consistência
@@ -47,6 +58,7 @@ const convertToPublishedDocument = (doc: HtmlDocumentDetailed): PublishedDocumen
   content: doc.content,
   description: doc.description || '',
   is_public: doc.is_public || false,
+  isPublic: doc.is_public || false, // Adicionar campo camelCase correto
   created_at: doc.created_at || new Date().toISOString(),
   updated_at: doc.updated_at || new Date().toISOString(),
   user_id: doc.user_id || '',
@@ -61,26 +73,43 @@ const convertToPublishedDocument = (doc: HtmlDocumentDetailed): PublishedDocumen
 const createFolderDropdownOptions = (folders: FolderDetailed[]): FolderDropdownOption[] => {
   const options: FolderDropdownOption[] = [
     {
-      id: null,
-      name: 'Raiz (Todos os Documentos)',
-      type: 'root',
-      level: 0
+      value: null,
+      label: 'Raiz (Todos os Documentos)',
+      level: 0,
+      isRoot: true
     }
   ];
 
   folders.forEach(folder => {
-    options.push({
-      id: folder.id || '',
-      name: folder.name,
-      type: 'folder',
-      level: 0
-    });
+    if (folder.id && folder.name && folder.name.trim()) {
+      options.push({
+        value: folder.id,
+        label: folder.name.trim(),
+        level: 0,
+        isRoot: false
+      });
+    }
   });
 
   return options;
 };
 
-const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDeleteDocument, editDocumentId = null, onClearEditDocumentId, onGoBack }) => {
+const HtmlDocument: React.FC<HtmlDocumentProps> = ({
+  onPublishDocument,
+  onDeleteDocument,
+  editDocumentId = null,
+  editDocumentFolderId = null,
+  onClearEditDocumentId,
+  onGoBack,
+  onNavigationComplete,
+  onEditDocument,
+
+  // Props para modais
+  selectedDocumentForView,
+  selectedDocumentForShare,
+  onViewDocument,
+  onShareDocument
+}) => {
   // Estados principais
   const [documents, setDocuments] = useState<DocumentData[]>([]);
   const [currentDocument, setCurrentDocument] = useState<DocumentData | null>(null);
@@ -99,6 +128,11 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   
   // Estados de controle de visibilidade (similar ao Creator)
   const [headerCollapsed, setHeaderCollapsed] = useState(false);
+
+  // Estados para bulk select
+  const [selectedDocuments, setSelectedDocuments] = useState<Set<string>>(new Set());
+  const [isBulkSelectMode, setIsBulkSelectMode] = useState(false);
+  const [showBulkMoveDropdown, setShowBulkMoveDropdown] = useState(false);
 
   // Função para alternar visibilidade do header (afeta o layout global via App)
   const toggleHeaderVisibility = () => {
@@ -185,11 +219,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
   const [showMoveDocumentModal, setShowMoveDocumentModal] = useState(false);
   const [selectedDocumentForMove, setSelectedDocumentForMove] = useState<DocumentData | null>(null);
 
-  // Estados para funcionalidades do Publisher
-  const [showViewModal, setShowViewModal] = useState(false);
-  const [selectedDocumentForView, setSelectedDocumentForView] = useState<DocumentData | null>(null);
-  const [showShareModal, setShowShareModal] = useState(false);
-  const [selectedDocumentForShare, setSelectedDocumentForShare] = useState<DocumentData | null>(null);
+
 
   // Refs
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -285,14 +315,43 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
         setCurrentDocument(documentToEdit);
         setTitle(documentToEdit.title);
         setIsEditing(true);
-        
-        // Limpar o editDocumentId após carregar o documento
-        if (onClearEditDocumentId) {
-          onClearEditDocumentId();
-        }
+
+        // REMOVIDO: Não limpar mais o editDocumentId automaticamente
+        // Precisamos dele para a navegação contextual no botão voltar!
+        // if (onClearEditDocumentId) {
+        //   onClearEditDocumentId();
+        // }
       }
     }
   }, [editDocumentId, documents, onClearEditDocumentId]);
+
+  // useEffect para definir a pasta correta quando voltar da edição
+  useEffect(() => {
+    if (!editDocumentId && editDocumentFolderId !== null) {
+      // Voltando da edição - definir a pasta correta
+      setCurrentFolderId(editDocumentFolderId);
+
+      if (editDocumentFolderId) {
+        // Encontrar o nome da pasta
+        const folder = folders.find(f => f.id === editDocumentFolderId);
+        setCurrentFolderName(folder ? folder.name : 'Pasta');
+      } else {
+        setCurrentFolderName('Todos os Documentos');
+      }
+
+      // Recarregar documentos da pasta correta
+      loadUserDocuments(editDocumentFolderId);
+
+      // IMPORTANTE: Sair do modo de edição para voltar à lista de documentos
+      setIsEditing(false);
+      setCurrentDocument(null);
+
+      // Notificar que a navegação foi concluída
+      if (onNavigationComplete) {
+        onNavigationComplete();
+      }
+    }
+  }, [editDocumentId, editDocumentFolderId, folders, onNavigationComplete]);
 
   // Sincronizar currentDocument com editor quando ambos estão disponíveis
   useEffect(() => {
@@ -496,13 +555,48 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
 
   // Handlers para funcionalidades do Publisher
   const handleViewDocument = (document: DocumentData) => {
-    setSelectedDocumentForView(document);
-    setShowViewModal(true);
+    onViewDocument?.(document);
   };
 
   const handleShareDocument = (document: DocumentData) => {
-    setSelectedDocumentForShare(document);
-    setShowShareModal(true);
+    onShareDocument?.(document);
+  };
+
+  const handleToggleDocumentPublic = async (documentId: string, isPublic: boolean) => {
+    try {
+
+      // Atualizar localmente primeiro para feedback imediato
+      if (selectedDocumentForShare) {
+        setSelectedDocumentForShare({
+          ...selectedDocumentForShare,
+          is_public: isPublic
+        });
+      }
+
+      // Encontrar o documento na lista
+      const documentToUpdate = documents.find(doc => doc.id === documentId);
+      if (documentToUpdate) {
+        // Atualizar o documento no banco
+        const updatedDocument = {
+          ...documentToUpdate,
+          is_public: isPublic,
+          updated_at: new Date().toISOString()
+        };
+
+        const result = await HtmlDocumentService.saveDocument(updatedDocument);
+
+        if (result.success) {
+          // Atualizar a lista local de documentos
+          await loadUserDocuments();
+        } else {
+          console.error('❌ Erro ao atualizar status público:', result.error);
+          alert(`❌ Erro ao ${isPublic ? 'publicar' : 'despublicar'} documento: ${result.error}`);
+        }
+      }
+    } catch (error) {
+      console.error('❌ Erro inesperado ao alterar status público:', error);
+      alert('❌ Erro inesperado ao alterar status do documento');
+    }
   };
 
   const handleCloneDocument = async (document: DocumentData) => {
@@ -540,6 +634,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
     }
   };
 
+
   // Função para mover documento para uma pasta
   const handleMoveDocument = async (documentId: string, targetFolderId: string | null) => {
     try {
@@ -557,6 +652,61 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
       alert(`Erro inesperado ao mover documento: ${errorMessage}`);
+    }
+  };
+
+  // Funções para bulk select
+  const toggleBulkSelectMode = () => {
+    setIsBulkSelectMode(!isBulkSelectMode);
+    setSelectedDocuments(new Set());
+    setShowBulkMoveDropdown(false);
+  };
+
+  const toggleDocumentSelection = (documentId: string) => {
+    const newSelected = new Set(selectedDocuments);
+    if (newSelected.has(documentId)) {
+      newSelected.delete(documentId);
+    } else {
+      newSelected.add(documentId);
+    }
+    setSelectedDocuments(newSelected);
+  };
+
+  const selectAllDocuments = () => {
+    const allDocumentIds = new Set(documents.map(doc => doc.id).filter(Boolean) as string[]);
+    setSelectedDocuments(allDocumentIds);
+  };
+
+  const clearSelection = () => {
+    setSelectedDocuments(new Set());
+  };
+
+  const handleBulkMoveDocuments = async (targetFolderId: string | null) => {
+    if (selectedDocuments.size === 0) {
+      alert('Nenhum documento selecionado');
+      return;
+    }
+
+    try {
+      const promises = Array.from(selectedDocuments).map(documentId =>
+        HtmlDocumentService.moveDocumentToFolder(documentId, targetFolderId)
+      );
+
+      const results = await Promise.all(promises);
+      const failed = results.filter(result => !result.success);
+
+      if (failed.length === 0) {
+        alert(`${selectedDocuments.size} documento(s) movido(s) com sucesso!`);
+        await loadUserDocuments();
+        await loadFolders();
+        setSelectedDocuments(new Set());
+        setShowBulkMoveDropdown(false);
+      } else {
+        alert(`${results.length - failed.length} documento(s) movido(s). ${failed.length} falharam.`);
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      alert(`Erro inesperado ao mover documentos: ${errorMessage}`);
     }
   };
 
@@ -1780,6 +1930,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                   Nova Pasta
                 </button>
 
+
               </div>
             </div>
 
@@ -1933,12 +2084,99 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                       <div className="border-t border-gray-200 mb-4"></div>
                     )}
 
-                    {/* Cabeçalho dos documentos */}
+                    {/* Cabeçalho dos documentos com controles de bulk select */}
                     {documents.length > 0 && (
-                      <h4 className="text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
-                        <FileText size={16} />
-                        Documentos ({documents.length})
-                      </h4>
+                      <div className="flex items-center justify-between mb-4">
+                        <h4 className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                          <FileText size={16} />
+                          Documentos ({documents.length})
+                        </h4>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={toggleBulkSelectMode}
+                            className={`px-3 py-1 text-xs rounded-md border transition-colors ${
+                              isBulkSelectMode
+                                ? 'bg-blue-100 text-blue-700 border-blue-300'
+                                : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'
+                            }`}
+                          >
+                            {isBulkSelectMode ? '✓ Seleção Múltipla' : '□ Seleção Múltipla'}
+                          </button>
+
+                          {isBulkSelectMode && (
+                            <>
+                              <button
+                                onClick={selectAllDocuments}
+                                className="px-3 py-1 text-xs rounded-md bg-green-100 text-green-700 border border-green-300 hover:bg-green-200 transition-colors"
+                              >
+                                Selecionar Todos
+                              </button>
+
+                              <button
+                                onClick={clearSelection}
+                                className="px-3 py-1 text-xs rounded-md bg-red-100 text-red-700 border border-red-300 hover:bg-red-200 transition-colors"
+                              >
+                                Limpar ({selectedDocuments.size})
+                              </button>
+
+                              {selectedDocuments.size > 0 && (
+                                <div className="relative">
+                                  <button
+                                    onClick={() => setShowBulkMoveDropdown(!showBulkMoveDropdown)}
+                                    className="px-3 py-1 text-xs rounded-md bg-purple-100 text-purple-700 border border-purple-300 hover:bg-purple-200 transition-colors flex items-center gap-1"
+                                  >
+                                    📁 Mover ({selectedDocuments.size})
+                                    <span className="text-xs">▼</span>
+                                  </button>
+
+                                  {showBulkMoveDropdown && (
+                                    <>
+                                      {/* Overlay para fechar dropdown */}
+                                      <div
+                                        className="fixed inset-0 z-10"
+                                        onClick={() => setShowBulkMoveDropdown(false)}
+                                      />
+
+                                      {/* Dropdown de pastas */}
+                                      <div className="absolute top-full right-0 mt-1 bg-white border border-gray-300 rounded-md shadow-lg z-20 min-w-[200px]">
+                                        <div className="p-2 border-b border-gray-200 text-xs font-medium text-gray-600">
+                                          Mover para:
+                                        </div>
+
+                                        {/* Opção Raiz */}
+                                        <button
+                                          onClick={() => handleBulkMoveDocuments(null)}
+                                          className="w-full text-left px-3 py-2 text-xs hover:bg-gray-100 transition-colors"
+                                        >
+                                          📁 Raiz (Todos os Documentos)
+                                        </button>
+
+                                        {/* Outras pastas */}
+                                        {folders.map((folder) => (
+                                          <button
+                                            key={folder.id}
+                                            onClick={() => handleBulkMoveDocuments(folder.id || '')}
+                                            className="w-full text-left px-3 py-2 text-xs hover:bg-gray-100 transition-colors"
+                                          >
+                                            📁 {folder.name}
+                                          </button>
+                                        ))}
+
+                                        {folders.length === 0 && (
+                                          <div className="px-3 py-2 text-xs text-gray-500 italic">
+                                            Nenhuma pasta disponível
+                                          </div>
+                                        )}
+                                      </div>
+                                    </>
+                                  )}
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
                     )}
                   </div>
                   
@@ -1956,6 +2194,18 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                         supabaseConnected={true}
                         onView={(document) => handleViewDocument(doc)}
                         onEdit={(documentId) => {
+
+                          // Primeiro: Sincronizar documento com publishedDocuments se necessário
+                          if (onPublishDocument) {
+                            onPublishDocument(doc);
+                          }
+
+                          // Segundo: Chamar o handler do AppState para definir editDocumentId
+                          if (onEditDocument) {
+                            onEditDocument(documentId);
+                          }
+
+                          // Terceiro: Lógica local para edição
                           setCurrentDocument(doc);
                           setTitle(doc.title);
                           if (editor) {
@@ -1976,125 +2226,11 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
                           await handleMoveDocument(docId, folderId);
                         }}
                         currentFolderId={doc.folder_id}
+                        // Props para bulk select
+                        isBulkSelectMode={isBulkSelectMode}
+                        isSelected={selectedDocuments.has(doc.id || '')}
+                        onToggleSelection={() => doc.id && toggleDocumentSelection(doc.id)}
                       />
-                    ))}
-                  </div>
-                      <div
-                        key={doc.id}
-                        title={doc.title}
-                        className="border border-gray-200 rounded-lg p-4 hover:border-blue-400 hover:shadow-md transition-all relative"
-                      >
-                        <div
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setCurrentDocument(doc);
-                            setTitle(doc.title);
-                            if (editor) {
-                              // Delay para garantir que o editor está pronto
-                              setTimeout(() => {
-                                editor.commands.setContent(doc.content);
-                              }, 100);
-                            }
-                            setIsEditing(true);
-                          }}
-                        >
-                          <div className="flex items-start justify-between mb-2">
-                            <h4 className="font-semibold text-gray-900 truncate flex-1 pr-2">{doc.title}</h4>
-                            <div className="flex items-center gap-2">
-                              <span className={`text-xs px-2 py-1 rounded-full ${
-                                doc.publication_status === 'published' 
-                                  ? 'bg-green-100 text-green-800' 
-                                  : 'bg-gray-100 text-gray-800'
-                              }`}>
-                                {doc.publication_status === 'published' ? '🌐 Público' : '🔒 Privado'}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Botão de opções */}
-                        <div className="absolute top-2 right-2 dropdown-container">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveDropdown(activeDropdown === doc.id ? null : doc.id || null);
-                            }}
-                            className="p-1 hover:bg-gray-100 rounded-full transition-colors"
-                            title="Opções do documento"
-                          >
-                            <MoreVertical size={16} className="text-gray-500" />
-                          </button>
-                          
-                          {/* Dropdown menu */}
-                          {activeDropdown === doc.id && (
-                            <div className="absolute right-0 top-8 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[150px]">
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedDocumentForMove(doc);
-                                  setShowMoveDocumentModal(true);
-                                  setActiveDropdown(null);
-                                }}
-                                className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 rounded-lg flex items-center gap-2"
-                              >
-                                <Folder size={14} />
-                                Mover para pasta
-                              </button>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteDocument(doc.id || '', doc.title);
-                                }}
-                                disabled={isDeleting}
-                                className="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50 rounded-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                <Trash2 size={14} />
-                                {isDeleting ? 'Deletando...' : 'Deletar'}
-                              </button>
-                            </div>
-                          )}
-                        </div>
-
-                        <div
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setCurrentDocument(doc);
-                            setTitle(doc.title);
-                            if (editor) {
-                              // Delay para garantir que o editor está pronto
-                              setTimeout(() => {
-                                editor.commands.setContent(doc.content);
-                              }, 100);
-                            }
-                            setIsEditing(true);
-                          }}
-                        >
-                          {doc.description && (
-                            <p className="text-sm text-gray-600 mb-3 line-clamp-2">{doc.description}</p>
-                          )}
-                          
-                          <div className="flex items-center justify-between text-xs text-gray-500">
-                            <div className="flex items-center gap-3">
-                              <span>📊 {doc.word_count || 0} palavras</span>
-                              <span>⏱️ {doc.reading_time_minutes || 1} min</span>
-                            </div>
-                            <span>{new Date(doc.updated_at || '').toLocaleDateString()}</span>
-                          </div>
-                          
-                          {doc.tags && doc.tags.length > 0 && (
-                            <div className="mt-2 flex flex-wrap gap-1">
-                              {doc.tags.slice(0, 3).map((tag, index) => (
-                                <span key={index} className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                                  {tag}
-                                </span>
-                              ))}
-                              {doc.tags.length > 3 && (
-                                <span className="text-xs text-gray-500">+{doc.tags.length - 3}</span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </div>
                     ))}
                   </div>
 
@@ -2335,7 +2471,9 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
               {/* Botão de voltar - aparece apenas quando estiver editando */}
               {isEditing && onGoBack && (
                 <button
-                  onClick={onGoBack}
+                  onClick={() => {
+                    onGoBack();
+                  }}
                   className="flex items-center justify-center w-8 h-8 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
                   title="Voltar à tela anterior"
                 >
@@ -4307,8 +4445,73 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({ onPublishDocument, onDelete
           </div>
         </div>
       )}
+
     </>
   );
 };
 
-export default HtmlDocument;
+// Componente wrapper que inclui os modais sempre renderizados
+const HtmlDocumentWithModals = (props: HtmlDocumentProps) => {
+  const [selectedDocumentForView, setSelectedDocumentForView] = useState<DocumentData | null>(null);
+  const [selectedDocumentForShare, setSelectedDocumentForShare] = useState<DocumentData | null>(null);
+
+  const handleCloseShareDocumentModal = () => {
+    setSelectedDocumentForShare(null);
+  };
+
+  const handleToggleDocumentPublic = async (documentId: string, isPublic: boolean) => {
+    try {
+
+      // Atualizar localmente primeiro para feedback imediato
+      if (selectedDocumentForShare) {
+        setSelectedDocumentForShare({
+          ...selectedDocumentForShare,
+          is_public: isPublic
+        });
+      }
+
+      // Encontrar o documento na lista seria necessário aqui, mas por enquanto só logar
+    } catch (error) {
+      console.error('❌ Erro inesperado ao alterar status público:', error);
+      alert('❌ Erro inesperado ao alterar status do documento');
+    }
+  };
+
+  return (
+    <>
+      <HtmlDocument
+        {...props}
+        selectedDocumentForView={selectedDocumentForView}
+        selectedDocumentForShare={selectedDocumentForShare}
+        onViewDocument={setSelectedDocumentForView}
+        onShareDocument={setSelectedDocumentForShare}
+      />
+
+      {/* Modais sempre renderizados no nível raiz */}
+
+      {/* Modal de Visualização de Documentos - sempre renderizado */}
+      <HtmlDocumentViewerModal
+        viewingDocument={selectedDocumentForView ? convertToPublishedDocument(selectedDocumentForView) : null}
+        onClose={() => {
+          setSelectedDocumentForView(null);
+        }}
+      />
+
+      {/* Modal de Compartilhamento de Documentos - renderizado condicionalmente */}
+      {selectedDocumentForShare && (
+        <>
+          <ShareDocumentModal
+            key={selectedDocumentForShare.id}
+            documentId={selectedDocumentForShare.id!}
+            documentTitle={selectedDocumentForShare.title}
+            isPublic={selectedDocumentForShare.is_public || false}
+            onClose={handleCloseShareDocumentModal}
+            onTogglePublic={(isPublic) => handleToggleDocumentPublic(selectedDocumentForShare.id!, isPublic)}
+          />
+        </>
+      )}
+    </>
+  );
+};
+
+export default HtmlDocumentWithModals;

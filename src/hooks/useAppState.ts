@@ -44,8 +44,18 @@ export const useAppState = () => {
   const [currentRoute, setCurrentRoute] = useState<'creator' | 'publisher' | 'htmldocument' | 'public-view' | 'public-document-view'>('creator');
   const [publicFlowId, setPublicFlowId] = useState<string | null>(null);
   const [publicDocumentId, setPublicDocumentId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'creator' | 'publisher' | 'htmldocument'>('creator');
-  const [editDocumentId, setEditDocumentId] = useState<string | null>(null); // Novo estado para documento sendo editado
+  const [activeTab, setActiveTabInternal] = useState<'creator' | 'publisher' | 'htmldocument'>('creator');
+
+  // Wrapper para adicionar logs ao activeTab
+  const setActiveTab = useCallback((tab: 'creator' | 'publisher' | 'htmldocument') => {
+    setActiveTabInternal(tab);
+  }, [activeTab]);
+  const [editDocumentId, setEditDocumentIdInternal] = useState<string | null>(null); // Novo estado para documento sendo editado
+
+  // Wrapper para adicionar logs
+  const setEditDocumentId = useCallback((id: string | null) => {
+    setEditDocumentIdInternal(id);
+  }, [editDocumentId]);
 
   // =============== ESTADOS DE SELEÇÃO ===============
   const [selectedNode, setSelectedNode] = useState<Node | null>(null);
@@ -280,7 +290,7 @@ export const useAppState = () => {
   const safeLocalStorageSet = useCallback((key: string, data: any) => {
     // Se já estamos em estado de quota excedida, não tentar salvar para evitar loops
     if (quotaExceededFlag && (key === 'publishedFlows' || key === 'publishedDocuments')) {
-      console.log(`🛑 Evitando loop: quota já excedida, não salvando ${key}`);
+
       return null;
     }
 
@@ -291,11 +301,11 @@ export const useAppState = () => {
       const sizeInChars = serializedData.length;
       const sizeInMB = sizeInChars * 2 / (1024 * 1024); // Aproximação: 2 bytes por char
 
-      console.log(`💾 Tentando salvar ${key}: ${sizeInMB.toFixed(2)}MB`);
+
 
       // Se for muito grande, implementar limpeza preventiva mais agressiva
       if (sizeInMB > 2) { // Limite muito menor para prevenir problemas
-        console.log('⚠️ Dados grandes, aplicando limpeza preventiva...');
+
 
         if (key === 'publishedFlows' && Array.isArray(data)) {
           // Manter apenas os 20 flows mais recentes (muito mais conservador)
@@ -312,13 +322,13 @@ export const useAppState = () => {
               folderId: flow.folderId || null
             }));
 
-          console.log(`🧹 Reduzido de ${data.length} para ${limitedData.length} flows`);
+
           const limitedSerialized = JSON.stringify(limitedData);
 
           // Verificar se ainda é muito grande
           const limitedSizeInMB = limitedSerialized.length * 2 / (1024 * 1024);
           if (limitedSizeInMB > 2) {
-            console.log('⚠️ Ainda muito grande, reduzindo mais...');
+
             const superLimitedData = limitedData.slice(0, 10);
             localStorage.setItem(key, JSON.stringify(superLimitedData));
             return superLimitedData;
@@ -342,13 +352,13 @@ export const useAppState = () => {
               tags: doc.tags?.slice(0, 2) || [] // Máximo 2 tags
             }));
 
-          console.log(`🧹 Reduzido de ${data.length} para ${limitedData.length} documentos`);
+
           const limitedSerialized = JSON.stringify(limitedData);
 
           // Verificar se ainda é muito grande
           const limitedSizeInMB = limitedSerialized.length * 2 / (1024 * 1024);
           if (limitedSizeInMB > 2) {
-            console.log('⚠️ Ainda muito grande, reduzindo mais...');
+
             const superLimitedData = limitedData.slice(0, 8);
             localStorage.setItem(key, JSON.stringify(superLimitedData));
             return superLimitedData;
@@ -365,7 +375,7 @@ export const useAppState = () => {
       console.error(`❌ Erro ao salvar ${key}:`, error);
       
       if (error.name === 'QuotaExceededError') {
-        console.log('🚨 Quota excedida! Implementando limpeza emergencial...');
+
         
         // Marcar flag para evitar loops
         setQuotaExceededFlag(true);
@@ -389,7 +399,7 @@ export const useAppState = () => {
           
           keysToRemove.forEach(k => {
             localStorage.removeItem(k);
-            console.log(`🧹 Removido: ${k}`);
+
           });
           
           // Agora tentar salvar apenas uma versão ultra-mínima
@@ -419,10 +429,10 @@ export const useAppState = () => {
                   publishedAt: flow.publishedAt
                 }));
                 localStorage.setItem(key, JSON.stringify(ultraMinimalData));
-                console.log(`🆘🆘 Salvo versão ultra-mínima: ${ultraMinimalData.length} flows`);
+
               } else {
                 localStorage.setItem(key, minimalSerialized);
-                console.log(`🆘 Salvo versão mínima: ${minimalData.length} flows`);
+
               }
 
               // Limpar flag após sucesso
@@ -462,10 +472,10 @@ export const useAppState = () => {
                   publishedAt: doc.publishedAt
                 }));
                 localStorage.setItem(key, JSON.stringify(ultraMinimalData));
-                console.log(`🆘🆘 Salvo versão ultra-mínima: ${ultraMinimalData.length} documentos`);
+
               } else {
                 localStorage.setItem(key, minimalSerialized);
-                console.log(`🆘 Salvo versão mínima: ${minimalData.length} documentos`);
+
               }
 
               // Limpar flag após sucesso
@@ -548,11 +558,10 @@ export const useAppState = () => {
       // Navegar para a aba HtmlDocument para editar
       setActiveTab('htmldocument');
       setCurrentRoute('htmldocument');
-      
+
       // Definir o documento para edição
       setEditDocumentId(documentId);
-      
-      console.log('Editando documento:', document.title);
+    } else {
     }
   }, [publishedDocuments]);
 
@@ -619,7 +628,7 @@ export const useAppState = () => {
       return updatedDocs;
     });
     
-    console.log('📊 Documento adicionado ao Publisher:', document.title);
+
   }, [safeLocalStorageSet]);
 
   const handleUpdateDocumentPublicStatus = useCallback((documentId: string, isPublic: boolean) => {
@@ -639,7 +648,7 @@ export const useAppState = () => {
   const handleDocumentsChange = useCallback((updatedDocuments: PublishedDocument[]) => {
     setPublishedDocuments(updatedDocuments);
     safeLocalStorageSet('publishedDocuments', updatedDocuments);
-    console.log('📄 Documentos atualizados em tempo real:', updatedDocuments.length);
+
   }, [safeLocalStorageSet]);
 
   // =============== 🆕 HANDLERS DE FOLDERS ===============
@@ -1098,7 +1107,7 @@ export const useAppState = () => {
             return mergedDocuments;
           });
           
-          console.log(`📊 ${supabaseDocuments.length} documentos carregados do Supabase`);
+
         }
       } catch (error) {
         console.error('❌ Erro ao carregar documentos iniciais:', error);
@@ -1109,12 +1118,15 @@ export const useAppState = () => {
     loadInitialDocuments();
   }, []);
 
-  // Limpar editDocumentId quando trocar de aba (exceto para htmldocument)
+  // Limpar editDocumentId quando trocar de aba (exceto para htmldocument) - TEMPORARIAMENTE DESABILITADO PARA DEBUG
   useEffect(() => {
-    if (activeTab !== 'htmldocument' && editDocumentId !== null) {
-      setEditDocumentId(null);
-    }
-  }, [activeTab, editDocumentId]);
+
+    // COMENTADO PARA DEBUG:
+    // if (activeTab !== 'htmldocument' && editDocumentId !== null) {
+    //   console.log('🧹 Limpando editDocumentId por mudança de aba:', { activeTab, editDocumentId });
+    //   setEditDocumentId(null);
+    // }
+  }, [activeTab, editDocumentId, setEditDocumentId]);
 
   return {
     // Estados de roteamento

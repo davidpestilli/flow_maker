@@ -1,5 +1,5 @@
 // App.tsx - Aplicação Principal Completa com Sistema de Folders INTEGRADO - CORRIGIDO
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { ReactFlowProvider } from 'reactflow';
 import 'reactflow/dist/style.css';
 
@@ -42,12 +42,15 @@ import './index.css';
  * Componente principal da aplicação com autenticação obrigatória
  */
 const AppContent: React.FC = () => {
-  
+
   // =============== ESTADO PRINCIPAL DA APLICAÇÃO ===============
   const appState = useAppState();
-  
+
   // =============== CONTROLES DE SLIDE ===============
   const slideControls = useSlideControls();
+
+  // =============== REF PARA NAVEGAÇÃO DE VOLTA ===============
+  const targetFolderRef = useRef<string | null>(null);
   
   // =============== ESTADO DO SISTEMA DE RECONEXÃO ===============
   const [detachableMode, setDetachableMode] = useState(false);
@@ -307,15 +310,45 @@ const AppContent: React.FC = () => {
           
         ) : appState.currentRoute === 'htmldocument' ? (
           // =============== ABA HTMLDOCUMENT STUDIO ===============
-          <HtmlDocument 
+          <HtmlDocument
             onPublishDocument={appState.handlePublishDocument}
             onDeleteDocument={appState.handleDeleteDocument}
+            onEditDocument={appState.handleEditDocument}
             editDocumentId={appState.editDocumentId}
+            editDocumentFolderId={(() => {
+              // Se há um target folder na ref (após clique do botão voltar), usar ele
+              if (targetFolderRef.current !== null) {
+                const targetFolder = targetFolderRef.current;
+                return targetFolder;
+              }
+
+              // Senão, calcular com base no documento sendo editado
+              if (appState.editDocumentId) {
+                const editedDocument = appState.publishedDocuments.find(doc => doc.id === appState.editDocumentId);
+                return editedDocument?.folderId || null;
+              }
+              return null;
+            })()}
             onClearEditDocumentId={() => appState.setEditDocumentId(null)}
             onGoBack={() => {
-              appState.setActiveTab('publisher');
-              appState.setCurrentRoute('publisher');
+              // Calcular a pasta antes de limpar o editDocumentId
+              let targetFolderId: string | null = null;
+              if (appState.editDocumentId) {
+                const editedDocument = appState.publishedDocuments.find(doc => doc.id === appState.editDocumentId);
+                targetFolderId = editedDocument?.folderId || null;
+              }
+
+              // Armazenar o target folder na ref
+              targetFolderRef.current = targetFolderId;
+
+              // Limpar o editDocumentId
               appState.setEditDocumentId(null);
+
+              // A navegação será feita automaticamente via re-render do editDocumentFolderId
+            }}
+            onNavigationComplete={() => {
+              // Limpar a ref após a navegação ser concluída
+              targetFolderRef.current = null;
             }}
           />
           
