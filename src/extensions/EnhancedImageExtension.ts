@@ -2,13 +2,14 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import { ImageNodeView } from './ImageNodeView';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     enhancedImage: {
-      setEnhancedImage: (options: { 
-        src: string; 
-        alt?: string; 
+      setEnhancedImage: (options: {
+        src: string;
+        alt?: string;
         caption?: string;
         width?: number;
         height?: number;
@@ -27,6 +28,7 @@ export interface EnhancedImageOptions {
   allowResize: boolean;
   allowCaption: boolean;
   allowFloat: boolean;
+  onImagePaste?: (file: File) => Promise<string | null>;
 }
 
 export const EnhancedImage = Node.create<EnhancedImageOptions>({
@@ -38,6 +40,7 @@ export const EnhancedImage = Node.create<EnhancedImageOptions>({
       allowResize: true,
       allowCaption: true,
       allowFloat: true,
+      onImagePaste: undefined,
     };
   },
 
@@ -245,13 +248,61 @@ export const EnhancedImage = Node.create<EnhancedImageOptions>({
             attrs: options,
           });
         },
-      
+
       updateImageAttributes:
         (attributes) =>
         ({ commands }) => {
           return commands.updateAttributes(this.name, attributes);
         },
     };
+  },
+
+  addProseMirrorPlugins() {
+    const onImagePaste = this.options.onImagePaste;
+
+    return [
+      new Plugin({
+        key: new PluginKey('enhancedImagePaste'),
+        props: {
+          handlePaste: (view, event, slice) => {
+            const items = Array.from(event.clipboardData?.items || []);
+            const imageItem = items.find(item => item.type.startsWith('image/'));
+
+            if (imageItem && onImagePaste) {
+              const file = imageItem.getAsFile();
+              if (file) {
+                event.preventDefault();
+
+                // Processar upload de imagem
+                onImagePaste(file).then((imageUrl) => {
+                  if (imageUrl) {
+                    const { schema } = view.state;
+                    const node = schema.nodes.enhancedImage.create({
+                      src: imageUrl,
+                      alt: file.name,
+                      caption: '',
+                      align: 'center',
+                      borderRadius: 8,
+                      shadow: false,
+                      opacity: 100,
+                    });
+
+                    const transaction = view.state.tr.replaceSelectionWith(node);
+                    view.dispatch(transaction);
+                  }
+                }).catch((error) => {
+                  console.error('Erro ao processar imagem colada:', error);
+                });
+
+                return true;
+              }
+            }
+
+            return false;
+          },
+        },
+      }),
+    ];
   },
 });
 

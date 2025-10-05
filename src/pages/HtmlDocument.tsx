@@ -53,20 +53,12 @@ type DocumentData = HtmlDocumentDetailed;
 
 // Função para converter HtmlDocumentDetailed para PublishedDocument
 const convertToPublishedDocument = (doc: HtmlDocumentDetailed): PublishedDocument => ({
-  id: doc.id || '',
-  title: doc.title,
-  content: doc.content,
+  ...doc, // Spread all fields from HtmlDocumentDetailed (includes word_count, reading_time_minutes, etc.)
   description: doc.description || '',
-  is_public: doc.is_public || false,
-  isPublic: doc.is_public || false, // Adicionar campo camelCase correto
-  created_at: doc.created_at || new Date().toISOString(),
-  updated_at: doc.updated_at || new Date().toISOString(),
-  user_id: doc.user_id || '',
+  isPublic: doc.is_public || false,
   folderId: doc.folder_id || null,
   tags: doc.tags || [],
-  wordCount: doc.word_count || 0,
-  characterCount: doc.character_count || 0,
-  readingTimeMinutes: doc.reading_time_minutes || 0
+  publishedAt: doc.published_at ? new Date(doc.published_at) : undefined
 });
 
 // Função para criar opções de dropdown de pastas
@@ -226,6 +218,33 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
 
+  // Handler para processar upload de imagem colada (Ctrl+V)
+  const handleImagePasteUpload = async (file: File): Promise<string | null> => {
+    if (!file.type.startsWith('image/')) {
+      console.warn('Arquivo colado não é uma imagem');
+      return null;
+    }
+
+    try {
+      console.log('📋 Processando imagem colada:', file.name);
+
+      // Usar o nodeId do documento atual ou gerar um UUID válido
+      const documentId = currentDocument?.id || HtmlDocumentService.generateDocumentId();
+      const result = await ImageOperations.uploadImage(file, documentId);
+
+      if (result.success && result.imageUrl) {
+        console.log('✅ Imagem colada e enviada com sucesso:', result.imageUrl);
+        return result.imageUrl;
+      } else {
+        console.error('❌ Erro no upload da imagem colada:', result.error);
+        return null;
+      }
+    } catch (error) {
+      console.error('❌ Erro ao processar imagem colada:', error);
+      return null;
+    }
+  };
+
   // Configuração do Tiptap Editor
   const editor = useEditor({
     extensions: [
@@ -284,6 +303,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
         allowResize: true,
         allowCaption: true,
         allowFloat: true,
+        onImagePaste: handleImagePasteUpload,
       }),
       EnhancedVideo.configure({
         allowResize: true,

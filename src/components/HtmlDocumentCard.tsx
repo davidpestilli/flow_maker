@@ -81,7 +81,9 @@ const HtmlDocumentCard: React.FC<HtmlDocumentCardProps> = ({
   // Formatação de dados do documento
   const wordCount = document.word_count || 0;
   const readingTime = document.reading_time_minutes || 1;
-  const publishedDate = document.publishedAt ? new Date(document.publishedAt).toLocaleDateString('pt-BR') : 'N/A';
+  const publishedDate = document.published_at
+    ? new Date(document.published_at).toLocaleDateString('pt-BR')
+    : (document.updated_at ? new Date(document.updated_at).toLocaleDateString('pt-BR') : 'N/A');
   
   // Função para truncar texto
   const truncateText = (text: string, maxLength: number) => {
