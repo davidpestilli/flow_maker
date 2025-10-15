@@ -6,6 +6,7 @@ import html2canvas from 'html2canvas';
 import { Document, Packer, Paragraph, TextRun, ImageRun, HeadingLevel } from 'docx';
 import { saveAs } from 'file-saver';
 import type { PublishedDocument } from '../types/publishedDocument';
+import { createLowlight, all } from 'lowlight';
 
 interface HtmlDocumentViewerModalProps {
   viewingDocument: PublishedDocument | null;
@@ -161,6 +162,86 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
       };
     }
   }, [viewingDocument?.content]);
+
+  // Aplicar syntax highlighting aos code blocks
+  useEffect(() => {
+    if (viewingDocument?.content) {
+      console.log('🎨 [MODAL] useEffect de syntax highlighting executado');
+      const timer = setTimeout(() => {
+        const modalContent = window.document.querySelector('.html-document-viewer');
+        console.log('🎨 [MODAL] Container encontrado:', !!modalContent);
+        if (modalContent) {
+          const codeBlocks = modalContent.querySelectorAll('pre code');
+          console.log('🎨 [MODAL] Code blocks encontrados:', codeBlocks.length);
+          const lowlight = createLowlight(all);
+
+          codeBlocks.forEach((codeBlock, index) => {
+            const code = codeBlock.textContent || '';
+            console.log(`🎨 [MODAL] Code block ${index}:`, code.substring(0, 50) + '...');
+            if (code.trim()) {
+              try {
+                // Detectar se é XML baseado em padrões comuns
+                const isXML = /^<\?xml|xmlns[:=]|<[a-z]+:[a-z]+|<soap:|<xsd:|<xs:/i.test(code);
+
+                let result;
+                if (isXML) {
+                  // Forçar highlighting de XML
+                  console.log(`🎨 [MODAL] Code block ${index}: XML detectado por padrão, forçando highlight XML`);
+                  result = lowlight.highlight('xml', code);
+                  result.data = { language: 'xml' }; // Adicionar metadata
+                } else {
+                  // Detectar a linguagem automaticamente
+                  result = lowlight.highlightAuto(code);
+                }
+
+                console.log(`🎨 [MODAL] Linguagem detectada para block ${index}:`, result.data?.language || 'desconhecida');
+
+                // Na versão 3 do lowlight, a propriedade é 'children', não 'value'
+                const nodes = result.children || [];
+                console.log(`🎨 [MODAL] Nodes gerados:`, nodes.length);
+
+                // Aplicar o HTML com as classes de highlighting
+                const highlightedHtml = nodes
+                  .map((node: any) => {
+                    if (node.type === 'element') {
+                      const classes = node.properties?.className?.join(' ') || '';
+                      return `<span class="${classes}">${escapeHtml(nodeToText(node))}</span>`;
+                    }
+                    return escapeHtml(node.value || '');
+                  })
+                  .join('');
+
+                console.log(`🎨 [MODAL] HTML gerado (primeiros 200 chars):`, highlightedHtml.substring(0, 200));
+                codeBlock.innerHTML = highlightedHtml;
+                console.log(`🎨 [MODAL] innerHTML aplicado ao block ${index}`);
+              } catch (error) {
+                console.error('❌ [MODAL] Erro ao aplicar syntax highlighting:', error);
+              }
+            }
+          });
+        }
+      }, 250);
+
+      return () => clearTimeout(timer);
+    }
+  }, [viewingDocument?.content]);
+
+  // Helper functions para processar os nodes do lowlight
+  function nodeToText(node: any): string {
+    if (node.type === 'text') {
+      return node.value;
+    }
+    if (node.children) {
+      return node.children.map(nodeToText).join('');
+    }
+    return '';
+  }
+
+  function escapeHtml(text: string): string {
+    const div = window.document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
 
   // Helper function to convert image URL to base64
   const getImageAsBase64 = async (imageUrl: string): Promise<string | null> => {
@@ -520,19 +601,53 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
             background: #f7fafc;
             border-radius: 0 8px 8px 0;
         }
-        code {
+        /* Code inline (fora de pre) */
+        :not(pre) > code {
             background: #f7fafc;
             padding: 0.2rem 0.4rem;
             border-radius: 4px;
             font-family: 'Courier New', monospace;
+            color: #e53e3e;
         }
+        /* Code blocks - NÃO sobrescrever estilos do syntax highlighting */
         pre {
-            background: #2d3748;
-            color: #fff;
-            padding: 1rem;
+            margin: 1.5rem 0;
             border-radius: 8px;
-            overflow-x: auto;
+            background-color: #1e1e1e;
+            padding: 1.5rem;
+            color: #d4d4d4;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
+        /* Code dentro de pre - permitir que o syntax highlighting funcione */
+        pre code {
+            background: transparent;
+            padding: 0;
+            border-radius: 0;
+            color: inherit;
+        }
+        /* Syntax highlighting colors - VS Code Dark+ theme */
+        .hljs-comment, .hljs-quote { color: #6a9955; font-style: italic; }
+        .hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-type { color: #569cd6; }
+        .hljs-string, .hljs-doctag { color: #ce9178; }
+        .hljs-title, .hljs-section, .hljs-selector-id { color: #dcdcaa; font-weight: bold; }
+        .hljs-subst { color: #d4d4d4; }
+        .hljs-tag, .hljs-name, .hljs-attr { color: #9cdcfe; }
+        .hljs-attribute, .hljs-variable, .hljs-template-variable, .hljs-class .hljs-title { color: #4ec9b0; }
+        .hljs-regexp, .hljs-link { color: #d16969; }
+        .hljs-symbol, .hljs-bullet, .hljs-built_in, .hljs-builtin-name { color: #4fc1ff; }
+        .hljs-number { color: #b5cea8; }
+        .hljs-meta { color: #808080; }
+        .hljs-deletion { color: #f44747; }
+        .hljs-addition { color: #89d185; }
+        .hljs-emphasis { font-style: italic; }
+        .hljs-strong { font-weight: bold; }
+        .hljs-function, .hljs-params { color: #dcdcaa; }
+        .hljs-class { color: #4ec9b0; }
         a { color: #3182ce; text-decoration: none; }
         a:hover { text-decoration: underline; }
         .document-meta {
@@ -960,21 +1075,126 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
               border-radius: 0 8px 8px 0 !important;
             }
             
-            .html-document-viewer code {
+            /* Code inline (fora de pre) */
+            .html-document-viewer :not(pre) > code {
               background: #f7fafc !important;
               padding: 0.2rem 0.4rem !important;
               border-radius: 4px !important;
               font-family: 'Courier New', monospace !important;
+              color: #e53e3e !important;
             }
-            
+
+            /* Code blocks - NÃO sobrescrever estilos do syntax highlighting */
             .html-document-viewer pre {
-              background: #2d3748 !important;
-              color: #fff !important;
-              padding: 1rem !important;
+              margin: 1.5rem 0 !important;
               border-radius: 8px !important;
-              overflow-x: auto !important;
+              background-color: #1e1e1e !important;
+              padding: 1.5rem !important;
+              color: #d4d4d4 !important;
+              font-family: 'Courier New', monospace !important;
+              font-size: 14px !important;
+              line-height: 1.6 !important;
+              white-space: pre-wrap !important;
+              word-wrap: break-word !important;
+              overflow-wrap: break-word !important;
             }
-            
+
+            /* Code dentro de pre - permitir que o syntax highlighting funcione */
+            .html-document-viewer pre code {
+              background: transparent !important;
+              padding: 0 !important;
+              border-radius: 0 !important;
+              color: inherit !important;
+            }
+
+            /* Syntax highlighting colors - VS Code Dark+ theme */
+            .html-document-viewer .hljs-comment,
+            .html-document-viewer .hljs-quote {
+              color: #6a9955 !important;
+              font-style: italic !important;
+            }
+
+            .html-document-viewer .hljs-keyword,
+            .html-document-viewer .hljs-selector-tag,
+            .html-document-viewer .hljs-literal,
+            .html-document-viewer .hljs-type {
+              color: #569cd6 !important;
+            }
+
+            .html-document-viewer .hljs-string,
+            .html-document-viewer .hljs-doctag {
+              color: #ce9178 !important;
+            }
+
+            .html-document-viewer .hljs-title,
+            .html-document-viewer .hljs-section,
+            .html-document-viewer .hljs-selector-id {
+              color: #dcdcaa !important;
+              font-weight: bold !important;
+            }
+
+            .html-document-viewer .hljs-subst {
+              color: #d4d4d4 !important;
+            }
+
+            .html-document-viewer .hljs-tag,
+            .html-document-viewer .hljs-name,
+            .html-document-viewer .hljs-attr {
+              color: #9cdcfe !important;
+            }
+
+            .html-document-viewer .hljs-attribute,
+            .html-document-viewer .hljs-variable,
+            .html-document-viewer .hljs-template-variable,
+            .html-document-viewer .hljs-class .hljs-title {
+              color: #4ec9b0 !important;
+            }
+
+            .html-document-viewer .hljs-regexp,
+            .html-document-viewer .hljs-link {
+              color: #d16969 !important;
+            }
+
+            .html-document-viewer .hljs-symbol,
+            .html-document-viewer .hljs-bullet,
+            .html-document-viewer .hljs-built_in,
+            .html-document-viewer .hljs-builtin-name {
+              color: #4fc1ff !important;
+            }
+
+            .html-document-viewer .hljs-number {
+              color: #b5cea8 !important;
+            }
+
+            .html-document-viewer .hljs-meta {
+              color: #808080 !important;
+            }
+
+            .html-document-viewer .hljs-deletion {
+              color: #f44747 !important;
+            }
+
+            .html-document-viewer .hljs-addition {
+              color: #89d185 !important;
+            }
+
+            .html-document-viewer .hljs-emphasis {
+              font-style: italic !important;
+            }
+
+            .html-document-viewer .hljs-strong {
+              font-weight: bold !important;
+            }
+
+            .html-document-viewer .hljs-function,
+            .html-document-viewer .hljs-params {
+              color: #dcdcaa !important;
+            }
+
+            .html-document-viewer .hljs-class {
+              color: #4ec9b0 !important;
+            }
+
             .html-document-viewer a { 
               color: #3182ce !important; 
               text-decoration: none !important; 

@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { HtmlDocumentService, type HtmlDocumentDetailed } from '../services/htmlDocumentService';
 import { ArrowLeft, Clock, FileText, Tag, Calendar, Eye, X, ZoomIn } from 'lucide-react';
 import FooterShadowFlow from '../components/FooterShadowFlow';
+import { createLowlight, all } from 'lowlight';
 
 interface PublicDocumentViewerPageProps {
   documentId: string;
@@ -160,10 +161,90 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
           });
         }
       }, 100);
-      
+
       return () => clearTimeout(timer);
     }
   }, [document?.content]);
+
+  // Aplicar syntax highlighting aos code blocks
+  useEffect(() => {
+    if (document?.content) {
+      console.log('🎨 useEffect de syntax highlighting executado');
+      const timer = setTimeout(() => {
+        const contentContainer = window.document.querySelector('.public-document-content');
+        console.log('🎨 Container encontrado:', !!contentContainer);
+        if (contentContainer) {
+          const codeBlocks = contentContainer.querySelectorAll('pre code');
+          console.log('🎨 Code blocks encontrados:', codeBlocks.length);
+          const lowlight = createLowlight(all);
+
+          codeBlocks.forEach((codeBlock, index) => {
+            const code = codeBlock.textContent || '';
+            console.log(`🎨 Code block ${index}:`, code.substring(0, 50) + '...');
+            if (code.trim()) {
+              try {
+                // Detectar se é XML baseado em padrões comuns
+                const isXML = /^<\?xml|xmlns[:=]|<[a-z]+:[a-z]+|<soap:|<xsd:|<xs:/i.test(code);
+
+                let result;
+                if (isXML) {
+                  // Forçar highlighting de XML
+                  console.log(`🎨 Code block ${index}: XML detectado por padrão, forçando highlight XML`);
+                  result = lowlight.highlight('xml', code);
+                  result.data = { language: 'xml' }; // Adicionar metadata
+                } else {
+                  // Detectar a linguagem automaticamente
+                  result = lowlight.highlightAuto(code);
+                }
+
+                console.log(`🎨 Linguagem detectada para block ${index}:`, result.data?.language || 'desconhecida');
+
+                // Na versão 3 do lowlight, a propriedade é 'children', não 'value'
+                const nodes = result.children || [];
+                console.log(`🎨 Nodes gerados:`, nodes.length);
+
+                // Aplicar o HTML com as classes de highlighting
+                const highlightedHtml = nodes
+                  .map((node: any) => {
+                    if (node.type === 'element') {
+                      const classes = node.properties?.className?.join(' ') || '';
+                      return `<span class="${classes}">${escapeHtml(nodeToText(node))}</span>`;
+                    }
+                    return escapeHtml(node.value || '');
+                  })
+                  .join('');
+
+                console.log(`🎨 HTML gerado (primeiros 200 chars):`, highlightedHtml.substring(0, 200));
+                codeBlock.innerHTML = highlightedHtml;
+                console.log(`🎨 innerHTML aplicado ao block ${index}`);
+              } catch (error) {
+                console.error('❌ Erro ao aplicar syntax highlighting:', error);
+              }
+            }
+          });
+        }
+      }, 150);
+
+      return () => clearTimeout(timer);
+    }
+  }, [document?.content]);
+
+  // Helper functions para processar os nodes do lowlight
+  function nodeToText(node: any): string {
+    if (node.type === 'text') {
+      return node.value;
+    }
+    if (node.children) {
+      return node.children.map(nodeToText).join('');
+    }
+    return '';
+  }
+
+  function escapeHtml(text: string): string {
+    const div = window.document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
 
   useEffect(() => {
     // Evitar duplo carregamento do mesmo documento
@@ -454,21 +535,126 @@ const PublicDocumentViewerPage = ({ documentId, onClose }: PublicDocumentViewerP
               border-radius: 0 8px 8px 0 !important;
             }
             
-            .public-document-content code {
+            /* Code inline (fora de pre) */
+            .public-document-content :not(pre) > code {
               background: #f7fafc !important;
               padding: 0.2rem 0.4rem !important;
               border-radius: 4px !important;
               font-family: 'Courier New', monospace !important;
+              color: #e53e3e !important;
             }
-            
+
+            /* Code blocks - NÃO sobrescrever estilos do syntax highlighting */
             .public-document-content pre {
-              background: #2d3748 !important;
-              color: #fff !important;
-              padding: 1rem !important;
+              margin: 1.5rem 0 !important;
               border-radius: 8px !important;
-              overflow-x: auto !important;
+              background-color: #1e1e1e !important;
+              padding: 1.5rem !important;
+              color: #d4d4d4 !important;
+              font-family: 'Courier New', monospace !important;
+              font-size: 14px !important;
+              line-height: 1.6 !important;
+              white-space: pre-wrap !important;
+              word-wrap: break-word !important;
+              overflow-wrap: break-word !important;
             }
-            
+
+            /* Code dentro de pre - permitir que o syntax highlighting funcione */
+            .public-document-content pre code {
+              background: transparent !important;
+              padding: 0 !important;
+              border-radius: 0 !important;
+              color: inherit !important;
+            }
+
+            /* Syntax highlighting colors - VS Code Dark+ theme */
+            .public-document-content .hljs-comment,
+            .public-document-content .hljs-quote {
+              color: #6a9955 !important;
+              font-style: italic !important;
+            }
+
+            .public-document-content .hljs-keyword,
+            .public-document-content .hljs-selector-tag,
+            .public-document-content .hljs-literal,
+            .public-document-content .hljs-type {
+              color: #569cd6 !important;
+            }
+
+            .public-document-content .hljs-string,
+            .public-document-content .hljs-doctag {
+              color: #ce9178 !important;
+            }
+
+            .public-document-content .hljs-title,
+            .public-document-content .hljs-section,
+            .public-document-content .hljs-selector-id {
+              color: #dcdcaa !important;
+              font-weight: bold !important;
+            }
+
+            .public-document-content .hljs-subst {
+              color: #d4d4d4 !important;
+            }
+
+            .public-document-content .hljs-tag,
+            .public-document-content .hljs-name,
+            .public-document-content .hljs-attr {
+              color: #9cdcfe !important;
+            }
+
+            .public-document-content .hljs-attribute,
+            .public-document-content .hljs-variable,
+            .public-document-content .hljs-template-variable,
+            .public-document-content .hljs-class .hljs-title {
+              color: #4ec9b0 !important;
+            }
+
+            .public-document-content .hljs-regexp,
+            .public-document-content .hljs-link {
+              color: #d16969 !important;
+            }
+
+            .public-document-content .hljs-symbol,
+            .public-document-content .hljs-bullet,
+            .public-document-content .hljs-built_in,
+            .public-document-content .hljs-builtin-name {
+              color: #4fc1ff !important;
+            }
+
+            .public-document-content .hljs-number {
+              color: #b5cea8 !important;
+            }
+
+            .public-document-content .hljs-meta {
+              color: #808080 !important;
+            }
+
+            .public-document-content .hljs-deletion {
+              color: #f44747 !important;
+            }
+
+            .public-document-content .hljs-addition {
+              color: #89d185 !important;
+            }
+
+            .public-document-content .hljs-emphasis {
+              font-style: italic !important;
+            }
+
+            .public-document-content .hljs-strong {
+              font-weight: bold !important;
+            }
+
+            .public-document-content .hljs-function,
+            .public-document-content .hljs-params {
+              color: #dcdcaa !important;
+            }
+
+            .public-document-content .hljs-class {
+              color: #4ec9b0 !important;
+            }
+
             .public-document-content a { 
               color: #3182ce !important; 
               text-decoration: none !important; 

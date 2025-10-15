@@ -1,7 +1,7 @@
 // pages/HtmlDocument.tsx - Editor de Documentos HTML Ricos
 import React, { useState, useRef, useEffect, startTransition } from 'react';
 import { createPortal } from 'react-dom';
-import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2, Link, LinkIcon, ChevronDown, EyeOff, ArrowLeft, FolderPlus, Folder, FolderOpen, Edit3, X } from 'lucide-react';
+import { Save, FileText, Image as ImageIcon, Video, Wand2, Upload, Eye, Download, Share2, Settings, Bold, Italic, Underline as UnderlineIcon, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Type, Palette, HelpCircle, MoreVertical, Trash2, Link, LinkIcon, ChevronDown, EyeOff, ArrowLeft, FolderPlus, Folder, FolderOpen, Edit3, X, Code } from 'lucide-react';
 import HtmlDocumentCard from '../components/HtmlDocumentCard';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
@@ -30,6 +30,11 @@ import { EnhancedVideo } from '../extensions/EnhancedVideoExtension';
 import CustomPromptHelpModal from '../components/CustomPromptHelpModal';
 import HtmlDocumentViewerModal from '../components/HtmlDocumentViewerModal';
 import ShareDocumentModal from '../components/ShareDocumentModal';
+import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
+import { createLowlight, all } from 'lowlight';
+
+// Configurar lowlight com todas as linguagens suportadas
+const lowlight = createLowlight(all);
 
 interface HtmlDocumentProps {
   onPublishDocument?: (document: HtmlDocumentDetailed) => void;
@@ -256,6 +261,7 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
         bulletList: false,
         orderedList: false,
         listItem: false,
+        codeBlock: false, // Desabilitar para usar CodeBlockLowlight
         heading: {
           levels: [1, 2, 3, 4, 5, 6],
         },
@@ -298,6 +304,13 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
         },
         protocols: ['http', 'https', 'mailto'],
       }),
+      // Code Block com syntax highlighting
+      CodeBlockLowlight.configure({
+        lowlight,
+        HTMLAttributes: {
+          class: 'code-block-container',
+        },
+      }),
       // Extensões melhoradas para mídia com controles avançados - no final para prioridade
       EnhancedImage.configure({
         allowResize: true,
@@ -315,6 +328,24 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
     editorProps: {
       attributes: {
         class: 'prose prose-lg max-w-none focus:outline-none min-h-[500px] p-4 tiptap-editor',
+      },
+      handleKeyDown: (view, event) => {
+        // Capturar Tab dentro de code blocks
+        if (event.key === 'Tab' && !event.shiftKey) {
+          const { state } = view;
+          const { $from } = state.selection;
+
+          // Verificar se estamos dentro de um code block
+          if ($from.parent.type.name === 'codeBlock') {
+            event.preventDefault();
+
+            // Inserir um tab (4 espaços)
+            const tr = state.tr.insertText('    ');
+            view.dispatch(tr);
+            return true;
+          }
+        }
+        return false;
       },
     },
   });
@@ -375,14 +406,15 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
 
   // Sincronizar currentDocument com editor quando ambos estão disponíveis
   useEffect(() => {
-    if (editor && currentDocument && currentDocument.content && currentDocument.id) {
+    if (editor && currentDocument && currentDocument.content && currentDocument.id && isEditing) {
       startTransition(() => {
         setTimeout(() => {
+          // Forçar atualização do conteúdo sempre que entramos em modo de edição
           editor.commands.setContent(currentDocument.content);
         }, 150);
       });
     }
-  }, [editor, currentDocument?.id]); // Use ID instead of content to avoid loops
+  }, [editor, currentDocument?.id, isEditing]); // Adicionar isEditing para detectar quando entramos em modo de edição
 
   // Fechar dropdowns quando clicar fora
   useEffect(() => {
@@ -2984,6 +3016,37 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
               </button>
             </div>
 
+            {/* Grupo 2.5: Listas e Código */}
+            <div className="flex items-center border border-gray-300 rounded-lg overflow-hidden">
+              <button
+                onClick={() => editor?.chain().focus().toggleBulletList().run()}
+                className={`px-3 py-2 border-r border-gray-300 hover:bg-gray-100 transition-colors ${
+                  editor?.isActive('bulletList') ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                }`}
+                title="Lista com marcadores"
+              >
+                <List size={16} />
+              </button>
+              <button
+                onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+                className={`px-3 py-2 border-r border-gray-300 hover:bg-gray-100 transition-colors ${
+                  editor?.isActive('orderedList') ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                }`}
+                title="Lista numerada"
+              >
+                <ListOrdered size={16} />
+              </button>
+              <button
+                onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
+                className={`px-3 py-2 hover:bg-gray-100 transition-colors ${
+                  editor?.isActive('codeBlock') ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                }`}
+                title="Bloco de código"
+              >
+                <Code size={16} />
+              </button>
+            </div>
+
             {/* Grupo 3: Ações Rápidas */}
             <div className="flex items-center space-x-2">
               {/* Botão Link */}
@@ -3295,6 +3358,16 @@ const HtmlDocument: React.FC<HtmlDocumentProps> = ({
                           title="Lista numerada"
                         >
                           <ListOrdered size={16} />
+                        </button>
+
+                        <button
+                          onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+                          className={`p-2 rounded hover:bg-gray-100 ${
+                            editor.isActive('codeBlock') ? 'bg-blue-100 text-blue-700' : 'text-gray-600'
+                          }`}
+                          title="Bloco de código"
+                        >
+                          <Code size={16} />
                         </button>
                       </div>
                       

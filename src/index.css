@@ -171,3 +171,208 @@ div[style*="position: fixed"] * {
   box-shadow: none !important;
   outline: none !important;
 }
+
+/* Estilos para Code Block no editor TipTap (durante edição) */
+.ProseMirror pre,
+.tiptap-editor pre,
+.prose pre {
+  background-color: #1e1e1e !important;
+  color: #d4d4d4 !important;
+  padding: 1.5rem !important;
+  border-radius: 8px !important;
+  font-family: 'Courier New', Courier, monospace !important;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  white-space: pre-wrap !important;
+  word-wrap: break-word !important;
+  overflow-wrap: break-word !important;
+  overflow-x: auto;
+  margin: 1.5rem 0 !important;
+}
+
+.ProseMirror pre code,
+.tiptap-editor pre code,
+.prose pre code {
+  background-color: transparent !important;
+  color: inherit !important;
+  padding: 0 !important;
+  font-family: inherit !important;
+  white-space: pre-wrap !important;
+  word-wrap: break-word !important;
+  overflow-wrap: break-word !important;
+}
+
+/* Estilos para Code Block com Syntax Highlighting */
+.code-block-container {
+  background-color: #1e1e1e;
+  border-radius: 8px;
+  margin: 1.5rem 0;
+  overflow: hidden;
+  font-family: 'Courier New', Courier, monospace;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.code-block-container pre {
+  margin: 0;
+  padding: 1.5rem;
+  background-color: #1e1e1e;
+  color: #d4d4d4;
+  font-size: 14px;
+  line-height: 1.6;
+  tab-size: 4;
+  white-space: pre-wrap;       /* Quebra linhas longas automaticamente */
+  word-wrap: break-word;       /* Quebra palavras muito longas */
+  overflow-wrap: break-word;   /* Fallback para navegadores antigos */
+}
+
+.code-block-container code {
+  background-color: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-family: 'Courier New', Courier, monospace;
+  color: #d4d4d4;
+}
+
+/* Syntax highlighting colors - VS Code Dark+ theme */
+.code-block-container .hljs-comment,
+.code-block-container .hljs-quote {
+  color: #6a9955;
+  font-style: italic;
+}
+
+.code-block-container .hljs-keyword,
+.code-block-container .hljs-selector-tag,
+.code-block-container .hljs-literal,
+.code-block-container .hljs-type {
+  color: #569cd6;
+}
+
+.code-block-container .hljs-string,
+.code-block-container .hljs-doctag {
+  color: #ce9178;
+}
+
+.code-block-container .hljs-title,
+.code-block-container .hljs-section,
+.code-block-container .hljs-selector-id {
+  color: #dcdcaa;
+  font-weight: bold;
+}
+
+.code-block-container .hljs-subst {
+  color: #d4d4d4;
+}
+
+.code-block-container .hljs-tag,
+.code-block-container .hljs-name,
+.code-block-container .hljs-attr {
+  color: #9cdcfe;
+}
+
+.code-block-container .hljs-attribute,
+.code-block-container .hljs-variable,
+.code-block-container .hljs-template-variable,
+.code-block-container .hljs-class .hljs-title {
+  color: #4ec9b0;
+}
+
+.code-block-container .hljs-regexp,
+.code-block-container .hljs-link {
+  color: #d16969;
+}
+
+.code-block-container .hljs-symbol,
+.code-block-container .hljs-bullet,
+.code-block-container .hljs-built_in,
+.code-block-container .hljs-builtin-name {
+  color: #4fc1ff;
+}
+
+.code-block-container .hljs-number {
+  color: #b5cea8;
+}
+
+.code-block-container .hljs-meta {
+  color: #808080;
+}
+
+.code-block-container .hljs-deletion {
+  color: #f44747;
+}
+
+.code-block-container .hljs-addition {
+  color: #89d185;
+}
+
+.code-block-container .hljs-emphasis {
+  font-style: italic;
+}
+
+.code-block-container .hljs-strong {
+  font-weight: bold;
+}
+
+.code-block-container .hljs-function,
+.code-block-container .hljs-params {
+  color: #dcdcaa;
+}
+
+.code-block-container .hljs-class {
+  color: #4ec9b0;
+}
+
+/* Scrollbar personalizada para o code block */
+.code-block-container pre::-webkit-scrollbar {
+  height: 8px;
+}
+
+.code-block-container pre::-webkit-scrollbar-track {
+  background: #2d2d2d;
+  border-radius: 4px;
+}
+
+.code-block-container pre::-webkit-scrollbar-thumb {
+  background: #4a4a4a;
+  border-radius: 4px;
+}
+
+.code-block-container pre::-webkit-scrollbar-thumb:hover {
+  background: #5a5a5a;
+}
+
+/* Indicador de linguagem opcional */
+.code-block-container::before {
+  content: attr(data-language);
+  display: block;
+  padding: 0.5rem 1rem;
+  background-color: #2d2d2d;
+  color: #858585;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Remover o indicador se não houver linguagem definida */
+.code-block-container:not([data-language])::before {
+  display: none;
+}
+
+/* Estilo para seleção de texto dentro do code block */
+.code-block-container ::selection {
+  background-color: #264f78;
+  color: #ffffff;
+}
+
+/* Responsividade para telas menores */
+@media (max-width: 768px) {
+  .code-block-container {
+    margin: 1rem 0;
+    border-radius: 6px;
+  }
+
+  .code-block-container pre {
+    padding: 1rem;
+    font-size: 13px;
+  }
+}
