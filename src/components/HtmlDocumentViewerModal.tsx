@@ -180,19 +180,8 @@ const HtmlDocumentViewerModal = ({ viewingDocument, onClose }: HtmlDocumentViewe
             console.log(`🎨 [MODAL] Code block ${index}:`, code.substring(0, 50) + '...');
             if (code.trim()) {
               try {
-                // Detectar se é XML baseado em padrões comuns
-                const isXML = /^<\?xml|xmlns[:=]|<[a-z]+:[a-z]+|<soap:|<xsd:|<xs:/i.test(code);
-
-                let result;
-                if (isXML) {
-                  // Forçar highlighting de XML
-                  console.log(`🎨 [MODAL] Code block ${index}: XML detectado por padrão, forçando highlight XML`);
-                  result = lowlight.highlight('xml', code);
-                  result.data = { language: 'xml' }; // Adicionar metadata
-                } else {
-                  // Detectar a linguagem automaticamente
-                  result = lowlight.highlightAuto(code);
-                }
+                // Detectar a linguagem automaticamente
+                const result = lowlight.highlightAuto(code);
 
                 console.log(`🎨 [MODAL] Linguagem detectada para block ${index}:`, result.data?.language || 'desconhecida');
 
