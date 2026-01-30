@@ -27,8 +27,9 @@ export const useEdgeUtils = (setEdges: any) => {
         target: params.target,
         sourceHandle: params.sourceHandle || null,
         targetHandle: params.targetHandle || null,
-        type: 'smoothstep',
+        type: 'draggableStep',
         animated: true,
+        reconnectable: true,
         style: { 
           stroke: '#374151', 
           strokeWidth: 2,

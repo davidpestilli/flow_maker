@@ -114,7 +114,7 @@ export class FlowFallbacks {
         target: "square-1",
         sourceHandle: sourceHandle,
         targetHandle: targetHandle,
-        type: "smoothstep",
+        type: "draggableStep",
         animated: false,
         style: { stroke: "#374151", strokeWidth: 2 },
         markerEnd: { type: "arrowclosed", width: 20, height: 20, color: "#374151" }
@@ -125,7 +125,7 @@ export class FlowFallbacks {
         target: "ellipse-2",
         sourceHandle: sourceHandle,
         targetHandle: targetHandle,
-        type: "smoothstep",
+        type: "draggableStep",
         animated: false,
         style: { stroke: "#374151", strokeWidth: 2 },
         markerEnd: { type: "arrowclosed", width: 20, height: 20, color: "#374151" }

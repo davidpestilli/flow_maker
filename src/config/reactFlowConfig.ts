@@ -10,7 +10,7 @@ export const edgeTypes = {
 // Configurações padrão para ReactFlow
 export const defaultEdgeOptions = {
   animated: false, // Será definido individualmente
-  type: 'smoothstep',
+  type: 'draggableStep',
   zIndex: 5,
   style: { 
     stroke: '#374151', 

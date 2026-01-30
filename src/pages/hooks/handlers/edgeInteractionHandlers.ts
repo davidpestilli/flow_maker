@@ -68,33 +68,46 @@ export const useEdgeInteractionHandlers = (
     );
     
     setEdges((eds: Edge[]) =>
-      eds.map((e) => ({
-        ...e,
-        selected: e.id === edge.id,
-        type: e.id === edge.id ? e.type : (e.data?.originalType || e.type || 'smoothstep'),
-        animated: e.id === edge.id ? e.animated : (e.data?.originalAnimated !== undefined ? e.data.originalAnimated : e.animated),
-        style: {
-          ...e.style,
-          stroke: e.id === edge.id ? '#3b82f6' : (e.data?.originalStroke || e.style?.stroke || '#374151'),
-          strokeWidth: e.id === edge.id ? 4 : (e.data?.originalStrokeWidth || e.style?.strokeWidth || 2),
-          opacity: e.id === edge.id ? e.style?.opacity : (e.data?.originalOpacity || e.style?.opacity || 1),
-        },
-        markerEnd: e.markerEnd ? 
-          (typeof e.markerEnd === 'object' ? {
-            ...e.markerEnd,
-            color: e.id === edge.id ? '#3b82f6' : (e.data?.originalStroke || e.style?.stroke || '#374151'),
-          } : e.markerEnd)
-          : e.markerEnd,
-        markerStart: e.markerStart ? 
-          (typeof e.markerStart === 'object' ? {
-            ...e.markerStart,
-            color: e.id === edge.id ? '#3b82f6' : (e.data?.originalStroke || e.style?.stroke || '#374151'),
-          } : e.markerStart)
-          : e.markerStart,
-        labelStyle: e.id === edge.id ? 
-          e.labelStyle : 
-          (e.data?.originalLabelStyle || e.labelStyle || { fill: '#374151' }),
-      }))
+      eds.map((e) => {
+        const isSelected = e.id === edge.id;
+        // Se a edge tem controlPoints, mantém como draggableStep para preservar a forma
+        const hasControlPoints = e.data?.controlPoints && e.data.controlPoints.length > 0;
+        const shouldBeDraggable = isSelected || hasControlPoints;
+
+        return {
+          ...e,
+          selected: isSelected,
+          type: shouldBeDraggable ? 'draggableStep' : (e.data?.originalType || e.type || 'smoothstep'),
+          data: {
+            ...e.data,
+            controlPoints: e.data?.controlPoints || [],
+            canBeDragged: shouldBeDraggable,
+            originalType: e.data?.originalType || (e.type !== 'draggableStep' ? e.type : 'smoothstep')
+          },
+          animated: isSelected ? e.animated : (e.data?.originalAnimated !== undefined ? e.data.originalAnimated : e.animated),
+          style: {
+            ...e.style,
+            stroke: isSelected ? '#3b82f6' : (e.data?.originalStroke || e.style?.stroke || '#374151'),
+            strokeWidth: isSelected ? 4 : (e.data?.originalStrokeWidth || e.style?.strokeWidth || 2),
+            opacity: isSelected ? e.style?.opacity : (e.data?.originalOpacity || e.style?.opacity || 1),
+          },
+          markerEnd: e.markerEnd ? 
+            (typeof e.markerEnd === 'object' ? {
+              ...e.markerEnd,
+              color: isSelected ? '#3b82f6' : (e.data?.originalStroke || e.style?.stroke || '#374151'),
+            } : e.markerEnd)
+            : e.markerEnd,
+          markerStart: e.markerStart ? 
+            (typeof e.markerStart === 'object' ? {
+              ...e.markerStart,
+              color: isSelected ? '#3b82f6' : (e.data?.originalStroke || e.style?.stroke || '#374151'),
+            } : e.markerStart)
+            : e.markerStart,
+          labelStyle: isSelected ? 
+            e.labelStyle : 
+            (e.data?.originalLabelStyle || e.labelStyle || { fill: '#374151' }),
+        };
+      })
     );
   }, [detachableMode, draggedEdge, setEdges, onNodeSelect, onEdgeSelect, setNodes, setDraggedEdge, setOriginalEdge, setMousePosition]);
 

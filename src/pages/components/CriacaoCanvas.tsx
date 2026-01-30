@@ -8,7 +8,9 @@ import ReactFlow, {
   useNodesState,
   useEdgesState,
   ConnectionMode,
+  reconnectEdge,
 } from "reactflow";
+import type { Connection } from "reactflow";
 import type { Node, Edge } from "reactflow";
 
 import { SelectionBox } from '../../components/SelectionBox';
@@ -258,6 +260,17 @@ export const CriacaoCanvas = ({
     handleDrop(event, project, setNodes);
   }, [handleDrop, project, setNodes, addToHistory]);
 
+  // Handler para reconexão nativa de edges (arrastar extremidades)
+  const onReconnect = useCallback(
+    (oldEdge: Edge, newConnection: Connection) => {
+      // Adicionar ao histórico antes da reconexão
+      addToHistory();
+      // Usar reconnectEdge do ReactFlow para atualizar a edge
+      setEdges((edges) => reconnectEdge(oldEdge, newConnection, edges));
+    },
+    [setEdges, addToHistory]
+  );
+
   // Event listeners para seleção por área
   useEffect(() => {
     const handleMouseMove = (event: MouseEvent) => {
@@ -310,6 +323,9 @@ export const CriacaoCanvas = ({
         elementsSelectable={true}
         nodesConnectable={true}
         edgesUpdatable={true}
+        edgesReconnectable={true}
+        reconnectRadius={15}
+        onReconnect={onReconnect}
         snapToGrid={true}
         snapGrid={[15, 15]}
         defaultEdgeOptions={{

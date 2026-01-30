@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import FooterShadowFlow from './FooterShadowFlow';
 
 export const SimpleLoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -110,13 +109,6 @@ export const SimpleLoginPage: React.FC = () => {
           </form>
         </div>
 
-        {/* Footer ShadowFlow */}
-        <FooterShadowFlow 
-          projectName="FlowMaker" 
-          techStack={["React", "TypeScript", "Supabase", "TipTap", "ReactFlow"]}
-          showTechStack={true}
-          className="mt-6"
-        />
       </div>
     </div>
   );

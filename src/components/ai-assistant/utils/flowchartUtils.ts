@@ -120,7 +120,7 @@ export const createDefaultFlowchart = (prompt: string, direction: 'horizontal' |
       target: 'square-1',
       sourceHandle: inicioHandles.sourceHandle,
       targetHandle: processoHandles.targetHandle,
-      type: 'smoothstep',  // ✅ Padrão do flow maker
+      type: 'draggableStep',  // ✅ Padrão editável
       animated: false,
       style: {
         stroke: '#374151',  // ✅ Cor padrão do flow maker
@@ -139,7 +139,7 @@ export const createDefaultFlowchart = (prompt: string, direction: 'horizontal' |
       target: 'ellipse-2',
       sourceHandle: processoHandles.sourceHandle,
       targetHandle: fimHandles.targetHandle,
-      type: 'smoothstep',
+      type: 'draggableStep',
       animated: false,
       style: {
         stroke: '#374151',

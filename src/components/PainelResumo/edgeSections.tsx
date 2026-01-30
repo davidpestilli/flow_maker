@@ -279,77 +279,35 @@ export const renderEdgeAppearanceSection = (props: SectionProps) => (
   </div>
 );
 
-// Renderizar seção de ações
+// Renderizar seção de ações (dicas de uso)
 export const renderEdgeActionsSection = (props: SectionProps) => (
   <div>
     <SectionHeader
-      title="Ações"
-      icon="⚡"
+      title="Dicas"
+      icon="💡"
       isExpanded={props.expandedEdgeGroups.actions}
       onClick={() => props.toggleEdgeGroup('actions')}
     />
     {props.expandedEdgeGroups.actions && (
       <div className="mt-2 pl-2 space-y-2">
-        {/* Controles de Arrastar */}
-        {props.edgeData.type !== "draggableStep" ? (
-          <button
-            onClick={() => props.updateEdgeData({ type: "draggableStep" })}
-            className="w-full px-3 py-2 bg-blue-500 text-white text-sm rounded hover:bg-blue-600"
-          >
-            ⚡ Tornar Arrastável
-          </button>
-        ) : (
-          <button
-            onClick={() => props.updateEdgeData({ type: "smoothstep" })}
-            className="w-full px-3 py-2 bg-gray-500 text-white text-sm rounded hover:bg-gray-600"
-          >
-            📌 Tornar Estática
-          </button>
-        )}
-
-        {/* Botões de Reconexão com Ícones Direcionais */}
-        {props.setDetachableMode && (
-          <div className="space-y-2">
-            <button
-              onClick={() => {
-                if (props.detachableMode) {
-                  props.setDetachableMode!(false);
-                  if (props.onCancelDetachableOperation) {
-                    props.onCancelDetachableOperation();
-                  }
-                } else if (props.activateReconnectionMode && props.selectedEdge) {
-                  props.activateReconnectionMode(ReconnectionMode.SOURCE, props.selectedEdge.id);
-                }
-              }}
-              className={`w-full px-3 py-2 text-white text-sm rounded ${
-                props.detachableMode 
-                  ? 'bg-green-500 hover:bg-green-600' 
-                  : 'bg-blue-500 hover:bg-blue-600'
-              }`}
-            >
-              ⬅️ Reconectar Origem
-            </button>
-            <button
-              onClick={() => {
-                if (props.detachableMode) {
-                  props.setDetachableMode!(false);
-                  if (props.onCancelDetachableOperation) {
-                    props.onCancelDetachableOperation();
-                  }
-                } else if (props.activateReconnectionMode && props.selectedEdge) {
-                  props.activateReconnectionMode(ReconnectionMode.TARGET, props.selectedEdge.id);
-                }
-              }}
-              className={`w-full px-3 py-2 text-white text-sm rounded ${
-                props.detachableMode 
-                  ? 'bg-green-500 hover:bg-green-600' 
-                  : 'bg-purple-500 hover:bg-purple-600'
-              }`}
-            >
-              ➡️ Reconectar Destino
-            </button>
-          </div>
-        )}
+        <div className="text-xs text-gray-600 space-y-2">
+          <p className="flex items-start gap-2">
+            <span>🔗</span>
+            <span>Arraste as extremidades para reconectar</span>
+          </p>
+          <p className="flex items-start gap-2">
+            <span>📍</span>
+            <span>Clique na linha para adicionar pontos de controle</span>
+          </p>
+          <p className="flex items-start gap-2">
+            <span>✋</span>
+            <span>Arraste os pontos roxos para criar curvas</span>
+          </p>
+          <p className="flex items-start gap-2">
+            <span>🗑️</span>
+            <span>Duplo clique no ponto para removê-lo</span>
+          </p>
+        </div>
       </div>
     )}
   </div>

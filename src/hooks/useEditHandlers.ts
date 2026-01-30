@@ -28,7 +28,7 @@ export const useEditHandlers = ({
         const newEdge = {
           ...params,
           id: 'id' in params ? params.id : `edge-${Date.now()}`,
-          type: 'smoothstep',
+          type: 'draggableStep',
           zIndex: 5, // ← ADICIONAR Z-INDEX AQUI
           style: { 
             stroke: '#374151', 

@@ -39,27 +39,36 @@ export const useCanvasInteractionHandlers = (
     
     // Desselecionar todos os edges e restaurar propriedades originais
     setEdges((eds: Edge[]) =>
-      eds.map((edge) => ({
-        ...edge,
-        selected: false,
-        type: edge.data?.originalType || edge.type || 'smoothstep',
-        animated: edge.data?.originalAnimated !== undefined ? edge.data.originalAnimated : edge.animated,
-        style: {
-          ...edge.style,
-          stroke: edge.data?.originalStroke || edge.style?.stroke || '#374151',
-          strokeWidth: edge.data?.originalStrokeWidth || edge.style?.strokeWidth || 2,
-          opacity: edge.data?.originalOpacity || edge.style?.opacity || 1,
-        },
-        markerEnd: edge.markerEnd && typeof edge.markerEnd === 'object' ? {
-          ...edge.markerEnd,
-          color: edge.data?.originalStroke || edge.style?.stroke || '#374151',
-        } : edge.markerEnd,
-        markerStart: edge.markerStart && typeof edge.markerStart === 'object' ? {
-          ...edge.markerStart,
-          color: edge.data?.originalStroke || edge.style?.stroke || '#374151',
-        } : edge.markerStart,
-        labelStyle: edge.data?.originalLabelStyle || edge.labelStyle || { fill: '#374151' },
-      }))
+      eds.map((edge) => {
+        // Se a edge tem controlPoints, mantém como draggableStep para preservar a forma
+        const hasControlPoints = edge.data?.controlPoints && edge.data.controlPoints.length > 0;
+        
+        return {
+          ...edge,
+          selected: false,
+          type: hasControlPoints ? 'draggableStep' : (edge.data?.originalType || edge.type || 'smoothstep'),
+          data: {
+            ...edge.data,
+            canBeDragged: hasControlPoints
+          },
+          animated: edge.data?.originalAnimated !== undefined ? edge.data.originalAnimated : edge.animated,
+          style: {
+            ...edge.style,
+            stroke: edge.data?.originalStroke || edge.style?.stroke || '#374151',
+            strokeWidth: edge.data?.originalStrokeWidth || edge.style?.strokeWidth || 2,
+            opacity: edge.data?.originalOpacity || edge.style?.opacity || 1,
+          },
+          markerEnd: edge.markerEnd && typeof edge.markerEnd === 'object' ? {
+            ...edge.markerEnd,
+            color: edge.data?.originalStroke || edge.style?.stroke || '#374151',
+          } : edge.markerEnd,
+          markerStart: edge.markerStart && typeof edge.markerStart === 'object' ? {
+            ...edge.markerStart,
+            color: edge.data?.originalStroke || edge.style?.stroke || '#374151',
+          } : edge.markerStart,
+          labelStyle: edge.data?.originalLabelStyle || edge.labelStyle || { fill: '#374151' },
+        };
+      })
     );
   }, [draggedEdge, originalEdge, setEdges, onNodeSelect, onEdgeSelect, setNodes, setDraggedEdge, setOriginalEdge, setHoveredNode]);
 

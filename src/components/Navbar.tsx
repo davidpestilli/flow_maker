@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { UserInfo, LoginButton } from './auth';
+import { History } from 'lucide-react';
+import { ChangelogModal } from './Changelog';
 
 interface NavbarProps {
   activeTab: 'creator' | 'publisher' | 'htmldocument';
@@ -9,14 +11,26 @@ interface NavbarProps {
 
 const Navbar = ({ activeTab, onTabChange }: NavbarProps) => {
   const { user, loading } = useAuth();
+  const [showChangelog, setShowChangelog] = useState(false);
 
   return (
+    <>
     <nav className="w-full bg-gray-800 text-white shadow-md">
       <div className="px-6 py-3 border-b border-gray-700">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold">Flow Creator</h1>
           
           <div className="flex items-center space-x-4">
+            {/* Botão Changelog */}
+            <button
+              onClick={() => setShowChangelog(true)}
+              className="p-2 rounded-lg hover:bg-gray-700 transition-colors group relative"
+              title="Changelog - Novidades"
+            >
+              <History className="w-5 h-5 text-gray-300 group-hover:text-white" />
+              <span className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
+            </button>
+            
             {!loading && (
               user ? (
                 <UserInfo />
@@ -65,6 +79,13 @@ const Navbar = ({ activeTab, onTabChange }: NavbarProps) => {
         </div>
       </div>
     </nav>
+    
+    {/* Modal de Changelog */}
+    <ChangelogModal 
+      isOpen={showChangelog} 
+      onClose={() => setShowChangelog(false)} 
+    />
+    </>
   );
 };
 

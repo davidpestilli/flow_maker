@@ -85,6 +85,12 @@ html, body {
   stroke-width: 3;
 }
 
+/* Área de interação clicável das edges */
+.react-flow__edge-interaction {
+  pointer-events: stroke !important;
+  cursor: crosshair !important;
+}
+
 /* Animação para edge selecionada */
 .react-flow__edge.selected .react-flow__edge-path {
   stroke: #3b82f6;
@@ -140,6 +146,15 @@ html, body {
 
 .react-flow__edge g circle:active {
   cursor: grabbing;
+}
+
+/* Garantir que edges draggableStep recebam eventos de clique */
+.react-flow__edge {
+  pointer-events: visibleStroke;
+}
+
+.react-flow__edge path {
+  pointer-events: stroke;
 }
 
 .parallelogram-node {
