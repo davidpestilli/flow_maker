@@ -57,6 +57,9 @@ const AppContent: React.FC = () => {
   const [reconnectionMode, setReconnectionMode] = useState<ReconnectionMode>(ReconnectionMode.TARGET);
   const [startEdgeDetachingRef, setStartEdgeDetachingRef] = useState<((edgeId: string, mode: ReconnectionMode) => void) | null>(null);
   
+  // =============== REF PARA ADICIONAR FORMAS ===============
+  const [addShapeRef, setAddShapeRef] = useState<((shapeType: string) => void) | null>(null);
+  
   // Função para cancelar operação de reconexão
   const cancelDetachableOperation = () => {
     setDetachableMode(false);
@@ -79,6 +82,18 @@ const AppContent: React.FC = () => {
   // Função para registrar a função de detaching do canvas
   const registerStartEdgeDetaching = (fn: (edgeId: string, mode: ReconnectionMode) => void) => {
     setStartEdgeDetachingRef(() => fn);
+  };
+  
+  // Função para registrar a função de adicionar formas do canvas
+  const registerAddShape = (fn: (shapeType: string) => void) => {
+    setAddShapeRef(() => fn);
+  };
+  
+  // Handler para adicionar forma (chamado pelo Sidebar)
+  const handleAddShape = (shapeType: string) => {
+    if (addShapeRef) {
+      addShapeRef(shapeType);
+    }
   };
 
   // =============== INICIALIZAÇÃO DA APLICAÇÃO ===============
@@ -230,6 +245,7 @@ const AppContent: React.FC = () => {
                   onCancelDetachableOperation={cancelDetachableOperation}
                   activateReconnectionMode={activateReconnectionMode}
                   reconnectionMode={reconnectionMode}
+                  onAddShape={handleAddShape} // NOVO
                 />
               </div>
               
@@ -252,6 +268,7 @@ const AppContent: React.FC = () => {
                   activateReconnectionMode={activateReconnectionMode}
                   reconnectionMode={reconnectionMode}
                   startEdgeDetaching={registerStartEdgeDetaching}
+                  registerAddShape={registerAddShape} // NOVO
                   headerCollapsed={slideControls.headerCollapsed}
                 />
               </div>

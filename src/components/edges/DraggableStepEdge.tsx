@@ -1,17 +1,16 @@
-// src/components/edges/DraggableStepEdge.tsx - Edge ortogonal estilo Draw.io
+// src/components/edges/DraggableStepEdge.tsx - Edge estilo Draw.io com waypoints
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
-import { EdgeLabelRenderer, useReactFlow } from 'reactflow';
+import { EdgeLabelRenderer, useReactFlow, getSmoothStepPath, BaseEdge } from 'reactflow';
 import type { EdgeProps } from 'reactflow';
 
-interface ControlPoint {
+interface Waypoint {
   x: number;
   y: number;
   id: string;
 }
 
 interface DraggableStepEdgeData {
-  controlPoints?: ControlPoint[];
-  isDragging?: boolean;
+  waypoints?: Waypoint[];
   label?: string;
   labelColor?: string;
   labelFontSize?: number;
@@ -30,184 +29,137 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
   sourceY,
   targetX,
   targetY,
+  sourcePosition,
+  targetPosition,
   style = {},
   markerEnd,
   data = {},
   selected
 }) => {
   const { setEdges, screenToFlowPosition } = useReactFlow();
-  const [draggingPointId, setDraggingPointId] = useState<string | null>(null);
-  const [draggingSegmentIndex, setDraggingSegmentIndex] = useState<number | null>(null);
-  const [dragStartPos, setDragStartPos] = useState<{ x: number; y: number } | null>(null);
-  const [hoveredPointId, setHoveredPointId] = useState<string | null>(null);
-  const [hoveredSegmentIndex, setHoveredSegmentIndex] = useState<number | null>(null);
+  const [draggingWaypointId, setDraggingWaypointId] = useState<string | null>(null);
+  const [hoveredWaypointId, setHoveredWaypointId] = useState<string | null>(null);
   
   // Estados para edição inline do label
   const [isEditing, setIsEditing] = useState(false);
   const [editingText, setEditingText] = useState(data.label || '');
   const inputRef = useRef<HTMLInputElement>(null);
   
-  const generatePointId = () => `cp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  const generateId = () => `wp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
   
-  // Pontos de controle
-  const controlPoints: ControlPoint[] = useMemo(() => {
-    return (data.controlPoints || []).map((p: any, i: number) => ({
+  // Waypoints (pontos intermediários)
+  const waypoints: Waypoint[] = useMemo(() => {
+    return (data.waypoints || []).map((p: any, i: number) => ({
       x: p.x,
       y: p.y,
-      id: p.id || `cp-legacy-${i}`
+      id: p.id || `wp-legacy-${i}`
     }));
-  }, [data.controlPoints]);
+  }, [data.waypoints]);
   
-  // Calcula todos os pontos do caminho (source + controle + target)
-  const getAllPoints = useCallback(() => {
-    return [
-      { x: sourceX, y: sourceY, id: 'source' },
-      ...controlPoints,
-      { x: targetX, y: targetY, id: 'target' }
+  // Gera o caminho SVG baseado em waypoints
+  // Se não há waypoints, usa o smoothstep padrão do ReactFlow
+  // Se há waypoints, conecta: source -> waypoints -> target com linhas retas
+  const { edgePath, labelX, labelY } = useMemo(() => {
+    if (waypoints.length === 0) {
+      // Sem waypoints: usar smoothstep padrão
+      const [path, labelX, labelY] = getSmoothStepPath({
+        sourceX,
+        sourceY,
+        sourcePosition,
+        targetX,
+        targetY,
+        targetPosition,
+        borderRadius: 8,
+      });
+      return { edgePath: path, labelX, labelY };
+    }
+    
+    // Com waypoints: criar caminho com linhas retas passando pelos waypoints
+    let path = `M ${sourceX},${sourceY}`;
+    
+    for (const wp of waypoints) {
+      path += ` L ${wp.x},${wp.y}`;
+    }
+    
+    path += ` L ${targetX},${targetY}`;
+    
+    // Calcular posição do label no meio do caminho
+    const allPoints = [
+      { x: sourceX, y: sourceY },
+      ...waypoints,
+      { x: targetX, y: targetY }
     ];
-  }, [sourceX, sourceY, targetX, targetY, controlPoints]);
-  
-  // Calcula o caminho SVG com linhas RETAS
-  const calculatePath = useCallback((): string => {
-    const points = getAllPoints();
-    if (points.length < 2) return '';
     
-    let path = `M ${points[0].x},${points[0].y}`;
-    for (let i = 1; i < points.length; i++) {
-      path += ` L ${points[i].x},${points[i].y}`;
-    }
-    return path;
-  }, [getAllPoints]);
-  
-  // Calcula os pontos médios de cada segmento
-  const getSegmentMidpoints = useCallback(() => {
-    const points = getAllPoints();
-    const midpoints: { x: number; y: number; segmentIndex: number; isHorizontal: boolean }[] = [];
-    
-    for (let i = 0; i < points.length - 1; i++) {
-      const p1 = points[i];
-      const p2 = points[i + 1];
-      const midX = (p1.x + p2.x) / 2;
-      const midY = (p1.y + p2.y) / 2;
-      
-      const dx = Math.abs(p2.x - p1.x);
-      const dy = Math.abs(p2.y - p1.y);
-      const isHorizontal = dx > dy;
-      
-      midpoints.push({ x: midX, y: midY, segmentIndex: i, isHorizontal });
-    }
-    
-    return midpoints;
-  }, [getAllPoints]);
-  
-  // Calcula posição do label
-  const getLabelPosition = useCallback(() => {
-    const points = getAllPoints();
-    if (points.length === 2) {
-      return { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 };
-    }
-    
+    // Encontrar o ponto médio do caminho total
     let totalLength = 0;
     const segments: { start: any; end: any; length: number }[] = [];
-    for (let i = 0; i < points.length - 1; i++) {
-      const length = Math.sqrt((points[i + 1].x - points[i].x) ** 2 + (points[i + 1].y - points[i].y) ** 2);
-      segments.push({ start: points[i], end: points[i + 1], length });
+    for (let i = 0; i < allPoints.length - 1; i++) {
+      const dx = allPoints[i + 1].x - allPoints[i].x;
+      const dy = allPoints[i + 1].y - allPoints[i].y;
+      const length = Math.sqrt(dx * dx + dy * dy);
+      segments.push({ start: allPoints[i], end: allPoints[i + 1], length });
       totalLength += length;
     }
     
     let targetLength = totalLength / 2;
+    let labelX = (sourceX + targetX) / 2;
+    let labelY = (sourceY + targetY) / 2;
+    
     for (const segment of segments) {
       if (targetLength <= segment.length) {
         const t = targetLength / segment.length;
-        return {
-          x: segment.start.x + t * (segment.end.x - segment.start.x),
-          y: segment.start.y + t * (segment.end.y - segment.start.y)
-        };
+        labelX = segment.start.x + t * (segment.end.x - segment.start.x);
+        labelY = segment.start.y + t * (segment.end.y - segment.start.y);
+        break;
       }
       targetLength -= segment.length;
     }
-    return { x: (sourceX + targetX) / 2, y: (sourceY + targetY) / 2 };
-  }, [getAllPoints, sourceX, sourceY, targetX, targetY]);
+    
+    return { edgePath: path, labelX, labelY };
+  }, [sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, waypoints]);
   
-  const labelPosition = getLabelPosition();
-  const edgePath = calculatePath();
-  const segmentMidpoints = getSegmentMidpoints();
-  
-  const getTextWidth = (text: string, fontSize: number) => text.length * fontSize * 0.6;
-  
-  // Handler para arrastar ponto de controle existente
-  const handlePointMouseDown = useCallback((event: React.MouseEvent, pointId: string) => {
+  // Handler para arrastar waypoint
+  const handleWaypointMouseDown = useCallback((event: React.MouseEvent, waypointId: string) => {
     event.stopPropagation();
     event.preventDefault();
-    setDraggingPointId(pointId);
-    setDraggingSegmentIndex(null);
+    setDraggingWaypointId(waypointId);
     document.body.style.userSelect = 'none';
     document.body.style.cursor = 'grabbing';
   }, []);
   
-  // Handler para arrastar segmento (cria novos pontos perpendiculares)
-  const handleSegmentMouseDown = useCallback((event: React.MouseEvent, segmentIndex: number, isHorizontal: boolean) => {
+  // Handler para duplo clique no waypoint (remover)
+  const handleWaypointDoubleClick = useCallback((event: React.MouseEvent, waypointId: string) => {
     event.stopPropagation();
     event.preventDefault();
-    
-    const flowPos = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-    const points = getAllPoints();
-    const p1 = points[segmentIndex];
-    const p2 = points[segmentIndex + 1];
-    
-    // Criar dois novos pontos para formar um "cotovelo" 
-    const newPoint1Id = generatePointId();
-    const newPoint2Id = generatePointId();
-    
-    // Posição inicial dos novos pontos (no meio do segmento)
-    const midX = (p1.x + p2.x) / 2;
-    const midY = (p1.y + p2.y) / 2;
-    
-    let newPoint1: ControlPoint;
-    let newPoint2: ControlPoint;
-    
-    if (isHorizontal) {
-      // Segmento horizontal: criar dois pontos que podem ser movidos verticalmente
-      newPoint1 = { x: midX - 30, y: midY, id: newPoint1Id };
-      newPoint2 = { x: midX + 30, y: midY, id: newPoint2Id };
-    } else {
-      // Segmento vertical: criar dois pontos que podem ser movidos horizontalmente
-      newPoint1 = { x: midX, y: midY - 30, id: newPoint1Id };
-      newPoint2 = { x: midX, y: midY + 30, id: newPoint2Id };
-    }
-    
-    // Inserir os novos pontos
-    const newControlPoints = [...controlPoints];
-    newControlPoints.splice(segmentIndex, 0, newPoint1, newPoint2);
-    
+    const newWaypoints = waypoints.filter(wp => wp.id !== waypointId);
     setEdges(edges => edges.map(edge =>
-      edge.id === id ? { ...edge, data: { ...edge.data, controlPoints: newControlPoints, isDragging: true } } : edge
+      edge.id === id ? { ...edge, data: { ...edge.data, waypoints: newWaypoints } } : edge
     ));
-    
-    // Guardar informações para o arraste do segmento
-    setDraggingSegmentIndex(segmentIndex);
-    setDragStartPos(flowPos);
-    setDraggingPointId(null);
-    document.body.style.userSelect = 'none';
-    document.body.style.cursor = isHorizontal ? 'ns-resize' : 'ew-resize';
-  }, [id, controlPoints, screenToFlowPosition, getAllPoints, setEdges]);
+  }, [id, waypoints, setEdges]);
   
-  // Handler para criar ponto ao clicar na linha
-  const handleLinePointerDown = useCallback((event: React.PointerEvent) => {
+  // Handler para clique na linha (criar waypoint)
+  const handleEdgeClick = useCallback((event: React.MouseEvent) => {
+    // Só criar waypoint se a edge estiver selecionada
+    if (!selected) return;
+    
     event.stopPropagation();
     event.preventDefault();
-
-    const flowPos = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-    const points = getAllPoints();
     
-    // Encontrar o segmento mais próximo
+    const flowPos = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    
+    // Encontrar em qual segmento inserir o waypoint
+    const allPoints = [
+      { x: sourceX, y: sourceY },
+      ...waypoints,
+      { x: targetX, y: targetY }
+    ];
+    
     let closestSegmentIndex = 0;
     let closestDistance = Infinity;
-    let closestPoint = { x: flowPos.x, y: flowPos.y };
     
-    for (let i = 0; i < points.length - 1; i++) {
-      const p1 = points[i];
-      const p2 = points[i + 1];
+    for (let i = 0; i < allPoints.length - 1; i++) {
+      const p1 = allPoints[i];
+      const p2 = allPoints[i + 1];
       const dx = p2.x - p1.x;
       const dy = p2.y - p1.y;
       const lengthSquared = dx * dx + dy * dy;
@@ -224,101 +176,55 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
       if (distance < closestDistance) {
         closestDistance = distance;
         closestSegmentIndex = i;
-        closestPoint = { x: projX, y: projY };
       }
     }
     
-    if (closestDistance > 50) return;
+    // Criar novo waypoint
+    const newWaypoint: Waypoint = {
+      x: flowPos.x,
+      y: flowPos.y,
+      id: generateId()
+    };
     
-    // Criar um único ponto de controle
-    const newPointId = generatePointId();
-    const newPoint: ControlPoint = { x: closestPoint.x, y: closestPoint.y, id: newPointId };
-    
-    const newControlPoints = [...controlPoints];
-    newControlPoints.splice(closestSegmentIndex, 0, newPoint);
+    const newWaypoints = [...waypoints];
+    newWaypoints.splice(closestSegmentIndex, 0, newWaypoint);
     
     setEdges(edges => edges.map(edge =>
-      edge.id === id ? { ...edge, data: { ...edge.data, controlPoints: newControlPoints, isDragging: true } } : edge
+      edge.id === id ? { ...edge, data: { ...edge.data, waypoints: newWaypoints } } : edge
     ));
-
-    setDraggingPointId(newPointId);
+    
+    // Iniciar arraste do novo waypoint
+    setDraggingWaypointId(newWaypoint.id);
     document.body.style.userSelect = 'none';
     document.body.style.cursor = 'grabbing';
-  }, [id, controlPoints, screenToFlowPosition, getAllPoints, setEdges]);
+  }, [id, selected, waypoints, sourceX, sourceY, targetX, targetY, screenToFlowPosition, setEdges]);
   
-  // Handler para duplo clique em ponto (remover)
-  const handlePointDoubleClick = useCallback((event: React.MouseEvent, pointId: string) => {
-    event.stopPropagation();
-    event.preventDefault();
-    const newControlPoints = controlPoints.filter(p => p.id !== pointId);
-    setEdges(edges => edges.map(edge =>
-      edge.id === id ? { ...edge, data: { ...edge.data, controlPoints: newControlPoints } } : edge
-    ));
-  }, [id, controlPoints, setEdges]);
-  
-  // Handler para movimento do mouse durante arraste
+  // Handler para movimento do mouse durante arraste de waypoint
   const handleMouseMove = useCallback((event: MouseEvent) => {
-    if (!draggingPointId && draggingSegmentIndex === null) return;
+    if (!draggingWaypointId) return;
     
     const flowPos = screenToFlowPosition({ x: event.clientX, y: event.clientY });
     
-    if (draggingPointId) {
-      // Arrastar ponto individual
-      const newControlPoints = controlPoints.map(p =>
-        p.id === draggingPointId ? { ...p, x: flowPos.x, y: flowPos.y } : p
-      );
-      setEdges(edges => edges.map(edge =>
-        edge.id === id ? { ...edge, data: { ...edge.data, controlPoints: newControlPoints, isDragging: true } } : edge
-      ));
-    } else if (draggingSegmentIndex !== null && dragStartPos) {
-      // Arrastar segmento (mover os dois pontos criados)
-      const deltaX = flowPos.x - dragStartPos.x;
-      const deltaY = flowPos.y - dragStartPos.y;
-      
-      // Os dois pontos criados estão nos índices draggingSegmentIndex e draggingSegmentIndex + 1
-      const point1Index = draggingSegmentIndex;
-      const point2Index = draggingSegmentIndex + 1;
-      
-      if (point1Index < controlPoints.length && point2Index < controlPoints.length) {
-        const newControlPoints = controlPoints.map((p, idx) => {
-          if (idx === point1Index || idx === point2Index) {
-            return { ...p, x: p.x + deltaX, y: p.y + deltaY };
-          }
-          return p;
-        });
-        
-        setDragStartPos(flowPos);
-        setEdges(edges => edges.map(edge =>
-          edge.id === id ? { ...edge, data: { ...edge.data, controlPoints: newControlPoints, isDragging: true } } : edge
-        ));
-      }
-    }
-  }, [draggingPointId, draggingSegmentIndex, dragStartPos, id, controlPoints, setEdges, screenToFlowPosition]);
+    const newWaypoints = waypoints.map(wp =>
+      wp.id === draggingWaypointId ? { ...wp, x: flowPos.x, y: flowPos.y } : wp
+    );
+    
+    setEdges(edges => edges.map(edge =>
+      edge.id === id ? { ...edge, data: { ...edge.data, waypoints: newWaypoints } } : edge
+    ));
+  }, [draggingWaypointId, id, waypoints, setEdges, screenToFlowPosition]);
   
   // Handler para soltar o mouse
   const handleMouseUp = useCallback(() => {
-    if (!draggingPointId && draggingSegmentIndex === null) return;
-    setDraggingPointId(null);
-    setDraggingSegmentIndex(null);
-    setDragStartPos(null);
+    if (!draggingWaypointId) return;
+    setDraggingWaypointId(null);
     document.body.style.userSelect = '';
     document.body.style.cursor = '';
-    setEdges(edges => edges.map(edge =>
-      edge.id === id ? { ...edge, data: { ...edge.data, isDragging: false } } : edge
-    ));
-  }, [draggingPointId, draggingSegmentIndex, id, setEdges]);
+  }, [draggingWaypointId]);
   
-  // Handler para hover em segmento
-  const handleSegmentMouseEnter = useCallback((segmentIndex: number) => {
-    setHoveredSegmentIndex(segmentIndex);
-  }, []);
-  
-  const handleSegmentMouseLeave = useCallback(() => {
-    setHoveredSegmentIndex(null);
-  }, []);
-  
+  // Event listeners para drag de waypoints
   useEffect(() => {
-    if (draggingPointId || draggingSegmentIndex !== null) {
+    if (draggingWaypointId) {
       document.addEventListener('mousemove', handleMouseMove);
       document.addEventListener('mouseup', handleMouseUp);
       return () => {
@@ -326,7 +232,7 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
         document.removeEventListener('mouseup', handleMouseUp);
       };
     }
-  }, [draggingPointId, draggingSegmentIndex, handleMouseMove, handleMouseUp]);
+  }, [draggingWaypointId, handleMouseMove, handleMouseUp]);
   
   // Handlers para edição de label
   const handleLabelDoubleClick = useCallback((event: React.MouseEvent) => {
@@ -359,124 +265,109 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
     }
   }, [isEditing]);
   
-  const isDragging = !!draggingPointId || draggingSegmentIndex !== null;
-  const points = getAllPoints();
+  const isDragging = !!draggingWaypointId;
+  const getTextWidth = (text: string, fontSize: number) => text.length * fontSize * 0.6;
   
   return (
-    <g style={{ pointerEvents: 'all' }}>
-      {/* Caminho principal */}
+    <>
+      {/* Área de interação invisível para criar waypoints ao clicar */}
       <path
+        d={edgePath}
+        fill="none"
+        stroke="transparent"
+        strokeWidth={20}
+        strokeLinecap="round"
+        style={{ cursor: selected ? 'crosshair' : 'pointer' }}
+        onClick={handleEdgeClick}
+      />
+      
+      {/* Caminho principal visível */}
+      <BaseEdge
         id={id}
+        path={edgePath}
+        markerEnd={markerEnd}
         style={{
           ...style,
           stroke: selected ? '#3b82f6' : (style.stroke || '#374151'),
-          strokeWidth: selected ? 3 : (style.strokeWidth || 2),
-          fill: 'none',
+          strokeWidth: selected ? 3 : (Number(style.strokeWidth) || 2),
           transition: isDragging ? 'none' : 'stroke 0.2s, stroke-width 0.2s'
         }}
-        className="react-flow__edge-path"
-        d={edgePath}
-        markerEnd={markerEnd}
       />
       
-      {/* Áreas de interação para cada segmento */}
-      {points.map((point, i) => {
-        if (i >= points.length - 1) return null;
-        const nextPoint = points[i + 1];
-        const segmentPath = `M ${point.x},${point.y} L ${nextPoint.x},${nextPoint.y}`;
-        const dx = Math.abs(nextPoint.x - point.x);
-        const dy = Math.abs(nextPoint.y - point.y);
-        const isHorizontal = dx > dy;
-        const isHovered = hoveredSegmentIndex === i;
+      {/* Waypoints (pontos arrastáveis) */}
+      {waypoints.map((wp) => {
+        const isHovered = hoveredWaypointId === wp.id;
+        const isBeingDragged = draggingWaypointId === wp.id;
         
         return (
-          <path
-            key={`segment-${i}`}
-            d={segmentPath}
-            fill="none"
-            stroke={isHovered && selected ? 'rgba(59, 130, 246, 0.3)' : 'transparent'}
-            strokeWidth={25}
-            strokeLinecap="round"
-            style={{ 
-              cursor: selected ? (isHorizontal ? 'ns-resize' : 'ew-resize') : 'pointer',
-              pointerEvents: 'stroke'
-            }}
-            onMouseEnter={() => handleSegmentMouseEnter(i)}
-            onMouseLeave={handleSegmentMouseLeave}
-            onPointerDownCapture={(e) => {
-              if (e.button === 0 && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
-                e.stopPropagation();
-                e.preventDefault();
-                if (selected) {
-                  handleSegmentMouseDown(e as any, i, isHorizontal);
-                } else {
-                  handleLinePointerDown(e);
-                }
-              }
-            }}
-          />
-        );
-      })}
-      
-      {/* Indicadores de ponto médio do segmento (quando selecionado) */}
-      {selected && segmentMidpoints.map((midpoint, i) => {
-        const isHovered = hoveredSegmentIndex === midpoint.segmentIndex;
-        
-        return (
-          <g key={`midpoint-${i}`} style={{ pointerEvents: 'none' }}>
+          <g key={wp.id}>
+            {/* Área de clique maior */}
             <circle
-              cx={midpoint.x}
-              cy={midpoint.y}
-              r={6}
-              fill={isHovered ? '#3b82f6' : 'rgba(59, 130, 246, 0.6)'}
-              stroke="#fff"
-              strokeWidth={2}
-              style={{ 
-                filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.2))',
-                transition: 'fill 0.15s'
-              }}
-            />
-          </g>
-        );
-      })}
-      
-      {/* Pontos de controle (vértices) */}
-      {controlPoints.map((point) => {
-        const isHovered = hoveredPointId === point.id;
-        const isBeingDragged = draggingPointId === point.id;
-        
-        return (
-          <g key={point.id}>
-            <circle
-              cx={point.x} cy={point.y} r={16} fill="transparent"
+              cx={wp.x}
+              cy={wp.y}
+              r={16}
+              fill="transparent"
               style={{ cursor: isBeingDragged ? 'grabbing' : 'grab' }}
-              onMouseDown={(e) => handlePointMouseDown(e, point.id)}
-              onDoubleClick={(e) => handlePointDoubleClick(e, point.id)}
-              onMouseEnter={() => setHoveredPointId(point.id)}
-              onMouseLeave={() => setHoveredPointId(null)}
+              onMouseDown={(e) => handleWaypointMouseDown(e, wp.id)}
+              onDoubleClick={(e) => handleWaypointDoubleClick(e, wp.id)}
+              onMouseEnter={() => setHoveredWaypointId(wp.id)}
+              onMouseLeave={() => setHoveredWaypointId(null)}
             />
+            {/* Círculo externo */}
             <circle
-              cx={point.x} cy={point.y} r={10}
-              fill={isBeingDragged ? 'rgba(59, 130, 246, 0.2)' : 'rgba(6, 182, 212, 0.1)'}
-              stroke={isBeingDragged ? '#3b82f6' : (isHovered ? '#06b6d4' : 'rgba(6, 182, 212, 0.6)')}
+              cx={wp.x}
+              cy={wp.y}
+              r={10}
+              fill={isBeingDragged ? 'rgba(59, 130, 246, 0.2)' : 'rgba(34, 197, 94, 0.1)'}
+              stroke={isBeingDragged ? '#3b82f6' : (isHovered ? '#22c55e' : 'rgba(34, 197, 94, 0.6)')}
               strokeWidth={isHovered || isBeingDragged ? 2 : 1}
               strokeDasharray={isBeingDragged ? 'none' : '3,3'}
               style={{ pointerEvents: 'none', transition: isBeingDragged ? 'none' : 'all 0.15s' }}
             />
+            {/* Círculo interno */}
             <circle
-              cx={point.x} cy={point.y} r={5}
-              fill={isBeingDragged ? '#3b82f6' : (isHovered ? '#0891b2' : '#06b6d4')}
-              stroke="#fff" strokeWidth={2}
-              style={{ pointerEvents: 'none', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.2))', transition: isBeingDragged ? 'none' : 'fill 0.15s' }}
+              cx={wp.x}
+              cy={wp.y}
+              r={5}
+              fill={isBeingDragged ? '#3b82f6' : (isHovered ? '#16a34a' : '#22c55e')}
+              stroke="#fff"
+              strokeWidth={2}
+              style={{ 
+                pointerEvents: 'none', 
+                filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.2))', 
+                transition: isBeingDragged ? 'none' : 'fill 0.15s' 
+              }}
             />
+            {/* Tooltip */}
             {isHovered && !isBeingDragged && (
-              <text x={point.x} y={point.y - 18} textAnchor="middle" fontSize="9" fill="#6b7280" style={{ pointerEvents: 'none' }}>
-                2x clique = remover
+              <text 
+                x={wp.x} 
+                y={wp.y - 18} 
+                textAnchor="middle" 
+                fontSize="9" 
+                fill="#6b7280" 
+                style={{ pointerEvents: 'none', userSelect: 'none' }}
+              >
+                Duplo clique = remover
               </text>
             )}
           </g>
         );
       })}
+      
+      {/* Instrução quando selecionada */}
+      {selected && waypoints.length === 0 && (
+        <text 
+          x={labelX} 
+          y={labelY - 20} 
+          textAnchor="middle" 
+          fontSize="11" 
+          fill="#6b7280"
+          style={{ pointerEvents: 'none', userSelect: 'none' }}
+        >
+          Clique para adicionar pontos
+        </text>
+      )}
       
       {/* Label */}
       {data.label && data.label.length > 0 && !isEditing && (
@@ -488,28 +379,31 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
             const height = fontSize * 1.4;
             return (
               <rect
-                x={labelPosition.x - textWidth / 2 - padding}
-                y={labelPosition.y - height / 2}
+                x={labelX - textWidth / 2 - padding}
+                y={labelY - height / 2}
                 width={textWidth + padding * 2}
                 height={height}
                 fill="rgba(255, 255, 255, 0.95)"
                 stroke="rgba(0,0,0,0.1)"
                 strokeWidth={1}
                 rx={4}
-                style={{ pointerEvents: 'all', cursor: 'pointer' }}
+                style={{ cursor: 'pointer' }}
                 onDoubleClick={handleLabelDoubleClick}
               />
             );
           })()}
           <text
-            x={labelPosition.x} y={labelPosition.y} dy="0.35em"
-            textAnchor="middle" dominantBaseline="central"
+            x={labelX}
+            y={labelY}
+            dy="0.35em"
+            textAnchor="middle"
+            dominantBaseline="central"
             fontSize={data.labelFontSize || 14}
             fill={data.labelColor || '#374151'}
             fontWeight={data.labelBold ? 'bold' : 'normal'}
             fontStyle={data.labelItalic ? 'italic' : 'normal'}
             textDecoration={data.labelUnderline ? 'underline' : 'none'}
-            style={{ pointerEvents: 'all', userSelect: 'none', cursor: 'pointer' }}
+            style={{ userSelect: 'none', cursor: 'pointer' }}
             onDoubleClick={handleLabelDoubleClick}
           >
             {data.label}
@@ -517,12 +411,12 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
         </>
       )}
 
-      {/* Editor inline */}
+      {/* Editor inline de label */}
       {isEditing && (
         <EdgeLabelRenderer>
           <div style={{
             position: 'absolute',
-            transform: `translate(-50%, -50%) translate(${labelPosition.x}px, ${labelPosition.y}px)`,
+            transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
             zIndex: 1000,
             pointerEvents: 'all',
           }}>
@@ -551,7 +445,7 @@ export const DraggableStepEdge: React.FC<DraggableStepEdgeProps> = ({
           </div>
         </EdgeLabelRenderer>
       )}
-    </g>
+    </>
   );
 };
 

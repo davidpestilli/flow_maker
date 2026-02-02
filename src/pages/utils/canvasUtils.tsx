@@ -60,12 +60,11 @@ export const useCanvasUtils = () => {
 
     // Processar edges
     const processedEdges = newEdges.map((edge, index) => {
-      const shouldBeDraggable = edge.type === 'draggableStep' || edge.data?.canBeDragged === true;
-
+      // ✅ Sempre usar smartEdge
       const processedEdge = {
         ...edge,
         id: edge.id || `edge-${Date.now()}-${index}`,
-        type: shouldBeDraggable ? 'draggableStep' : (edge.type || 'smoothstep'),
+        type: 'smartEdge',
         style: {
           stroke: '#b1b1b7',
           strokeWidth: 2,

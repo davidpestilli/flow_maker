@@ -245,6 +245,7 @@ export const renderEdgeAppearanceSection = (props: SectionProps) => (
             <option value="step">Degraus</option>
             <option value="default">Curva Bezier</option>
             <option value="simplebezier">Bezier Simples</option>
+            <option value="smartEdge">🎯 SmartEdge (3 pontos)</option>
           </select>
         </div>
 

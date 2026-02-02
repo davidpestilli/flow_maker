@@ -21,6 +21,8 @@ export interface CriacaoCanvasProps {
   startEdgeDetaching?: (fn: (edgeId: string, mode: ReconnectionMode) => void) => void;
   // Props para controles de slide
   headerCollapsed?: boolean;
+  // NOVO: Callback para registrar função de adicionar formas
+  registerAddShape?: (fn: (shapeType: string) => void) => void;
 }
 
 export interface DetachableConnectionsState {

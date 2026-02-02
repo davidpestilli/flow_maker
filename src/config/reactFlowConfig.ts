@@ -1,16 +1,24 @@
 // config/reactFlowConfig.ts
 import { MarkerType } from 'reactflow';
-import { DraggableStepEdge } from "../components/edges/DraggableStepEdge";
+import { SmartEdge } from "../components/edges/SmartEdge";
 
-// ✅ MOVIDO PARA FORA: edgeTypes estático para evitar warnings
+// ===========================
+// EDGE TYPES
+// ===========================
+
+// ✅ SISTEMA SMARTEDGE PERMANENTE (legado DraggableStepEdge removido)
 export const edgeTypes = {
-  draggableStep: DraggableStepEdge,
+  default: SmartEdge,
+  smartEdge: SmartEdge,
 };
+
+// Tipo de edge padrão para novas conexões
+export const defaultEdgeType = 'smartEdge';
 
 // Configurações padrão para ReactFlow
 export const defaultEdgeOptions = {
   animated: false, // Será definido individualmente
-  type: 'draggableStep',
+  type: defaultEdgeType,
   zIndex: 5,
   style: { 
     stroke: '#374151', 

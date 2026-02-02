@@ -3,6 +3,7 @@ import React, { useCallback } from 'react';
 import type { Node, Edge, OnConnect, Connection } from 'reactflow';
 import { addEdge, MarkerType } from 'reactflow';
 import { ContainerUtils, Z_INDEX_CONFIG } from '../types/containers';
+import { defaultEdgeType } from '../config/reactFlowConfig';
 
 interface UseEditHandlersProps {
   isEditMode: boolean;
@@ -28,7 +29,7 @@ export const useEditHandlers = ({
         const newEdge = {
           ...params,
           id: 'id' in params ? params.id : `edge-${Date.now()}`,
-          type: 'draggableStep',
+          type: defaultEdgeType,
           zIndex: 5, // ← ADICIONAR Z-INDEX AQUI
           style: { 
             stroke: '#374151', 

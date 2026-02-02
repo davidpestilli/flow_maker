@@ -24,7 +24,7 @@ const changelogData: ChangelogEntry[] = [
   },
   {
     version: '1.7.0',
-    date: '29 de Janeiro de 2026',
+    date: '28 de Janeiro de 2026',
     title: 'Blocos de Código e Colagem de Imagens',
     changes: [
       { type: 'feature', description: 'Editor de blocos de código com syntax highlighting estilo VS Code' },
@@ -34,7 +34,7 @@ const changelogData: ChangelogEntry[] = [
   },
   {
     version: '1.6.0',
-    date: '27 de Janeiro de 2026',
+    date: '20 de Janeiro de 2026',
     title: 'Compartilhamento e Download de Documentos',
     changes: [
       { type: 'feature', description: 'Sistema completo de compartilhamento de documentos' },
@@ -45,7 +45,7 @@ const changelogData: ChangelogEntry[] = [
   },
   {
     version: '1.5.0',
-    date: '24 de Janeiro de 2026',
+    date: '10 de Janeiro de 2026',
     title: 'Document Studio',
     changes: [
       { type: 'feature', description: 'Novo Document Studio para criação e gerenciamento de documentos HTML' },
@@ -57,7 +57,7 @@ const changelogData: ChangelogEntry[] = [
   },
   {
     version: '1.4.0',
-    date: '20 de Janeiro de 2026',
+    date: '15 de Dezembro de 2025',
     title: 'Visualização de Imagens e Lightbox',
     changes: [
       { type: 'feature', description: 'Expansão de imagens em lightbox nos visualizadores de documentos' },
@@ -67,7 +67,7 @@ const changelogData: ChangelogEntry[] = [
   },
   {
     version: '1.3.0',
-    date: '15 de Janeiro de 2026',
+    date: '01 de Dezembro de 2025',
     title: 'Modal de Ajuda e Estilos de Texto',
     changes: [
       { type: 'feature', description: 'Modal de ajuda completo para o recurso Custom Prompt' },
@@ -77,7 +77,7 @@ const changelogData: ChangelogEntry[] = [
   },
   {
     version: '1.2.0',
-    date: '10 de Janeiro de 2026',
+    date: '15 de Novembro de 2025',
     title: 'Templates e Formatação Avançada',
     changes: [
       { type: 'feature', description: 'Templates inspiradores para criação de documentos' },
@@ -87,7 +87,7 @@ const changelogData: ChangelogEntry[] = [
   },
   {
     version: '1.1.0',
-    date: '5 de Janeiro de 2026',
+    date: '01 de Novembro de 2025',
     title: 'Interatividade e Subfluxos',
     changes: [
       { type: 'feature', description: 'Nós totalmente clicáveis no Modal Interativo' },
@@ -98,7 +98,7 @@ const changelogData: ChangelogEntry[] = [
   },
   {
     version: '1.0.0',
-    date: '1 de Janeiro de 2026',
+    date: '15 de Outubro de 2025',
     title: 'Lançamento Oficial',
     changes: [
       { type: 'feature', description: 'Editor de fluxogramas com formas variadas (quadrado, círculo, triângulo, losango, paralelogramo)' },
@@ -160,7 +160,7 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center">
+    <div className="fixed inset-0 z-[9999] flex items-start justify-center p-4 sm:p-6">
       {/* Backdrop */}
       <div 
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
@@ -168,7 +168,7 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose 
       />
       
       {/* Modal */}
-      <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col mx-4">
+      <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col mt-4">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
           <div className="flex items-center gap-3">

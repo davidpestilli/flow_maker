@@ -11,6 +11,9 @@ interface InstructionsPanelProps {
   currentHistoryIndex?: number;
   // Props para controles de slide
   headerCollapsed?: boolean;
+  // NOVO: Callbacks para limpar e alinhar conexões
+  onClearConnections?: () => void;
+  onAlignConnections?: () => void;
 }
 
 const InstructionsPanel = ({ 
@@ -23,7 +26,9 @@ const InstructionsPanel = ({
   clipboardType = null,
   historyLength = 0,
   currentHistoryIndex = -1,
-  headerCollapsed = false
+  headerCollapsed = false,
+  onClearConnections, // NOVO
+  onAlignConnections // NOVO
 }: InstructionsPanelProps) => {
   return (
     <>
@@ -145,6 +150,77 @@ const InstructionsPanel = ({
               <li>• <strong>🔗 Clique em conexões</strong> para desacoplar</li>
             )}
           </ul>
+
+          {/* NOVO: Botões de Gerenciamento de Conexões */}
+          {(onClearConnections || onAlignConnections) && (
+            <div className="mt-2 pt-2 border-t border-gray-200">
+              <h4 className="font-semibold text-xs text-gray-700 mb-2">🔗 Gerenciar Conexões:</h4>
+              <div className="flex space-x-2">
+                {onClearConnections && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onClearConnections();
+                    }}
+                    style={{
+                      flex: 1,
+                      padding: '6px 12px',
+                      backgroundColor: '#fee2e2',
+                      color: '#dc2626',
+                      border: '1px solid #fecaca',
+                      borderRadius: '6px',
+                      fontSize: '11px',
+                      fontWeight: '500',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#fecaca';
+                      e.currentTarget.style.borderColor = '#fca5a5';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = '#fee2e2';
+                      e.currentTarget.style.borderColor = '#fecaca';
+                    }}
+                    title="Remover todas as conexões"
+                  >
+                    🔄 Limpar
+                  </button>
+                )}
+                {onAlignConnections && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onAlignConnections();
+                    }}
+                    style={{
+                      flex: 1,
+                      padding: '6px 12px',
+                      backgroundColor: '#dbeafe',
+                      color: '#2563eb',
+                      border: '1px solid #bfdbfe',
+                      borderRadius: '6px',
+                      fontSize: '11px',
+                      fontWeight: '500',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#bfdbfe';
+                      e.currentTarget.style.borderColor = '#93c5fd';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = '#dbeafe';
+                      e.currentTarget.style.borderColor = '#bfdbfe';
+                    }}
+                    title="Alinhar todas as conexões automaticamente"
+                  >
+                    ⚡ Alinhar
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Seção de Atalhos de Teclado */}
           <div className="mt-2 pt-2 border-t border-gray-200">

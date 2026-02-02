@@ -56,6 +56,8 @@ export interface SidebarProps {
   reconnectionMode?: ReconnectionMode;
   // Props para controles de slide
   headerCollapsed?: boolean;
+  // NOVO: Callback para adicionar formas com clique
+  onAddShape?: (shapeType: string) => void;
 }
 
 // Hook para estados centralizados

@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Testes - Edge Connection Sandbox V2</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            background: #1a1a2e; 
+            color: #fff; 
+            padding: 20px;
+        }
+        h1 { color: #4ecdc4; margin-bottom: 20px; }
+        h2 { color: #ff6b6b; margin: 20px 0 10px; font-size: 18px; }
+        .test-container { max-width: 900px; margin: 0 auto; }
+        .test-group { 
+            background: #16213e; 
+            border-radius: 8px; 
+            padding: 15px; 
+            margin-bottom: 15px;
+        }
+        .test { 
+            display: flex; 
+            align-items: center; 
+            padding: 8px 0;
+            border-bottom: 1px solid #2a3a5e;
+        }
+        .test:last-child { border-bottom: none; }
+        .status { 
+            width: 24px; 
+            height: 24px; 
+            border-radius: 50%; 
+            margin-right: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        .pass { background: #10b981; }
+        .fail { background: #ef4444; }
+        .pending { background: #f59e0b; }
+        .test-name { flex: 1; }
+        .test-result { font-family: monospace; font-size: 12px; color: #9ca3af; }
+        .summary {
+            background: #0f172a;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: center;
+        }
+        .summary-stats { display: flex; justify-content: center; gap: 30px; margin-top: 15px; }
+        .stat { text-align: center; }
+        .stat-value { font-size: 32px; font-weight: bold; }
+        .stat-label { font-size: 12px; color: #9ca3af; }
+        .run-btn {
+            background: #4ecdc4;
+            color: #1a1a2e;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        .run-btn:hover { background: #45b7aa; }
+        .run-btn:disabled { background: #4a5568; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🧪 Testes - Edge Connection Sandbox V2</h1>
+        
+        <button class="run-btn" onclick="runAllTests()">▶️ Executar Todos os Testes</button>
+        
+        <div id="test-results"></div>
+        
+        <div class="summary" id="summary" style="display: none;">
+            <h2 style="margin: 0;">Resumo</h2>
+            <div class="summary-stats">
+                <div class="stat">
+                    <div class="stat-value" id="passed-count" style="color: #10b981;">0</div>
+                    <div class="stat-label">Passou</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="failed-count" style="color: #ef4444;">0</div>
+                    <div class="stat-label">Falhou</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="total-count" style="color: #4ecdc4;">0</div>
+                    <div class="stat-label">Total</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =============================================
+         * SUITE DE TESTES PARA O SANDBOX EDGE V2
+         * =============================================
+         * Testa as funções utilitárias e lógica de
+         * cálculo de paths e handles.
+         * =============================================
+         */
+
+        // Resultados dos testes
+        let testResults = { passed: 0, failed: 0, tests: [] };
+
+        // =============================================
+        // FUNÇÕES AUXILIARES (copiadas do código principal para teste)
+        // =============================================
+        
+        const CONFIG = {
+            DRAG_THRESHOLD: 50,
+            LINE_OFFSET: 60,
+            DEFAULT_NODE_SIZE: 150
+        };
+
+        const buildPointsOnPolyline = (polyline, ratios) => {
+            const segLengths = [];
+            let total = 0;
+            
+            for (let i = 0; i < polyline.length - 1; i++) {
+                const len = Math.hypot(
+                    polyline[i + 1].x - polyline[i].x,
+                    polyline[i + 1].y - polyline[i].y
+                );
+                segLengths.push(len);
+                total += len;
+            }
+
+            const pointAt = (t) => {
+                let dist = t * total;
+                for (let i = 0; i < segLengths.length; i++) {
+                    if (dist <= segLengths[i]) {
+                        const k = segLengths[i] === 0 ? 0 : dist / segLengths[i];
+                        return {
+                            x: polyline[i].x + (polyline[i + 1].x - polyline[i].x) * k,
+                            y: polyline[i].y + (polyline[i + 1].y - polyline[i].y) * k
+                        };
+                    }
+                    dist -= segLengths[i];
+                }
+                return polyline[polyline.length - 1];
+            };
+
+            return { p1: pointAt(ratios[0]), p2: pointAt(ratios[1]), p3: pointAt(ratios[2]) };
+        };
+
+        const polylineToPath = (polyline) => {
+            if (!polyline?.length) return '';
+            return `M ${polyline[0].x} ${polyline[0].y}` +
+                polyline.slice(1).map(p => ` L ${p.x} ${p.y}`).join('');
+        };
+
+        const isVertical = (handleId) => handleId === 'top' || handleId === 'bottom';
+
+        const getHandlePositions = (node) => {
+            if (!node) return {};
+            const pos = node.positionAbsolute || node.position;
+            const w = node.width || CONFIG.DEFAULT_NODE_SIZE;
+            const h = node.height || CONFIG.DEFAULT_NODE_SIZE;
+            return {
+                top: { x: pos.x + w/2, y: pos.y },
+                right: { x: pos.x + w, y: pos.y + h/2 },
+                bottom: { x: pos.x + w/2, y: pos.y + h },
+                left: { x: pos.x, y: pos.y + h/2 }
+            };
+        };
+
+        const calculateBlockedHandles = (node, otherNode) => {
+            if (!node || !otherNode) return [];
+            
+            const getCenter = (n) => ({
+                x: n.position.x + (n.width || 150) / 2,
+                y: n.position.y + (n.height || 150) / 2
+            });
+            
+            const nodeCenter = getCenter(node);
+            const otherCenter = getCenter(otherNode);
+            const nodeW = node.width || 150;
+            const nodeH = node.height || 150;
+            
+            const blocked = [];
+            const isRight = otherCenter.x > nodeCenter.x + nodeW;
+            const isLeft = otherCenter.x < node.position.x;
+            const isAbove = otherCenter.y < node.position.y;
+            const isBelow = otherCenter.y > node.position.y + nodeH;
+            const sameLine = !isAbove && !isBelow;
+            
+            if (sameLine) {
+                blocked.push('top', 'bottom');
+                blocked.push(isRight ? 'left' : 'right');
+            } else if (isAbove) {
+                blocked.push('bottom');
+                if (isRight) blocked.push('left');
+                else if (isLeft) blocked.push('right');
+                else blocked.push('left', 'right');
+            } else if (isBelow) {
+                blocked.push('top');
+                if (isRight) blocked.push('left');
+                else if (isLeft) blocked.push('right');
+                else blocked.push('left', 'right');
+            }
+            
+            return blocked;
+        };
+
+        const getHandlesFromDrag = (dx, dy, threshold = 40) => {
+            const mag = Math.hypot(dx, dy);
+            
+            if (mag <= threshold) {
+                return {
+                    source: 'right', target: 'left', side: 'side',
+                    blockedS: ['top', 'bottom', 'left'],
+                    blockedT: ['top', 'bottom', 'right']
+                };
+            }
+            
+            if (Math.abs(dy) > Math.abs(dx)) {
+                const h = dy < 0 ? 'top' : 'bottom';
+                const others = h === 'top' ? ['right', 'bottom', 'left'] : ['top', 'right', 'left'];
+                return { source: h, target: h, side: h, blockedS: others, blockedT: others };
+            }
+            
+            const h = dx < 0 ? 'left' : 'right';
+            const others = h === 'left' ? ['top', 'right', 'bottom'] : ['top', 'bottom', 'left'];
+            return { source: h, target: h, side: 'side', blockedS: others, blockedT: others };
+        };
+
+        // =============================================
+        // FUNÇÕES DE TESTE
+        // =============================================
+        
+        function test(name, fn) {
+            try {
+                const result = fn();
+                if (result === true) {
+                    testResults.passed++;
+                    testResults.tests.push({ name, status: 'pass', result: 'OK' });
+                } else {
+                    testResults.failed++;
+                    testResults.tests.push({ name, status: 'fail', result: result || 'Falhou' });
+                }
+            } catch (e) {
+                testResults.failed++;
+                testResults.tests.push({ name, status: 'fail', result: e.message });
+            }
+        }
+
+        function assertEqual(actual, expected, message = '') {
+            if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+                throw new Error(`${message} Expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+            }
+            return true;
+        }
+
+        function assertContains(array, item, message = '') {
+            if (!array.includes(item)) {
+                throw new Error(`${message} Array não contém ${item}`);
+            }
+            return true;
+        }
+
+        function assertNotContains(array, item, message = '') {
+            if (array.includes(item)) {
+                throw new Error(`${message} Array contém ${item} mas não deveria`);
+            }
+            return true;
+        }
+
+        function assertClose(actual, expected, tolerance = 0.01, message = '') {
+            if (Math.abs(actual - expected) > tolerance) {
+                throw new Error(`${message} Expected ~${expected}, got ${actual}`);
+            }
+            return true;
+        }
+
+        // =============================================
+        // DEFINIÇÃO DOS TESTES
+        // =============================================
+        
+        function runAllTests() {
+            testResults = { passed: 0, failed: 0, tests: [] };
+            
+            // GRUPO 1: Testes de isVertical
+            test('isVertical: top é vertical', () => assertEqual(isVertical('top'), true));
+            test('isVertical: bottom é vertical', () => assertEqual(isVertical('bottom'), true));
+            test('isVertical: left não é vertical', () => assertEqual(isVertical('left'), false));
+            test('isVertical: right não é vertical', () => assertEqual(isVertical('right'), false));
+            
+            // GRUPO 2: Testes de polylineToPath
+            test('polylineToPath: polyline simples', () => {
+                const path = polylineToPath([{x: 0, y: 0}, {x: 100, y: 0}]);
+                return assertEqual(path, 'M 0 0 L 100 0');
+            });
+            test('polylineToPath: polyline vazia', () => assertEqual(polylineToPath([]), ''));
+            test('polylineToPath: polyline null', () => assertEqual(polylineToPath(null), ''));
+            test('polylineToPath: polyline com 3 pontos', () => {
+                const path = polylineToPath([{x: 0, y: 0}, {x: 50, y: 50}, {x: 100, y: 0}]);
+                return assertEqual(path, 'M 0 0 L 50 50 L 100 0');
+            });
+            
+            // GRUPO 3: Testes de buildPointsOnPolyline
+            test('buildPointsOnPolyline: linha horizontal', () => {
+                const polyline = [{x: 0, y: 0}, {x: 100, y: 0}];
+                const points = buildPointsOnPolyline(polyline, [0.25, 0.5, 0.75]);
+                assertClose(points.p1.x, 25);
+                assertClose(points.p2.x, 50);
+                assertClose(points.p3.x, 75);
+                return true;
+            });
+            test('buildPointsOnPolyline: ponto inicial', () => {
+                const polyline = [{x: 0, y: 0}, {x: 100, y: 0}];
+                const points = buildPointsOnPolyline(polyline, [0, 0.5, 1]);
+                assertClose(points.p1.x, 0);
+                assertClose(points.p3.x, 100);
+                return true;
+            });
+            
+            // GRUPO 4: Testes de getHandlePositions
+            test('getHandlePositions: node básico', () => {
+                const node = { position: { x: 0, y: 0 }, width: 100, height: 100 };
+                const handles = getHandlePositions(node);
+                assertEqual(handles.top, { x: 50, y: 0 });
+                assertEqual(handles.bottom, { x: 50, y: 100 });
+                assertEqual(handles.left, { x: 0, y: 50 });
+                assertEqual(handles.right, { x: 100, y: 50 });
+                return true;
+            });
+            test('getHandlePositions: node null', () => {
+                const handles = getHandlePositions(null);
+                return assertEqual(Object.keys(handles).length, 0);
+            });
+            
+            // GRUPO 5: Testes de calculateBlockedHandles
+            test('blockedHandles: nós na mesma linha horizontal', () => {
+                const nodeA = { position: { x: 0, y: 100 }, width: 100, height: 100 };
+                const nodeB = { position: { x: 300, y: 100 }, width: 100, height: 100 };
+                const blocked = calculateBlockedHandles(nodeA, nodeB);
+                assertContains(blocked, 'top');
+                assertContains(blocked, 'bottom');
+                assertContains(blocked, 'left'); // B está à direita, então left está bloqueado
+                assertNotContains(blocked, 'right');
+                return true;
+            });
+            test('blockedHandles: outro nó acima', () => {
+                const nodeA = { position: { x: 100, y: 300 }, width: 100, height: 100 };
+                const nodeB = { position: { x: 100, y: 0 }, width: 100, height: 100 };
+                const blocked = calculateBlockedHandles(nodeA, nodeB);
+                assertContains(blocked, 'bottom');
+                assertNotContains(blocked, 'top');
+                return true;
+            });
+            test('blockedHandles: outro nó abaixo', () => {
+                const nodeA = { position: { x: 100, y: 0 }, width: 100, height: 100 };
+                const nodeB = { position: { x: 100, y: 300 }, width: 100, height: 100 };
+                const blocked = calculateBlockedHandles(nodeA, nodeB);
+                assertContains(blocked, 'top');
+                assertNotContains(blocked, 'bottom');
+                return true;
+            });
+            test('blockedHandles: nodes null', () => {
+                const blocked = calculateBlockedHandles(null, null);
+                return assertEqual(blocked.length, 0);
+            });
+            
+            // GRUPO 6: Testes de getHandlesFromDrag
+            test('getHandlesFromDrag: sem movimento', () => {
+                const result = getHandlesFromDrag(0, 0);
+                assertEqual(result.source, 'right');
+                assertEqual(result.target, 'left');
+                return true;
+            });
+            test('getHandlesFromDrag: arraste para cima', () => {
+                const result = getHandlesFromDrag(0, -100);
+                assertEqual(result.source, 'top');
+                assertEqual(result.target, 'top');
+                return true;
+            });
+            test('getHandlesFromDrag: arraste para baixo', () => {
+                const result = getHandlesFromDrag(0, 100);
+                assertEqual(result.source, 'bottom');
+                assertEqual(result.target, 'bottom');
+                return true;
+            });
+            test('getHandlesFromDrag: arraste para esquerda', () => {
+                const result = getHandlesFromDrag(-100, 0);
+                assertEqual(result.source, 'left');
+                assertEqual(result.target, 'left');
+                return true;
+            });
+            test('getHandlesFromDrag: arraste para direita', () => {
+                const result = getHandlesFromDrag(100, 0);
+                assertEqual(result.source, 'right');
+                assertEqual(result.target, 'right');
+                return true;
+            });
+            test('getHandlesFromDrag: diagonal (predominância vertical)', () => {
+                const result = getHandlesFromDrag(30, -100);
+                assertEqual(result.source, 'top');
+                return true;
+            });
+            test('getHandlesFromDrag: diagonal (predominância horizontal)', () => {
+                const result = getHandlesFromDrag(100, 30);
+                assertEqual(result.source, 'right');
+                return true;
+            });
+            
+            // Renderizar resultados
+            renderResults();
+        }
+
+        function renderResults() {
+            const container = document.getElementById('test-results');
+            
+            // Agrupar testes por categoria
+            const groups = {
+                'Função isVertical': [],
+                'Função polylineToPath': [],
+                'Função buildPointsOnPolyline': [],
+                'Função getHandlePositions': [],
+                'Função calculateBlockedHandles': [],
+                'Função getHandlesFromDrag': []
+            };
+            
+            testResults.tests.forEach(test => {
+                if (test.name.includes('isVertical')) groups['Função isVertical'].push(test);
+                else if (test.name.includes('polylineToPath')) groups['Função polylineToPath'].push(test);
+                else if (test.name.includes('buildPointsOnPolyline')) groups['Função buildPointsOnPolyline'].push(test);
+                else if (test.name.includes('getHandlePositions')) groups['Função getHandlePositions'].push(test);
+                else if (test.name.includes('blockedHandles')) groups['Função calculateBlockedHandles'].push(test);
+                else if (test.name.includes('getHandlesFromDrag')) groups['Função getHandlesFromDrag'].push(test);
+            });
+            
+            let html = '';
+            
+            for (const [groupName, tests] of Object.entries(groups)) {
+                if (tests.length === 0) continue;
+                
+                html += `<div class="test-group"><h2>${groupName}</h2>`;
+                
+                tests.forEach(test => {
+                    const icon = test.status === 'pass' ? '✓' : '✗';
+                    html += `
+                        <div class="test">
+                            <div class="status ${test.status}">${icon}</div>
+                            <div class="test-name">${test.name}</div>
+                            <div class="test-result">${test.result}</div>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+            }
+            
+            container.innerHTML = html;
+            
+            // Atualizar resumo
+            document.getElementById('summary').style.display = 'block';
+            document.getElementById('passed-count').textContent = testResults.passed;
+            document.getElementById('failed-count').textContent = testResults.failed;
+            document.getElementById('total-count').textContent = testResults.passed + testResults.failed;
+        }
+    </script>
+</body>
+</html>

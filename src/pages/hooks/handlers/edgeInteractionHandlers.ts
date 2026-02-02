@@ -70,9 +70,9 @@ export const useEdgeInteractionHandlers = (
     setEdges((eds: Edge[]) =>
       eds.map((e) => {
         const isSelected = e.id === edge.id;
-        // Se a edge tem controlPoints, mantém como draggableStep para preservar a forma
-        const hasControlPoints = e.data?.controlPoints && e.data.controlPoints.length > 0;
-        const shouldBeDraggable = isSelected || hasControlPoints;
+        // Se a edge tem waypoints, mantém como draggableStep para preservar a forma
+        const hasWaypoints = e.data?.waypoints && e.data.waypoints.length > 0;
+        const shouldBeDraggable = isSelected || hasWaypoints;
 
         return {
           ...e,
@@ -80,7 +80,7 @@ export const useEdgeInteractionHandlers = (
           type: shouldBeDraggable ? 'draggableStep' : (e.data?.originalType || e.type || 'smoothstep'),
           data: {
             ...e.data,
-            controlPoints: e.data?.controlPoints || [],
+            waypoints: e.data?.waypoints || [],
             canBeDragged: shouldBeDraggable,
             originalType: e.data?.originalType || (e.type !== 'draggableStep' ? e.type : 'smoothstep')
           },

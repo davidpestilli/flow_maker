@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo - Alinhamento Automático</title>
+    
+    <!-- Dependências externas -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/reactflow@11.11.4/dist/umd/index.js"></script>
+    <link href="https://unpkg.com/reactflow@11.11.4/dist/style.css" rel="stylesheet" />
+    
+    <!-- Estilos locais -->
+    <link href="styles.css" rel="stylesheet" />
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        /**
+         * =============================================
+         * DEMO - ALINHAMENTO AUTOMÁTICO DE CONEXÕES
+         * =============================================
+         * Esta demo demonstra o recurso de alinhamento
+         * automático detectando conexões desalinhadas
+         * =============================================
+         */
+        
+        const { useState, useCallback, useMemo, useRef, useEffect } = React;
+        const { 
+            ReactFlow, Background, Controls, Handle,
+            useNodesState, useEdgesState, useReactFlow,
+            useStore, ReactFlowProvider, Position
+        } = window.ReactFlow;
+
+        const CONFIG = {
+            DRAG_THRESHOLD: 50,
+            LINE_OFFSET: 60,
+            DEFAULT_NODE_SIZE: 150,
+            COLORS: {
+                PRIMARY: '#4ecdc4',
+                DRAG_ACTIVE: '#ff4757',
+                SUCCESS: '#10b981',
+                BLOCKED: '#ef4444',
+                SOURCE: '#9b59b6',
+                TARGET: '#2ecc71',
+                CONTROL_POINT: '#3498db',
+                PREVIEW: '#6b7280'
+            }
+        };
+
+        const buildPointsOnPolyline = (polyline, ratios) => {
+            const segLengths = [];
+            let total = 0;
+            
+            for (let i = 0; i < polyline.length - 1; i++) {
+                const len = Math.hypot(
+                    polyline[i + 1].x - polyline[i].x,
+                    polyline[i + 1].y - polyline[i].y
+                );
+                segLengths.push(len);
+                total += len;
+            }
+
+            const pointAt = (t) => {
+                let dist = t * total;
+                for (let i = 0; i < segLengths.length; i++) {
+                    if (dist <= segLengths[i]) {
+                        const k = segLengths[i] === 0 ? 0 : dist / segLengths[i];
+                        return {
+                            x: polyline[i].x + (polyline[i + 1].x - polyline[i].x) * k,
+                            y: polyline[i].y + (polyline[i + 1].y - polyline[i].y) * k
+                        };
+                    }
+                    dist -= segLengths[i];
+                }
+                return polyline[polyline.length - 1];
+            };
+
+            return { p1: pointAt(ratios[0]), p2: pointAt(ratios[1]), p3: pointAt(ratios[2]) };
+        };
+
+        const polylineToPath = (polyline) => {
+            if (!polyline?.length) return '';
+            return `M ${polyline[0].x} ${polyline[0].y}` +
+                polyline.slice(1).map(p => ` L ${p.x} ${p.y}`).join('');
+        };
+
+        const isVertical = (handleId) => handleId === 'top' || handleId === 'bottom';
+
+        const calculatePolyline = ({
+            sourceHandle, targetHandle,
+            sourceX, sourceY, targetX, targetY,
+            sourceNode, targetNode
+        }) => {
+            const srcV = isVertical(sourceHandle);
+            const tgtV = isVertical(targetHandle);
+            const offset = CONFIG.LINE_OFFSET;
+            const midX = (sourceX + targetX) / 2;
+            
+            // Simplificado para demo - apenas laterais
+            return [
+                { x: sourceX, y: sourceY },
+                { x: midX, y: sourceY },
+                { x: midX, y: targetY },
+                { x: targetX, y: targetY }
+            ];
+        };
+
+        // Edge simplificada para demo
+        const SimpleEdge = ({ sourceX, sourceY, targetX, targetY, source, target, sourceHandleId, targetHandleId }) => {
+            const { getNode } = useReactFlow();
+            
+            const { edgePath } = useMemo(() => {
+                const sourceNode = getNode(source);
+                const targetNode = getNode(target);
+                
+                const polyline = calculatePolyline({
+                    sourceHandle: sourceHandleId,
+                    targetHandle: targetHandleId,
+                    sourceX, sourceY, targetX, targetY,
+                    sourceNode, targetNode
+                });
+                
+                return { edgePath: polylineToPath(polyline) };
+            }, [source, target, sourceX, sourceY, targetX, targetY, sourceHandleId, targetHandleId, getNode]);
+
+            return (
+                <g>
+                    <path d={edgePath} fill="none" stroke={CONFIG.COLORS.PRIMARY} strokeWidth={2} />
+                    <polygon
+                        points={`${targetX},${targetY} ${targetX-8},${targetY-4} ${targetX-8},${targetY+4}`}
+                        fill={CONFIG.COLORS.PRIMARY}
+                    />
+                </g>
+            );
+        };
+
+        // Nó simplificado
+        const SimpleNode = ({ data }) => {
+            const baseStyle = { width: '10px', height: '10px', background: CONFIG.COLORS.PRIMARY, border: '2px solid #fff', zIndex: 10 };
+            const hiddenStyle = { ...baseStyle, pointerEvents: 'none', opacity: 0 };
+            
+            return (
+                <div style={{
+                    background: '#1a1a2e', border: '2px solid #4a5568', borderRadius: '8px',
+                    padding: '25px', minWidth: '80px', minHeight: '80px',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center'
+                }}>
+                    {data.label}
+                    
+                    <Handle type="source" position={Position.Top} id="top" style={baseStyle} />
+                    <Handle type="target" position={Position.Top} id="top" style={hiddenStyle} />
+                    
+                    <Handle type="source" position={Position.Right} id="right" style={baseStyle} />
+                    <Handle type="target" position={Position.Right} id="right" style={hiddenStyle} />
+                    
+                    <Handle type="source" position={Position.Bottom} id="bottom" style={baseStyle} />
+                    <Handle type="target" position={Position.Bottom} id="bottom" style={hiddenStyle} />
+                    
+                    <Handle type="source" position={Position.Left} id="left" style={baseStyle} />
+                    <Handle type="target" position={Position.Left} id="left" style={hiddenStyle} />
+                </div>
+            );
+        };
+
+        const edgeTypes = { simpleEdge: SimpleEdge };
+        const nodeTypes = { simpleNode: SimpleNode };
+
+        // Nós propositalmente desalinhados para demonstração
+        const demoNodes = [
+            { id: 'A', type: 'simpleNode', position: { x: 100, y: 200 }, data: { label: 'A' } },
+            { id: 'B', type: 'simpleNode', position: { x: 400, y: 215 }, data: { label: 'B' } },  // 15px desalinhado
+            { id: 'C', type: 'simpleNode', position: { x: 700, y: 195 }, data: { label: 'C' } },  // 20px desalinhado
+            { id: 'D', type: 'simpleNode', position: { x: 310, y: 400 }, data: { label: 'D' } },  // vertical
+            { id: 'E', type: 'simpleNode', position: { x: 325, y: 600 }, data: { label: 'E' } },  // 15px desalinhado
+        ];
+
+        const demoEdges = [
+            { id: 'e1', source: 'A', target: 'B', sourceHandle: 'right', targetHandle: 'left', type: 'simpleEdge' },
+            { id: 'e2', source: 'B', target: 'C', sourceHandle: 'right', targetHandle: 'left', type: 'simpleEdge' },
+            { id: 'e3', source: 'D', target: 'E', sourceHandle: 'bottom', targetHandle: 'top', type: 'simpleEdge' },
+        ];
+
+        const FlowComponent = () => {
+            const [nodes, setNodes, onNodesChange] = useNodesState(demoNodes);
+            const [edges, setEdges, onEdgesChange] = useEdgesState(demoEdges);
+            const { getNode, fitView } = useReactFlow();
+            
+            const handleAlignConnections = useCallback(() => {
+                const ALIGNMENT_THRESHOLD = 30;
+                
+                const alignments = edges.map(edge => {
+                    const sourceNode = getNode(edge.source);
+                    const targetNode = getNode(edge.target);
+                    
+                    if (!sourceNode || !targetNode) return null;
+                    
+                    const sourceCenter = {
+                        x: sourceNode.position.x + (sourceNode.width || CONFIG.DEFAULT_NODE_SIZE) / 2,
+                        y: sourceNode.position.y + (sourceNode.height || CONFIG.DEFAULT_NODE_SIZE) / 2
+                    };
+                    
+                    const targetCenter = {
+                        x: targetNode.position.x + (targetNode.width || CONFIG.DEFAULT_NODE_SIZE) / 2,
+                        y: targetNode.position.y + (targetNode.height || CONFIG.DEFAULT_NODE_SIZE) / 2
+                    };
+                    
+                    const deltaX = Math.abs(sourceCenter.x - targetCenter.x);
+                    const deltaY = Math.abs(sourceCenter.y - targetCenter.y);
+                    
+                    const isSourceVertical = isVertical(edge.sourceHandle);
+                    const isTargetVertical = isVertical(edge.targetHandle);
+                    const isBothLateral = !isSourceVertical && !isTargetVertical;
+                    const isBothVertical = isSourceVertical && isTargetVertical;
+                    
+                    if (isBothLateral && deltaY > 0 && deltaY < ALIGNMENT_THRESHOLD && deltaX > 100) {
+                        return {
+                            nodeId: targetNode.id,
+                            axis: 'y',
+                            value: sourceNode.position.y,
+                            reason: `Lateral: ${deltaY.toFixed(0)}px desalinhado`
+                        };
+                    }
+                    
+                    if (isBothVertical && deltaX > 0 && deltaX < ALIGNMENT_THRESHOLD && deltaY > 100) {
+                        return {
+                            nodeId: targetNode.id,
+                            axis: 'x',
+                            value: sourceNode.position.x,
+                            reason: `Vertical: ${deltaX.toFixed(0)}px desalinhado`
+                        };
+                    }
+                    
+                    return null;
+                }).filter(Boolean);
+                
+                if (alignments.length === 0) {
+                    alert('✅ Nenhuma conexão desalinhada encontrada!\n\nTodas as conexões já estão perfeitamente alinhadas.');
+                    return;
+                }
+                
+                // Aplica os alinhamentos silenciosamente
+                setNodes(nds => nds.map(node => {
+                    const alignment = alignments.find(a => a.nodeId === node.id);
+                    if (!alignment) return node;
+                    
+                    return {
+                        ...node,
+                        position: {
+                            ...node.position,
+                            [alignment.axis]: alignment.value
+                        }
+                    };
+                }));
+            }, [edges, nodes, getNode, setNodes]);
+
+            const handleReset = useCallback(() => {
+                setNodes(demoNodes);
+                setEdges(demoEdges);
+                setTimeout(() => fitView({ padding: 0.5, duration: 300 }), 100);
+            }, [setNodes, setEdges, fitView]);
+
+            return (
+                <div style={{ width: '100%', height: '100%' }}>
+                    <div className="info-panel" style={{ maxWidth: '400px' }}>
+                        <h3 style={{ marginBottom: '10px' }}>Demo - Alinhamento Automático</h3>
+                        <p style={{ fontSize: '12px', marginBottom: '10px', color: '#9ca3af' }}>
+                            Os nós B, C e E estão propositalmente desalinhados.
+                            Clique no botão abaixo para alinhá-los automaticamente.
+                        </p>
+                        <button onClick={handleAlignConnections} style={{ marginBottom: '8px' }}>
+                            🔧 Alinhar Conexões
+                        </button>
+                        <button onClick={handleReset}>
+                            🔄 Resetar Demo
+                        </button>
+                        <div style={{ marginTop: '15px', padding: '10px', background: 'rgba(0,0,0,0.3)', borderRadius: '4px', fontSize: '11px' }}>
+                            <strong>Desalinhamentos:</strong><br/>
+                            • A → B: 15px<br/>
+                            • B → C: 20px<br/>
+                            • D → E: 15px
+                        </div>
+                    </div>
+                    
+                    <ReactFlow
+                        nodes={nodes}
+                        edges={edges}
+                        onNodesChange={onNodesChange}
+                        onEdgesChange={onEdgesChange}
+                        nodeTypes={nodeTypes}
+                        edgeTypes={edgeTypes}
+                        fitView
+                        fitViewOptions={{ padding: 0.5 }}
+                        nodesDraggable={true}
+                    >
+                        <Background color="#333" gap={20} />
+                        <Controls />
+                    </ReactFlow>
+                </div>
+            );
+        };
+
+        const App = () => (
+            <ReactFlowProvider>
+                <FlowComponent />
+            </ReactFlowProvider>
+        );
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>

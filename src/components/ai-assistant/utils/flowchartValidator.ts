@@ -1,5 +1,6 @@
 // ai-assistant/utils/flowchartValidator.ts
 import type { FlowSchema, FlowGenerationResult } from '../services/types/flowTypes';
+import { defaultEdgeType } from '../../../config/reactFlowConfig';
 
 interface ValidationResult {
   isValid: boolean;
@@ -367,7 +368,7 @@ export class FlowchartValidator {
       target: targetId,
       sourceHandle: isHorizontal ? 'right' : 'bottom',
       targetHandle: isHorizontal ? 'left' : 'top',
-      type: 'draggableStep',
+      type: defaultEdgeType,
       animated: false,
       style: { stroke: '#374151', strokeWidth: 2 },
       markerEnd: { type: 'arrowclosed', width: 20, height: 20, color: '#374151' }
@@ -382,7 +383,7 @@ export class FlowchartValidator {
       target: targetId,
       sourceHandle: isHorizontal ? 'right' : 'bottom',
       targetHandle: isHorizontal ? 'left' : 'top',
-      type: 'draggableStep',
+      type: defaultEdgeType,
       animated: true,
       label,
       style: { stroke: color, strokeWidth: 2 },

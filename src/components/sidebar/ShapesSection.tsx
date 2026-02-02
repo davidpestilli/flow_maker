@@ -7,12 +7,14 @@ interface ShapesSectionProps {
   isExpanded: boolean;
   onToggle: () => void;
   onDragStart: (event: React.DragEvent, nodeType: string) => void;
+  onShapeClick?: (nodeType: string) => void; // NOVO: adicionar forma com clique
 }
 
 export const ShapesSection: React.FC<ShapesSectionProps> = ({
   isExpanded,
   onToggle,
-  onDragStart
+  onDragStart,
+  onShapeClick // NOVO
 }) => {
   // Adicionando 'containers' às opções de subseção
   const [activeSubSection, setActiveSubSection] = useState<'basic' | 'special' | 'containers'>('basic');
@@ -73,9 +75,8 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 {/* Quadrado */}
                 <div
-                  className="p-3 bg-white border rounded text-center cursor-move hover:bg-gray-50 transition-colors text-xs flex flex-col items-center space-y-1"
-                  onDragStart={(e) => onDragStart(e, "square")}
-                  draggable
+                  className="p-3 bg-white border rounded text-center cursor-pointer hover:bg-blue-50 hover:border-blue-300 transition-colors text-xs flex flex-col items-center space-y-1"
+                  onClick={() => onShapeClick?.("square")}
                 >
                   <svg width="20" height="16" viewBox="0 0 20 16" className="text-blue-500">
                     <rect x="1" y="1" width="18" height="14" fill="none" stroke="currentColor" strokeWidth="2" rx="2"/>
@@ -85,9 +86,8 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
 
                 {/* Elipse */}
                 <div
-                  className="p-3 bg-white border rounded text-center cursor-move hover:bg-gray-50 transition-colors text-xs flex flex-col items-center space-y-1"
-                  onDragStart={(e) => onDragStart(e, "ellipse")}
-                  draggable
+                  className="p-3 bg-white border rounded text-center cursor-pointer hover:bg-green-50 hover:border-green-300 transition-colors text-xs flex flex-col items-center space-y-1"
+                  onClick={() => onShapeClick?.("ellipse")}
                 >
                   <svg width="20" height="16" viewBox="0 0 20 16" className="text-green-500">
                     <ellipse cx="10" cy="8" rx="9" ry="7" fill="none" stroke="currentColor" strokeWidth="2"/>
@@ -97,9 +97,8 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
 
                 {/* Círculo - Mantendo da versão original */}
                 <div
-                  className="p-3 bg-white border rounded text-center cursor-move hover:bg-gray-50 transition-colors text-xs flex flex-col items-center space-y-1"
-                  onDragStart={(e) => onDragStart(e, "circle")}
-                  draggable
+                  className="p-3 bg-white border rounded text-center cursor-pointer hover:bg-purple-50 hover:border-purple-300 transition-colors text-xs flex flex-col items-center space-y-1"
+                  onClick={() => onShapeClick?.("circle")}
                 >
                   <svg width="18" height="18" viewBox="0 0 18 18" className="text-purple-500">
                     <circle cx="9" cy="9" r="8" fill="none" stroke="currentColor" strokeWidth="2"/>
@@ -109,9 +108,8 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
 
                 {/* Triângulo */}
                 <div
-                  className="p-3 bg-white border rounded text-center cursor-move hover:bg-gray-50 transition-colors text-xs flex flex-col items-center space-y-1"
-                  onDragStart={(e) => onDragStart(e, "triangle")}
-                  draggable
+                  className="p-3 bg-white border rounded text-center cursor-pointer hover:bg-orange-50 hover:border-orange-300 transition-colors text-xs flex flex-col items-center space-y-1"
+                  onClick={() => onShapeClick?.("triangle")}
                 >
                   <svg width="18" height="16" viewBox="0 0 18 16" className="text-orange-500">
                     <polygon points="9,1 17,15 1,15" fill="none" stroke="currentColor" strokeWidth="2"/>
@@ -121,9 +119,8 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
 
                 {/* Losango */}
                 <div
-                  className="p-3 bg-white border rounded text-center cursor-move hover:bg-gray-50 transition-colors text-xs flex flex-col items-center space-y-1"
-                  onDragStart={(e) => onDragStart(e, "diamond")}
-                  draggable
+                  className="p-3 bg-white border rounded text-center cursor-pointer hover:bg-red-50 hover:border-red-300 transition-colors text-xs flex flex-col items-center space-y-1"
+                  onClick={() => onShapeClick?.("diamond")}
                 >
                   <svg width="18" height="18" viewBox="0 0 18 18" className="text-red-500">
                     <polygon points="9,1 17,9 9,17 1,9" fill="none" stroke="currentColor" strokeWidth="2"/>
@@ -133,9 +130,8 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
 
                 {/* Paralelogramo */}
                 <div
-                  className="p-3 bg-white border rounded text-center cursor-move hover:bg-gray-50 transition-colors text-xs flex flex-col items-center space-y-1"
-                  onDragStart={(e) => onDragStart(e, "parallelogram")}
-                  draggable
+                  className="p-3 bg-white border rounded text-center cursor-pointer hover:bg-yellow-50 hover:border-yellow-300 transition-colors text-xs flex flex-col items-center space-y-1"
+                  onClick={() => onShapeClick?.("parallelogram")}
                 >
                   <svg width="20" height="16" viewBox="0 0 20 16" className="text-yellow-500">
                     <polygon points="3,1 19,1 17,15 1,15" fill="none" stroke="currentColor" strokeWidth="2"/>
@@ -145,9 +141,8 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
 
                 {/* Caixa de Texto */}
                 <div
-                  className="p-3 bg-white border rounded text-center cursor-move hover:bg-gray-50 transition-colors text-xs flex flex-col items-center space-y-1"
-                  onDragStart={(e) => onDragStart(e, "textBox")}
-                  draggable
+                  className="p-3 bg-white border rounded text-center cursor-pointer hover:bg-indigo-50 hover:border-indigo-300 transition-colors text-xs flex flex-col items-center space-y-1"
+                  onClick={() => onShapeClick?.("textBox")}
                 >
                   <svg width="20" height="16" viewBox="0 0 20 16" className="text-indigo-500">
                     <rect x="1" y="1" width="18" height="14" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3,3" rx="2"/>

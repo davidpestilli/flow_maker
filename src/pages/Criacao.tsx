@@ -22,6 +22,7 @@ const Criacao = ({
   activateReconnectionMode,
   reconnectionMode,
   startEdgeDetaching,
+  registerAddShape, // NOVO
   headerCollapsed
 }: CriacaoCanvasProps) => {
   return (
@@ -43,6 +44,7 @@ const Criacao = ({
         activateReconnectionMode={activateReconnectionMode}
         reconnectionMode={reconnectionMode}
         startEdgeDetaching={startEdgeDetaching}
+        registerAddShape={registerAddShape} // NOVO
         headerCollapsed={headerCollapsed}
       />
     </div>

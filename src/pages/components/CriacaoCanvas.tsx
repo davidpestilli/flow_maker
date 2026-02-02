@@ -9,9 +9,11 @@ import ReactFlow, {
   useEdgesState,
   ConnectionMode,
   reconnectEdge,
+  useViewport,
 } from "reactflow";
 import type { Connection } from "reactflow";
 import type { Node, Edge } from "reactflow";
+import { ContainerUtils, Z_INDEX_CONFIG } from '../../types/containers';
 
 import { SelectionBox } from '../../components/SelectionBox';
 import { useAreaSelection } from '../../hooks/useAreaSelection';
@@ -26,6 +28,7 @@ import { useZIndexManagement } from '../hooks/useZIndexManagement';
 import { useCanvasUtils } from '../utils/canvasUtils';
 import { useNodeFactory } from '../utils/nodeFactory';
 import { useEdgeUtils, edgeTypes, initialEdges } from '../utils/edgeUtils';
+import { defaultEdgeType } from '../../config/reactFlowConfig';
 import { useCanvasHandlers } from '../hooks/useCanvasHandlers';
 
 import type { CriacaoCanvasProps } from '../types/criacaoTypes';
@@ -48,12 +51,16 @@ export const CriacaoCanvas = ({
   activateReconnectionMode: propActivateReconnectionMode,
   reconnectionMode: propReconnectionMode,
   startEdgeDetaching: propStartEdgeDetaching,
+  registerAddShape: propRegisterAddShape, // NOVO
   headerCollapsed = false
 }: CriacaoCanvasProps) => {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const { project } = useReactFlow();
   const [showInstructions, setShowInstructions] = useState(false);
+  
+  // NOVO: Sistema de foco para SmartEdge
+  const [focusedEdgeId, setFocusedEdgeId] = useState<string | null>(null);
 
   // Hook para conexões desacopláveis
   const detachableHook = useDetachableConnections(setEdges);
@@ -170,6 +177,184 @@ export const CriacaoCanvas = ({
     handleContainerDataUpdate, 
     handleNodeResize
   );
+  
+  // NOVO: Função para adicionar forma com clique (sem arrastar)
+  const { x, y, zoom } = useViewport();
+  const handleAddShape = useCallback((shapeType: string) => {
+    // Calcular posição no centro do viewport visível
+    const viewportCenter = {
+      x: (window.innerWidth / 2 - x) / zoom,
+      y: (window.innerHeight / 2 - y) / zoom
+    };
+    
+    // Detectar se é container
+    const isContainer = ContainerUtils.isContainerType(shapeType);
+
+    let newNodeData: any = {
+      label: shapeType,
+      text: shapeType,
+      backgroundColor: "#ffffff",
+      borderColor: "#9ca3af",
+      textColor: "#000000",
+      fontSize: 14,
+      fontFamily: "Inter",
+      textAlign: "center",
+      isBold: false,
+      isItalic: false,
+      isStrikethrough: false,
+      nodeWidth: "auto",
+      nodeHeight: "auto",
+      padding: 24,
+      borderWidth: 2,
+      borderRadius: 8,
+      hasShadow: true,
+      shadowOpacity: 0.1,
+      nodeOpacity: 1,
+      selectedIcon: "",
+      isInteractive: false,
+      actionType: 'none',
+      linkedFlowId: '',
+      customContent: {},
+    };
+
+    // Configurações específicas para containers
+    if (isContainer) {
+      const containerData = ContainerUtils.createDefaultContainerData(shapeType);
+      newNodeData = {
+        ...newNodeData,
+        containerData,
+        width: containerData.minWidth,
+        height: containerData.minHeight,
+      };
+    }
+
+    // Customizações específicas para paralelogramo
+    if (shapeType === 'parallelogram') {
+      newNodeData.text = "parallelogram";
+    }
+
+    // Configurações específicas para TextBox
+    if (shapeType === 'textBox') {
+      newNodeData = {
+        ...newNodeData,
+        label: 'textBox',
+        text: 'Digite seu texto aqui...',
+        width: 200,
+        height: 100,
+        minWidth: 100,
+        minHeight: 50,
+        backgroundColor: 'transparent',
+        borderColor: 'transparent',
+        borderWidth: 0,
+        padding: 8,
+        hasShadow: false,
+      };
+    }
+
+    const newNode: Node = {
+      id: `${shapeType}-${Date.now()}`,
+      type: isContainer ? shapeType : (shapeType === 'textBox' ? 'textBox' : "custom"),
+      position: viewportCenter,
+      data: newNodeData,
+      zIndex: isContainer ? Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES
+    };
+
+    setNodes((nds: Node[]) => nds.concat(newNode));
+    addToHistory(); // Adicionar ao histórico
+  }, [x, y, zoom, setNodes, addToHistory]);
+  
+  // NOVO: Função para limpar todas as conexões
+  const handleClearConnections = useCallback(() => {
+    if (window.confirm('Tem certeza que deseja remover TODAS as conexões do canvas?')) {
+      addToHistory(); // Adicionar ao histórico antes da mudança
+      setEdges([]); // Limpar todas as edges
+      setFocusedEdgeId(null); // Limpar foco
+    }
+  }, [setEdges, addToHistory]);
+  
+  // NOVO: Função para alinhar automaticamente todas as conexões
+  const handleAlignConnections = useCallback(() => {
+    // Para SmartEdge, recalcular o melhor alinhamento para cada conexão
+    setEdges(edges => edges.map(edge => {
+      if (edge.type === 'smartEdge' || defaultEdgeType === 'smartEdge') {
+        const sourceNode = nodes.find(n => n.id === edge.source);
+        const targetNode = nodes.find(n => n.id === edge.target);
+        
+        if (sourceNode && targetNode) {
+          // Determinar melhor tipo de conexão baseado nas posições
+          const dx = targetNode.position.x - sourceNode.position.x;
+          const dy = targetNode.position.y - sourceNode.position.y;
+          
+          const absX = Math.abs(dx);
+          const absY = Math.abs(dy);
+          
+          let sourceHandle: string, targetHandle: string, connectionSide: string;
+          
+          // Alinhar baseado na distância maior
+          if (absY > absX) {
+            // Vertical
+            if (dy < 0) {
+              sourceHandle = 'top';
+              targetHandle = 'bottom';
+              connectionSide = 'top';
+            } else {
+              sourceHandle = 'bottom';
+              targetHandle = 'top';
+              connectionSide = 'bottom';
+            }
+          } else {
+            // Horizontal
+            if (dx < 0) {
+              sourceHandle = 'left';
+              targetHandle = 'right';
+              connectionSide = 'side';
+            } else {
+              sourceHandle = 'right';
+              targetHandle = 'left';
+              connectionSide = 'side';
+            }
+          }
+          
+          return {
+            ...edge,
+            type: 'smartEdge',
+            sourceHandle,
+            targetHandle,
+            data: {
+              ...edge.data,
+              connectionSide
+            }
+          };
+        }
+      }
+      return edge;
+    }));
+    
+    addToHistory(); // Adicionar ao histórico
+  }, [edges, nodes, setEdges, addToHistory]);
+  
+  // NOVO: Sistema de foco para SmartEdge - Callback para focar em uma edge
+  const handleEdgeFocus = useCallback((edgeId: string) => {
+    setFocusedEdgeId(edgeId);
+  }, []);
+  
+  // NOVO: Mapear edges com informação de foco para SmartEdge
+  const edgesWithFocus = useMemo(() => {
+    return edges.map(edge => ({
+      ...edge,
+      data: {
+        ...edge.data,
+        isFocused: edge.id === focusedEdgeId,
+        onFocus: handleEdgeFocus
+      }
+    }));
+  }, [edges, focusedEdgeId, handleEdgeFocus]);
+  
+  // NOVO: Limpar foco quando clicar no canvas
+  const handlePaneClickExtended = useCallback((event: any) => {
+    setFocusedEdgeId(null); // Limpar foco ao clicar fora
+    handlePaneClick(event);
+  }, [handlePaneClick]);
 
   // Registrar funções de atualização
   useEffect(() => {
@@ -184,7 +369,11 @@ export const CriacaoCanvas = ({
     if (propStartEdgeDetaching) {
       propStartEdgeDetaching(startEdgeDetaching);
     }
-  }, [handleUpdateNode, handleUpdateEdge, setUpdateNodeFunc, setUpdateEdgeFunc, setLoadCanvasDataFunc, propStartEdgeDetaching, startEdgeDetaching]);
+    // NOVO: Registrar função de adicionar formas se fornecida
+    if (propRegisterAddShape) {
+      propRegisterAddShape(handleAddShape);
+    }
+  }, [handleUpdateNode, handleUpdateEdge, setUpdateNodeFunc, setUpdateEdgeFunc, setLoadCanvasDataFunc, propStartEdgeDetaching, startEdgeDetaching, propRegisterAddShape, handleAddShape]);
 
   // Hook de área de seleção
   const {
@@ -207,12 +396,27 @@ export const CriacaoCanvas = ({
     setNodes(prev => prev.map(node => ({ ...node, selected: false })));
     setEdges(prev => prev.map(edge => ({ ...edge, selected: false })));
     
+    // Limpar foco de edges
+    setFocusedEdgeId(null);
+    
     // Cancelar modo de reconexão se ativo
     if (detachableMode) {
       onCancelDetachableOperation();
     }
     
   }, [setNodes, setEdges, detachableMode, onCancelDetachableOperation]);
+  
+  // Wrapper customizado para deleteSelection que também deleta edge focada
+  const handleDelete = useCallback(() => {
+    // Se há uma edge focada, deletá-la
+    if (focusedEdgeId) {
+      setEdges(prev => prev.filter(edge => edge.id !== focusedEdgeId));
+      setFocusedEdgeId(null);
+    }
+    
+    // Deletar elementos selecionados normalmente
+    deleteSelection();
+  }, [focusedEdgeId, deleteSelection, setEdges]);
 
   // Hook de atalhos de teclado
   useCanvasKeyboard({
@@ -221,7 +425,7 @@ export const CriacaoCanvas = ({
     onCopy: copySelection,
     onCut: cutSelection,
     onPaste: pasteSelection,
-    onDelete: deleteSelection,
+    onDelete: handleDelete, // Usar o wrapper customizado
     onSelectAll: selectAll,
     onEscape: handleEscape
   }, true); // Sempre habilitado quando o canvas está ativo
@@ -300,13 +504,13 @@ export const CriacaoCanvas = ({
     >
       <ReactFlow
         nodes={nodes}
-        edges={edges}
+        edges={edgesWithFocus}
         onNodesChange={wrappedHandleNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={wrappedOnConnect}
         onDrop={wrappedOnDrop}
         onDragOver={handleDragOver}
-        onPaneClick={handlePaneClick}
+        onPaneClick={handlePaneClickExtended}
         onNodeClick={handleNodeClick}
         onEdgeClick={handleEdgeClick}
         onSelectionChange={handleSelectionChange}
@@ -330,7 +534,7 @@ export const CriacaoCanvas = ({
         snapGrid={[15, 15]}
         defaultEdgeOptions={{
           animated: true,
-          type: 'draggableStep',
+          type: defaultEdgeType,
           style: { cursor: 'pointer' },
         }}
         selectNodesOnDrag={false}
@@ -361,6 +565,8 @@ export const CriacaoCanvas = ({
           historyLength={historyLength}
           currentHistoryIndex={currentHistoryIndex}
           headerCollapsed={headerCollapsed}
+          onClearConnections={handleClearConnections} // NOVO
+          onAlignConnections={handleAlignConnections} // NOVO
         />
         
         {/* Componente de seleção visual */}

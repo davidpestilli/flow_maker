@@ -1,6 +1,7 @@
 // ai-assistant/utils/flowchartUtils.ts
 import type { Node, Edge } from 'reactflow';
 import { MarkerType } from 'reactflow';
+import { defaultEdgeType } from '../../../config/reactFlowConfig';
 
 // Configurações padrão exatas do flow maker (extraídas do useEditHandlers.ts e canvasUtils.tsx)
 const getDefaultNodeData = () => ({
@@ -120,7 +121,7 @@ export const createDefaultFlowchart = (prompt: string, direction: 'horizontal' |
       target: 'square-1',
       sourceHandle: inicioHandles.sourceHandle,
       targetHandle: processoHandles.targetHandle,
-      type: 'draggableStep',  // ✅ Padrão editável
+      type: defaultEdgeType,  // ✅ Usando configuração central
       animated: false,
       style: {
         stroke: '#374151',  // ✅ Cor padrão do flow maker
@@ -139,7 +140,7 @@ export const createDefaultFlowchart = (prompt: string, direction: 'horizontal' |
       target: 'ellipse-2',
       sourceHandle: processoHandles.sourceHandle,
       targetHandle: fimHandles.targetHandle,
-      type: 'draggableStep',
+      type: defaultEdgeType,
       animated: false,
       style: {
         stroke: '#374151',

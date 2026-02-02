@@ -54,6 +54,8 @@ interface SidebarContentProps {
   setDetachableMode?: (mode: boolean) => void;
   onCancelDetachableOperation?: () => void;
   activateReconnectionMode?: (mode: any, edgeId?: string) => void;
+  // NOVO: Callback para adicionar forma com clique
+  onAddShape?: (shapeType: string) => void;
 }
 
 const SidebarContent = (props: SidebarContentProps) => {
@@ -215,6 +217,7 @@ const SidebarContent = (props: SidebarContentProps) => {
         isExpanded={expandedSections.shapes}
         onToggle={() => toggleSection('shapes')}
         onDragStart={onDragStart}
+        onShapeClick={props.onAddShape} // NOVO: passar callback
       />
 
       {/* ===== SEÇÃO 3: EDIÇÃO ===== */}

@@ -1,10 +1,12 @@
-import { Handle, Position } from "reactflow";
+import { Handle, Position, useStore, useReactFlow } from "reactflow";
 import type { NodeProps } from "reactflow";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import * as LucideIcons from 'lucide-react';
 // NOVO: Import para suporte a containers
 import ContainerNode from './ContainerNode';
 import { ContainerUtils, type ContainerData } from '../types/containers';
+// NOVO: Import para validação de handles
+import { calculateBlockedHandles, type HandleId } from '../utils/edge/handleCalculation';
 
 interface CustomNodeProps extends NodeProps {
   onTextUpdate?: (nodeId: string, newText: string) => void;
@@ -734,21 +736,62 @@ case 'parallelogram': {
     }
   };
 
+  // NOVO: Acessar estado de conexão do ReactFlow para validação visual
+  const connectionNodeId = useStore((state) => state.connectionNodeId);
+  const connectionHandleId = useStore((state) => state.connectionHandleId);
+  const { getNode } = useReactFlow();
+  
+  // Calcular se este nó é target de uma conexão em andamento
+  const isConnecting = !!connectionNodeId;
+  const isTarget = connectionNodeId && connectionNodeId !== id;
+  
+  // Calcular handles bloqueados quando em modo de conexão
+  const blockedHandles = useMemo(() => {
+    if (!isConnecting || !isTarget) {
+      return [];
+    }
+    
+    const sourceNode = getNode(connectionNodeId!);
+    const targetNode = getNode(id);
+    
+    if (!sourceNode || !targetNode) return [];
+    
+    return calculateBlockedHandles(targetNode, sourceNode, false);
+  }, [isConnecting, isTarget, connectionNodeId, id, getNode]);
+
   // Renderiza os handles de conexão
   // CORREÇÃO: Sempre renderizar handles, mesmo no modo de visualização
   const renderHandles = () => {
     const isConnectable = !isInteractiveMode && !isExportMode;
-    const handleStyle = {
-      background: '#3b82f6',
-      border: '2px solid white',
-      width: '12px',
-      height: '12px',
-      zIndex: 10,
-      // NOVO: No modo de visualização, tornar handles invisíveis mas funcionais
-      opacity: isExportMode ? 0 : (isInteractiveMode ? 0 : 1),
-      pointerEvents: (isInteractiveMode || isExportMode) ? 'none' : 'auto',
-      transition: 'background-color 0.2s ease',
-    } as const;
+    
+    // Função para obter estilo do handle baseado no estado de conexão
+    const getHandleStyle = (handleId: HandleId) => {
+      const baseStyle = {
+        background: '#3b82f6',
+        border: '2px solid white',
+        width: '12px',
+        height: '12px',
+        zIndex: 10,
+        opacity: isExportMode ? 0 : (isInteractiveMode ? 0 : 1),
+        pointerEvents: (isInteractiveMode || isExportMode) ? 'none' : 'auto',
+        transition: 'background-color 0.2s ease, transform 0.2s ease',
+      } as const;
+      
+      // Se estamos conectando para este nó, aplicar cores de validação
+      if (isConnecting && isTarget) {
+        const isBlocked = blockedHandles.includes(handleId);
+        return {
+          ...baseStyle,
+          background: isBlocked ? '#ef4444' : '#10b981', // Vermelho se bloqueado, verde se válido
+          width: '14px',
+          height: '14px',
+          border: '2px solid white',
+          boxShadow: isBlocked ? '0 0 8px rgba(239, 68, 68, 0.5)' : '0 0 8px rgba(16, 185, 129, 0.5)',
+        };
+      }
+      
+      return baseStyle;
+    };
 
     const handleClassName = isInteractiveMode ? "" : "hover:!bg-blue-600";
 
@@ -760,7 +803,15 @@ case 'parallelogram': {
           position={Position.Top}
           id="top"
           className={handleClassName}
-          style={handleStyle}
+          style={getHandleStyle('top')}
+          isConnectable={isConnectable}
+        />
+        {/* Target invisível para permitir conexões de entrada */}
+        <Handle
+          type="target"
+          position={Position.Top}
+          id="top"
+          style={{ ...getHandleStyle('top'), opacity: 0, pointerEvents: 'none' }}
           isConnectable={isConnectable}
         />
         
@@ -770,7 +821,14 @@ case 'parallelogram': {
           position={Position.Right}
           id="right"
           className={handleClassName}
-          style={handleStyle}
+          style={getHandleStyle('right')}
+          isConnectable={isConnectable}
+        />
+        <Handle
+          type="target"
+          position={Position.Right}
+          id="right"
+          style={{ ...getHandleStyle('right'), opacity: 0, pointerEvents: 'none' }}
           isConnectable={isConnectable}
         />
 
@@ -780,7 +838,14 @@ case 'parallelogram': {
           position={Position.Bottom}
           id="bottom"
           className={handleClassName}
-          style={handleStyle}
+          style={getHandleStyle('bottom')}
+          isConnectable={isConnectable}
+        />
+        <Handle
+          type="target"
+          position={Position.Bottom}
+          id="bottom"
+          style={{ ...getHandleStyle('bottom'), opacity: 0, pointerEvents: 'none' }}
           isConnectable={isConnectable}
         />
 
@@ -790,7 +855,14 @@ case 'parallelogram': {
           position={Position.Left}
           id="left"
           className={handleClassName}
-          style={handleStyle}
+          style={getHandleStyle('left')}
+          isConnectable={isConnectable}
+        />
+        <Handle
+          type="target"
+          position={Position.Left}
+          id="left"
+          style={{ ...getHandleStyle('left'), opacity: 0, pointerEvents: 'none' }}
           isConnectable={isConnectable}
         />
       </>

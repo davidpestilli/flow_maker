@@ -92,6 +92,7 @@ const Sidebar = (props: SidebarProps) => {
           setDetachableMode={props.setDetachableMode}
           onCancelDetachableOperation={props.onCancelDetachableOperation}
           activateReconnectionMode={props.activateReconnectionMode}
+          onAddShape={props.onAddShape} // NOVO
         />
       </div>
     </div>

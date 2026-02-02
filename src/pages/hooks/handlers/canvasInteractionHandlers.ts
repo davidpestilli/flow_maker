@@ -40,16 +40,16 @@ export const useCanvasInteractionHandlers = (
     // Desselecionar todos os edges e restaurar propriedades originais
     setEdges((eds: Edge[]) =>
       eds.map((edge) => {
-        // Se a edge tem controlPoints, mantém como draggableStep para preservar a forma
-        const hasControlPoints = edge.data?.controlPoints && edge.data.controlPoints.length > 0;
+        // Se a edge tem waypoints, mantém como draggableStep para preservar a forma
+        const hasWaypoints = edge.data?.waypoints && edge.data.waypoints.length > 0;
         
         return {
           ...edge,
           selected: false,
-          type: hasControlPoints ? 'draggableStep' : (edge.data?.originalType || edge.type || 'smoothstep'),
+          type: hasWaypoints ? 'draggableStep' : (edge.data?.originalType || edge.type || 'smoothstep'),
           data: {
             ...edge.data,
-            canBeDragged: hasControlPoints
+            canBeDragged: hasWaypoints
           },
           animated: edge.data?.originalAnimated !== undefined ? edge.data.originalAnimated : edge.animated,
           style: {
