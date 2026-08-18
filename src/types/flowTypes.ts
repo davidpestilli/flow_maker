@@ -30,7 +30,7 @@ export interface GenerationOptions {
 }
 
 export interface TextBoxNodeData {
-  label: 'textBox';
+  label: 'textBox' | 'textBoxDotted';
   text?: string;
   width?: number;
   height?: number;
@@ -44,6 +44,7 @@ export interface TextBoxNodeData {
   fontFamily?: string;
   textAlign?: 'left' | 'center' | 'right';
   padding?: number;
+  showDottedBorder?: boolean;
   _isInteractiveMode?: boolean;
   _isExportMode?: boolean;
   _isClickable?: boolean;

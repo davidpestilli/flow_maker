@@ -33,6 +33,8 @@ interface SmartEdgeData {
   connectionSide?: 'top' | 'bottom' | 'side';
   isFocused?: boolean;
   onFocus?: (id: string) => void;
+  _isViewMode?: boolean;
+  _viewerNormalized?: boolean;
   label?: string;
   labelColor?: string;
   labelFontSize?: number;
@@ -139,9 +141,11 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
   const activePointerIdRef = useRef<number | null>(null);
   
   // Props derivadas
-  // isFocused: usa selected primeiro, depois data.isFocused, fallback para false
-  const isFocused = selected || data.isFocused || false;
-  const onFocus = data.onFocus;
+  // Modo visualização: sem controles de edição
+  const isViewMode = Boolean(data._isViewMode || data._viewerNormalized);
+  const isEditable = !isViewMode;
+  const isFocused = isEditable && (selected || data.isFocused || false);
+  const onFocus = isEditable ? data.onFocus : undefined;
   const connectionSide = data.connectionSide || 'side';
   
   // Handle IDs com fallback
@@ -177,13 +181,15 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
   // ===========================
   
   const handleEdgeClick = useCallback((e: React.MouseEvent) => {
+    if (!isEditable) return;
     e.stopPropagation();
     if (onFocus) {
       onFocus(id);
     }
-  }, [id, onFocus]);
+  }, [id, onFocus, isEditable]);
   
   const createPointerDownHandler = useCallback((point: DragPoint) => (e: React.PointerEvent) => {
+    if (!isEditable) return;
     e.stopPropagation();
     e.preventDefault();
     activePointerIdRef.current = e.pointerId ?? null;
@@ -194,7 +200,7 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
     setDragPoint(point);
     dragStartRef.current = { x: e.clientX, y: e.clientY };
     setDragOffset({ x: 0, y: 0 });
-  }, []);
+  }, [isEditable]);
   
   const handleP1PointerDown = useMemo(() => createPointerDownHandler('p1'), [createPointerDownHandler]);
   const handleP2PointerDown = useMemo(() => createPointerDownHandler('p2'), [createPointerDownHandler]);
@@ -205,7 +211,7 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
   // ===========================
   
   useEffect(() => {
-    if (!isDragging) return;
+    if (!isDragging || !isEditable) return;
     
     const handlePointerMove = (e: PointerEvent) => {
       const dx = e.clientX - dragStartRef.current.x;
@@ -369,7 +375,7 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
       window.removeEventListener('pointercancel', handlePointerCancel);
       window.removeEventListener('blur', handlePointerCancel);
     };
-  }, [isDragging, dragPoint, id, setEdges, source, target, sourceNode, targetNode, screenToFlowPosition, onFocus]);
+  }, [isDragging, dragPoint, id, setEdges, source, target, sourceNode, targetNode, screenToFlowPosition, onFocus, isEditable]);
   
   // ===========================
   // POSIÇÕES DURANTE DRAG
@@ -497,18 +503,19 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
     };
   }, [isDragging, dragOffset]);
   
-  const lineColor = isDragging ? visualState.color : (selected ? '#3b82f6' : (style.stroke as string) || COLORS.default);
+  const lineColor = isDragging ? visualState.color : ((isEditable && selected) ? '#3b82f6' : (style.stroke as string) || COLORS.default);
   
   // ===========================
   // HANDLERS DE LABEL
   // ===========================
   
   const handleLabelDoubleClick = useCallback((e: React.MouseEvent) => {
+    if (!isEditable) return;
     e.stopPropagation();
     e.preventDefault();
     setIsEditing(true);
     setEditingText(resolvedLabel);
-  }, [resolvedLabel]);
+  }, [resolvedLabel, isEditable]);
   
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => setEditingText(e.target.value);
   
@@ -621,13 +628,13 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
         />
       )}
       
-      {/* Linha invisível grossa para facilitar clique */}
+      {/* Linha invisível grossa para facilitar clique (somente no editor) */}
       <path
         d={draggedPath}
         fill="none"
         stroke="transparent"
         strokeWidth={20}
-        style={{ cursor: 'pointer', pointerEvents: 'all' }}
+        style={{ cursor: isEditable ? 'pointer' : 'default', pointerEvents: isEditable ? 'all' : 'none' }}
         onClick={handleEdgeClick}
       />
       
@@ -636,7 +643,7 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
         d={draggedPath}
         fill="none"
         stroke={lineColor}
-        strokeWidth={selected ? 3 : 2}
+        strokeWidth={(isEditable && selected) ? 3 : 2}
         strokeDasharray={isDragging ? '6,4' : 'none'}
         style={{ cursor: 'pointer', pointerEvents: 'none' }}
         markerEnd={markerEnd}
@@ -652,7 +659,7 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
       )}
       
       {/* PONTO 1 - 25% (azul - arrasta SOURCE) */}
-      {isFocused && (
+      {isEditable && isFocused && (
         <circle
           cx={draggedPoints.p1.x}
           cy={draggedPoints.p1.y}
@@ -667,7 +674,7 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
       )}
       
       {/* PONTO 2 - CENTRO - 50% (vermelho - arrastável) */}
-      {isFocused && (
+      {isEditable && isFocused && (
         <circle
           cx={draggedPoints.p2.x}
           cy={draggedPoints.p2.y}
@@ -682,7 +689,7 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
       )}
       
       {/* PONTO 3 - 75% (azul - arrasta TARGET) */}
-      {isFocused && (
+      {isEditable && isFocused && (
         <circle
           cx={draggedPoints.p3.x}
           cy={draggedPoints.p3.y}
@@ -696,7 +703,8 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
         />
       )}
       
-      {/* Handle de origem (roxo) */}
+      {/* Handle de origem (roxo) — somente no editor */}
+      {isEditable && (
       <circle
         cx={sourceX}
         cy={sourceY}
@@ -705,6 +713,7 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
         stroke="#fff"
         strokeWidth={1}
       />
+      )}
       
       {/* Indicadores de handles durante drag de P1 */}
       {isDragging && dragPoint === 'p1' && renderHandleIndicators(
@@ -765,7 +774,8 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
         </>
       )}
       
-      {/* Handle de destino (verde) */}
+      {/* Handle de destino (verde) — somente no editor */}
+      {isEditable && (
       <circle
         cx={targetX}
         cy={targetY}
@@ -774,6 +784,7 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
         stroke="#fff"
         strokeWidth={1}
       />
+      )}
       
       {/* Highlight animado no handle target de preview */}
       {previewHandlePositions.target && isDragging && (
@@ -844,8 +855,8 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
               stroke="rgba(0,0,0,0.1)"
               strokeWidth={1}
               rx={4}
-              style={{ cursor: 'pointer' }}
-              onDoubleClick={handleLabelDoubleClick}
+              style={{ cursor: isEditable ? 'pointer' : 'default' }}
+              onDoubleClick={isEditable ? handleLabelDoubleClick : undefined}
             />
             <text
               x={0}
@@ -857,8 +868,8 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
               fontWeight={resolvedLabelStyles.bold ? 'bold' : 'normal'}
               fontStyle={resolvedLabelStyles.italic ? 'italic' : 'normal'}
               textDecoration={resolvedLabelStyles.underline ? 'underline' : 'none'}
-              style={{ userSelect: 'none', cursor: 'pointer' }}
-              onDoubleClick={handleLabelDoubleClick}
+              style={{ userSelect: 'none', cursor: isEditable ? 'pointer' : 'default' }}
+              onDoubleClick={isEditable ? handleLabelDoubleClick : undefined}
             >
               {resolvedLabel}
             </text>
@@ -867,7 +878,7 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
       })()}
 
       {/* Editor inline de label */}
-      {isEditing && (
+      {isEditable && isEditing && (
         <EdgeLabelRenderer>
           <div style={{
             position: 'absolute',

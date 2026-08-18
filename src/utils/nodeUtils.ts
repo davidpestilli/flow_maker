@@ -1,19 +1,35 @@
 // utils/nodeUtils.ts - Corrigido
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import type { ComponentType } from 'react';
 import type { Node, NodeProps } from 'reactflow';
 import { ContainerUtils, Z_INDEX_CONFIG } from '../types/containers';
+import { isTextBoxNodeType, resolveTextBoxNodeType } from './textBoxUtils';
+import TextBoxNode from '../components/TextBoxNode';
+import { buildInteractionHint } from './interactionMeta';
+
+interface PublishedFlowRef {
+  id: string;
+  title: string;
+  nodes: unknown[];
+  edges: unknown[];
+}
 
 // Função para preparar nós interativos (sem JSX)
-export const useInteractiveNodes = (flowNodes: Node[], isEditMode: boolean) => {
+export const useInteractiveNodes = (
+  flowNodes: Node[],
+  isEditMode: boolean,
+  publishedFlows?: PublishedFlowRef[]
+) => {
   return useMemo(() => {
     return flowNodes.map(node => {
       const isInteractive = node.data.isInteractive && node.data.actionType !== 'none';
       
-      // NOVO: Determinar o tipo correto do nó (incluindo containers)
-      let nodeType = 'custom';
+      // Determinar o tipo correto do nó (containers e caixas de texto)
+      let nodeType = node.type || 'custom';
       if (ContainerUtils.isContainerType(node.data.label)) {
-        nodeType = node.data.label; // containerSimple, poolHorizontal3, etc.
+        nodeType = node.data.label;
+      } else if (isTextBoxNodeType(node.type) || isTextBoxNodeType(node.data.label)) {
+        nodeType = resolveTextBoxNodeType(node.type, node.data);
       }
       
       return {
@@ -26,6 +42,9 @@ export const useInteractiveNodes = (flowNodes: Node[], isEditMode: boolean) => {
           // Adicionar flag para renderização especial no modo interativo
           _isInteractiveMode: !isEditMode,
           _isClickable: isInteractive,
+          _interactionHint: isInteractive
+            ? buildInteractionHint(node.data.actionType, node.data.linkedFlowId, publishedFlows)
+            : undefined,
           // NOVO: Garantir que containers tenham Z-index baixo
           zIndex: ContainerUtils.isContainerType(node.data.label) ? 
             Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES,
@@ -41,7 +60,7 @@ export const useInteractiveNodes = (flowNodes: Node[], isEditMode: boolean) => {
           Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES
       };
     });
-  }, [flowNodes, isEditMode]);
+  }, [flowNodes, isEditMode, publishedFlows]);
 };
 
 // Factory function para criar nodeTypes (será usado no componente principal)
@@ -49,11 +68,21 @@ export const createNodeTypes = (
   CustomNode: ComponentType<NodeProps>, 
   ContainerNode: ComponentType<NodeProps>, 
   handleNodeTextUpdate: (nodeId: string, newText: string) => void, 
-  handleContainerDataUpdate: (nodeId: string, data: unknown) => void
+  handleContainerDataUpdate: (nodeId: string, data: unknown) => void,
+  handleNodeResize?: (nodeId: string, width: number, height: number) => void,
 ) => {
+  const renderTextBox = (props: NodeProps) =>
+    React.createElement(TextBoxNode, {
+      ...props,
+      onTextUpdate: handleNodeTextUpdate,
+      onNodeResize: handleNodeResize,
+    });
+
   return {
     custom: (props: NodeProps) => CustomNode({ ...props, onTextUpdate: handleNodeTextUpdate }),
-    // NOVOS: Containers
+    textBox: renderTextBox,
+    textBoxDotted: renderTextBox,
+    // Containers
     containerSimple: (props: NodeProps) => (
       ContainerNode({ ...props, onTextUpdate: handleNodeTextUpdate, onContainerDataUpdate: handleContainerDataUpdate })
     ),

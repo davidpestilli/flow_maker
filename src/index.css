@@ -406,3 +406,9 @@ div[style*="position: fixed"] * {
     font-size: 13px;
   }
 }
+
+/* Tooltip de nós interativos no modo publicado */
+.group\/interactive:hover .interactive-node-tooltip {
+  opacity: 1;
+  visibility: visible;
+}

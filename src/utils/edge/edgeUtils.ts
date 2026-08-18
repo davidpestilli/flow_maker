@@ -3,6 +3,7 @@
 
 import type { Node } from 'reactflow';
 import type { HandleId, HandlePosition } from './handleCalculation';
+import { getNodeDimensions } from '../nodeDimensions';
 
 export interface Point {
   x: number;
@@ -38,10 +39,13 @@ export const areNodesAligned = (
     return { horizontally: false, vertically: false };
   }
 
-  const node1CenterX = node1.position.x + (node1.width || 150) / 2;
-  const node1CenterY = node1.position.y + (node1.height || 150) / 2;
-  const node2CenterX = node2.position.x + (node2.width || 150) / 2;
-  const node2CenterY = node2.position.y + (node2.height || 150) / 2;
+  const { width: node1Width, height: node1Height } = getNodeDimensions(node1);
+  const { width: node2Width, height: node2Height } = getNodeDimensions(node2);
+
+  const node1CenterX = node1.position.x + node1Width / 2;
+  const node1CenterY = node1.position.y + node1Height / 2;
+  const node2CenterX = node2.position.x + node2Width / 2;
+  const node2CenterY = node2.position.y + node2Height / 2;
 
   return {
     horizontally: Math.abs(node1CenterY - node2CenterY) < threshold,
@@ -59,8 +63,7 @@ export const getHandlePosition = (
   if (!node) return null;
 
   const nodePos = node.positionAbsolute || node.position;
-  const width = node.width || 150;
-  const height = node.height || 150;
+  const { width, height } = getNodeDimensions(node);
   const centerX = nodePos.x + width / 2;
   const centerY = nodePos.y + height / 2;
 

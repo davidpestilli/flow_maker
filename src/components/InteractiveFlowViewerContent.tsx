@@ -34,7 +34,8 @@ export const InteractiveFlowViewerContent = ({
   isEditMode = false,
   onNodesChange,
   onEdgesChange,
-  subFlowLevel = 0 
+  subFlowLevel = 0,
+  onOpenSubFlow,
 }: InteractiveFlowViewerProps) => {
   // ✅ TODOS OS HOOKS SEMPRE NO TOPO - SEM CONDICIONAIS
   const [showContentModal, setShowContentModal] = useState(false);
@@ -48,7 +49,7 @@ export const InteractiveFlowViewerContent = ({
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
 
   // ✅ MEMOIZAR: Preparar nós com indicadores visuais para interatividade e suporte a containers
-  const interactiveNodes = useInteractiveNodes(flow.nodes, isEditMode);
+  const interactiveNodes = useInteractiveNodes(flow.nodes, isEditMode, publishedFlows);
 
   // ✅ MEMOIZAR: Normalizar edges para garantir visibilidade e handles corretos
   const normalizedEdges = useMemo(() => normalizeEdgesForViewing(flow.edges), [flow.edges]);
@@ -56,8 +57,16 @@ export const InteractiveFlowViewerContent = ({
   const [nodes, setNodes, onNodesChangeInternal] = useNodesState(interactiveNodes);
   const [edges, setEdges, onEdgesChangeInternal] = useEdgesState(normalizedEdges);
 
+  // Sincronizar canvas quando o fluxo ativo muda (navegação por breadcrumb)
+  React.useEffect(() => {
+    setNodes(interactiveNodes);
+    setEdges(normalizedEdges);
+  }, [flow.id, interactiveNodes, normalizedEdges, setNodes, setEdges]);
+
   // NOVO: Hook para lógica de containers (apenas se estiver em modo de edição)
   const containerLogic = isEditMode ? useContainerLogic({ nodes, setNodes }) : null;
+
+  const useStackNavigation = Boolean(onOpenSubFlow);
 
   // Hooks customizados para handlers
   const {
@@ -70,8 +79,12 @@ export const InteractiveFlowViewerContent = ({
     isEditMode,
     setModalContent,
     setShowContentModal,
-    setSelectedSubFlow,
-    setShowSubFlowModal
+    ...(useStackNavigation
+      ? { onOpenSubFlow }
+      : {
+          setSelectedSubFlow,
+          setShowSubFlowModal,
+        }),
   });
 
   const {
@@ -111,10 +124,11 @@ export const InteractiveFlowViewerContent = ({
       {/* NOVO: Wrapper com ref para drag and drop de containers */}
       <div ref={reactFlowWrapper} className="w-full h-full">
         <ReactFlow
+          key={flow.id}
           nodes={nodes}
           edges={edges}
           onNodesChange={onNodesChangeInternal}
-          onEdgesChange={onEdgesChangeInternal}
+          onEdgesChange={isEditMode ? onEdgesChangeInternal : undefined}
           onConnect={onConnect}
           onNodeClick={handleNodeClick}
           onNodeDragStop={handleNodeDragStop}
@@ -161,8 +175,8 @@ export const InteractiveFlowViewerContent = ({
         />
       )}
 
-      {/* Modal de sub-fluxograma */}
-      {showSubFlowModal && selectedSubFlow && (
+      {/* Modal de sub-fluxograma (fallback legado sem navegação em pilha) */}
+      {!useStackNavigation && showSubFlowModal && selectedSubFlow && (
         <SubFlowModal
           subFlow={selectedSubFlow}
           publishedFlows={publishedFlows}

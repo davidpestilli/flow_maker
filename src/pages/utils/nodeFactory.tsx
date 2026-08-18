@@ -59,6 +59,14 @@ export const useNodeFactory = (
           onTextUpdate={textUpdateRef.current} 
           onNodeResize={nodeResizeRef.current}
         />
+      ),
+
+      textBoxDotted: (props: NodeProps) => (
+        <TextBoxNode 
+          {...props} 
+          onTextUpdate={textUpdateRef.current} 
+          onNodeResize={nodeResizeRef.current}
+        />
       )
     };
   }, []); // Dependências removidas pois usamos refs para estabilidade

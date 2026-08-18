@@ -3,6 +3,7 @@ import type { Node, Edge } from "reactflow";
 import { MarkerType } from "reactflow";
 import { ContainerUtils, Z_INDEX_CONFIG } from '../../types/containers';
 import type { ContainerData } from '../../types/containers';
+import { createTextBoxNodeData, isTextBoxNodeType } from '../../utils/textBoxUtils';
 
 export const useCanvasUtils = () => {
   // Função para carregar dados no canvas
@@ -191,29 +192,23 @@ export const useCanvasUtils = () => {
     }
 
     // Configurações específicas para TextBox
-    if (type === 'textBox') {
+    if (type === 'textBox' || type === 'textBoxDotted') {
       newNodeData = {
         ...newNodeData,
-        label: 'textBox',
-        text: 'Digite seu texto aqui...',
-        width: 200,
-        height: 100,
-        minWidth: 100,
-        minHeight: 50,
-        backgroundColor: 'transparent',
-        borderColor: 'transparent',
-        borderWidth: 0,
-        padding: 8,
-        hasShadow: false,
+        ...createTextBoxNodeData(type),
       };
     }
 
     const newNode: Node = {
       id: `${type}-${Date.now()}`,
-      type: isContainer ? type : (type === 'textBox' ? 'textBox' : "custom"),
+      type: isContainer ? type : (isTextBoxNodeType(type) ? type : "custom"),
       position,
       data: newNodeData,
-      zIndex: isContainer ? Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES
+      zIndex: isContainer ? Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES,
+      ...(isTextBoxNodeType(type) && {
+        width: newNodeData.width,
+        height: newNodeData.height,
+      }),
     };
 
     setNodes((nds: Node[]) => nds.concat(newNode));

@@ -13,6 +13,7 @@ import ReactFlow, {
 } from "reactflow";
 import type { Connection, NodeChange } from "reactflow";
 import type { Node, Edge } from "reactflow";
+import { createTextBoxNodeData, isTextBoxNodeType } from '../../utils/textBoxUtils';
 import { ContainerUtils, Z_INDEX_CONFIG } from '../../types/containers';
 
 import { DetachableConnectionsOverlay } from './DetachableConnectionsOverlay';
@@ -231,29 +232,23 @@ export const CriacaoCanvas = ({
     }
 
     // Configurações específicas para TextBox
-    if (shapeType === 'textBox') {
+    if (shapeType === 'textBox' || shapeType === 'textBoxDotted') {
       newNodeData = {
         ...newNodeData,
-        label: 'textBox',
-        text: 'Digite seu texto aqui...',
-        width: 200,
-        height: 100,
-        minWidth: 100,
-        minHeight: 50,
-        backgroundColor: 'transparent',
-        borderColor: 'transparent',
-        borderWidth: 0,
-        padding: 8,
-        hasShadow: false,
+        ...createTextBoxNodeData(shapeType),
       };
     }
 
     const newNode: Node = {
       id: `${shapeType}-${Date.now()}`,
-      type: isContainer ? shapeType : (shapeType === 'textBox' ? 'textBox' : "custom"),
+      type: isContainer ? shapeType : (isTextBoxNodeType(shapeType) ? shapeType : "custom"),
       position: viewportCenter,
       data: newNodeData,
-      zIndex: isContainer ? Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES
+      zIndex: isContainer ? Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES,
+      ...(isTextBoxNodeType(shapeType) && {
+        width: newNodeData.width,
+        height: newNodeData.height,
+      }),
     };
 
     setNodes((nds: Node[]) => nds.concat(newNode));

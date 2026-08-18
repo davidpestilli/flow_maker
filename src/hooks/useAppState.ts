@@ -509,25 +509,13 @@ export const useAppState = () => {
     }
   }, [publishedFlows, safeLocalStorageSet]);
 
-  const handleCloneFlow = useCallback((flow: PublishedFlow) => {
-    const clonedFlow: PublishedFlow = {
-      ...flow,
-      id: HtmlDocumentService.generateDocumentId(),
-      title: `${flow.title} (Cópia)`,
-      publishedAt: new Date(),
-      folderId: null // 🆕 Clones vão para Raiz por padrão
-    };
-    
-    const updatedFlows = [clonedFlow, ...publishedFlows];
-    setPublishedFlows(updatedFlows);
-    
-    // Salvar no localStorage com tratamento seguro
-    const savedFlows = safeLocalStorageSet('publishedFlows', updatedFlows);
-    if (savedFlows && savedFlows.length !== updatedFlows.length) {
-      // Se houve limpeza, atualizar o estado também
-      setPublishedFlows(savedFlows);
-    }
-  }, [publishedFlows, safeLocalStorageSet]);
+  const handleCloneFlow = useCallback((clonedFlow: PublishedFlow) => {
+    setPublishedFlows((prev) => {
+      const updatedFlows = [clonedFlow, ...prev];
+      safeLocalStorageSet('publishedFlows', updatedFlows);
+      return updatedFlows;
+    });
+  }, [safeLocalStorageSet]);
 
   const handleUpdateFlowPublicStatus = useCallback((flowId: string, isPublic: boolean) => {
     const updatedFlows = publishedFlows.map(flow => 

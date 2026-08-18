@@ -9,13 +9,15 @@ export const normalizeEdgesForViewing = (edges: Edge[]) => {
     const originalStrokeWidth = edge.data?.originalStrokeWidth || edge.style?.strokeWidth || 2;
     const originalOpacity = edge.data?.originalOpacity || edge.style?.opacity || 1;
     
-    // CORREÇÃO PRINCIPAL: Preservar o tipo original da edge, especialmente draggableStep
-    const originalType = edge.data?.originalType || edge.type || 'smoothstep';
+    // CORREÇÃO PRINCIPAL: Preservar o tipo original da edge
+    const originalType = edge.data?.originalType || edge.type || 'smartEdge';
     
-    // ✅ CRÍTICO: Se a edge é do tipo 'draggableStep', mantê-la assim
     let normalizedType = originalType;
     if (edge.type === 'draggableStep' || originalType === 'draggableStep') {
       normalizedType = 'draggableStep';
+    } else if (normalizedType === 'smoothstep' || normalizedType === 'step' || normalizedType === 'bezier') {
+      // Tipos legados → SmartEdge (único renderizador disponível no viewer)
+      normalizedType = 'smartEdge';
     }
 
     const originalAnimated = edge.data?.originalAnimated !== undefined ? 
@@ -79,27 +81,28 @@ export const normalizeEdgesForViewing = (edges: Edge[]) => {
     const normalizedSourceHandle = edge.sourceHandle || null;
     const normalizedTargetHandle = edge.targetHandle || null;
 
+    const { isFocused: _savedFocus, onFocus: _savedOnFocus, ...edgeDataRest } = edge.data || {};
+
     return {
       ...edge,
-      type: normalizedType, // ✅ USAR O TIPO CORRETO (preserva draggableStep)
+      type: normalizedType,
       animated: originalAnimated,
       style: normalizedStyle,
       markerEnd: normalizedMarkerEnd,
       markerStart: normalizedMarkerStart,
       labelStyle: normalizedLabelStyle,
-      selected: false, // Garantir que não esteja selecionado
-      // Garantir que os handles estejam definidos corretamente
+      selected: false,
       sourceHandle: normalizedSourceHandle,
       targetHandle: normalizedTargetHandle,
-      zIndex: 5, // NOVO: Z-index para conexões
-      // Preservar dados originais para referência
+      zIndex: 5,
       data: {
-        ...edge.data,
+        ...edgeDataRest,
         _viewerNormalized: true,
-        // ✅ Preservar dados específicos do draggableStep
+        _isViewMode: true,
+        isFocused: false,
+        canBeDragged: false,
+        isDragging: false,
         controlPoints: edge.data?.controlPoints || [],
-        canBeDragged: normalizedType === 'draggableStep',
-        isDragging: false
       }
     };
   });

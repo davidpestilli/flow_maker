@@ -2,6 +2,7 @@
 // Cálculo inteligente de rotas para edges
 
 import type { Node } from 'reactflow';
+import { getNodeDimensions } from '../nodeDimensions';
 
 export interface Point {
   x: number;
@@ -95,8 +96,8 @@ export const calculatePolyline = (
     // Calcular para evitar passar por trás dos nós
     const sourcePos = sourceNode?.positionAbsolute || sourceNode?.position;
     const targetPos = targetNode?.positionAbsolute || targetNode?.position;
-    const sourceNodeHeight = sourceNode?.height || 150;
-    const targetNodeHeight = targetNode?.height || 150;
+    const sourceNodeHeight = getNodeDimensions(sourceNode).height;
+    const targetNodeHeight = getNodeDimensions(targetNode).height;
     const sourceBottom = (sourcePos?.y || 0) + sourceNodeHeight;
     const targetBottom = (targetPos?.y || 0) + targetNodeHeight;
     const sourceTop = sourcePos?.y || 0;

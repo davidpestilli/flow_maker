@@ -7,6 +7,12 @@ import ContainerNode from './ContainerNode';
 import { ContainerUtils, type ContainerData } from '../types/containers';
 // NOVO: Import para validação de handles
 import { calculateBlockedHandles, type HandleId } from '../utils/edge/handleCalculation';
+import InteractiveNodeIndicator from './InteractiveNodeIndicator';
+import {
+  getInteractiveBorderStyle,
+  getInteractiveSvgStroke,
+} from '../utils/interactionMeta';
+import type { InteractionHint } from '../utils/interactionMeta';
 
 interface CustomNodeProps extends NodeProps {
   onTextUpdate?: (nodeId: string, newText: string) => void;
@@ -218,9 +224,18 @@ useEffect(() => {
       userSelect: 'none' as const,
     } : {};
 
+    const iconBorder = getInteractiveBorderStyle(
+      isInteractiveMode,
+      isClickable,
+      Boolean(selected),
+      borderColor,
+      borderWidth
+    );
+
     const baseStyle = {
       backgroundColor,
-      border: `${(selected && !isInteractiveMode) ? Math.max(borderWidth, 2) : borderWidth}px solid ${(selected && !isInteractiveMode) ? '#3b82f6' : borderColor}`,
+      border: iconBorder.border,
+      ...(iconBorder.boxShadow ? { boxShadow: iconBorder.boxShadow } : {}),
       padding: `${padding}px`,
       filter: hasShadow ? `drop-shadow(0 4px 6px rgba(0, 0, 0, ${shadowOpacity}))` : 'none',
       opacity: nodeOpacity,
@@ -359,6 +374,20 @@ const renderTextContent = () => {
 
   const renderShape = () => {
     const selectedClass = (selected && !isInteractiveMode) ? 'ring-2 ring-blue-400 ring-offset-1' : '';
+    const resolvedBorder = getInteractiveBorderStyle(
+      isInteractiveMode,
+      isClickable,
+      Boolean(selected),
+      borderColor,
+      borderWidth
+    );
+    const resolvedSvgStroke = getInteractiveSvgStroke(
+      isInteractiveMode,
+      isClickable,
+      Boolean(selected),
+      borderColor,
+      borderWidth
+    );
     
     // CORREÇÃO: Adicionar estilo para nós clicáveis no modo interativo
     const interactiveStyle = isInteractiveMode && isClickable ? {
@@ -375,7 +404,8 @@ const renderTextContent = () => {
     // Estilo base comum a todos os elementos
     const baseStyle = {
       backgroundColor,
-      border: `${(selected && !isInteractiveMode) ? Math.max(borderWidth, 2) : borderWidth}px solid ${(selected && !isInteractiveMode) ? '#3b82f6' : borderColor}`,
+      border: resolvedBorder.border,
+      ...(resolvedBorder.boxShadow ? { boxShadow: resolvedBorder.boxShadow } : {}),
       padding: `${padding}px`,
       opacity: nodeOpacity,
       cursor: isInteractiveMode && isClickable ? 'pointer' : 'default',
@@ -508,8 +538,8 @@ case "triangle": {
         <polygon
           points={`${triangleSize/2},0 ${triangleSize},${triangleHeight} 0,${triangleHeight}`}
           fill={backgroundColor}
-          stroke={(selected && !isInteractiveMode) ? "#3b82f6" : borderColor}
-          strokeWidth={(selected && !isInteractiveMode) ? Math.max(borderWidth, 3) : borderWidth}
+          stroke={resolvedSvgStroke.stroke}
+          strokeWidth={resolvedSvgStroke.strokeWidth}
           className="transition-all duration-200"
         />
       </svg>
@@ -565,8 +595,8 @@ case "diamond": {
         <polygon
           points={`${diamondSize/2},0 ${diamondSize},${diamondHeight/2} ${diamondSize/2},${diamondHeight} 0,${diamondHeight/2}`}
           fill={backgroundColor}
-          stroke={(selected && !isInteractiveMode) ? "#3b82f6" : borderColor}
-          strokeWidth={(selected && !isInteractiveMode) ? Math.max(borderWidth, 3) : borderWidth}
+          stroke={resolvedSvgStroke.stroke}
+          strokeWidth={resolvedSvgStroke.strokeWidth}
           className="transition-all duration-200"
         />
       </svg>
@@ -631,8 +661,8 @@ case 'parallelogram': {
         <polygon
           points={`${20},${height * 0.175} ${width * 0.9},${height * 0.175} ${width * 0.9 - 20},${height * 0.825} ${0},${height * 0.825}`}
           fill={backgroundColor}
-          stroke={(selected && !isInteractiveMode) ? "#3b82f6" : borderColor}
-          strokeWidth={(selected && !isInteractiveMode) ? Math.max(borderWidth, 3) : borderWidth}
+          stroke={resolvedSvgStroke.stroke}
+          strokeWidth={resolvedSvgStroke.strokeWidth}
           className="transition-all duration-200"
         />
       </svg>
@@ -821,28 +851,16 @@ case 'parallelogram': {
 
 return (
   <div 
-    className="relative flex items-center justify-center"
+    className={`relative flex items-center justify-center${isInteractiveMode && isClickable ? ' group/interactive' : ''}`}
     onDoubleClick={handleDoubleClick}
   >
     {renderShape()}
     {renderHandles()}
-    
-    {/* Indicador visual abaixo do nó para conteúdo interativo */}
+
     {isInteractiveMode && isClickable && (
-      <div style={{
-        position: 'absolute',
-        bottom: '-20px',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        fontSize: '12px',
-        color: '#3b82f6',
-        fontWeight: 'bold',
-        textShadow: '1px 1px 2px rgba(255, 255, 255, 0.8)',
-        zIndex: 5,
-        pointerEvents: 'none'
-      }}>
-        ...
-      </div>
+      <InteractiveNodeIndicator
+        hint={data._interactionHint as InteractionHint | undefined}
+      />
     )}
   </div>
 );

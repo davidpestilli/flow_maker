@@ -2,6 +2,7 @@
 // Cálculo de handles bloqueados por posição relativa
 
 import type { Node } from 'reactflow';
+import { getNodeDimensions } from '../nodeDimensions';
 
 export type HandleId = 'top' | 'right' | 'bottom' | 'left';
 
@@ -33,15 +34,13 @@ export const calculateBlockedHandles = (
 
   const nodeX = node.position.x;
   const nodeY = node.position.y;
-  const nodeWidth = node.width || 150;
-  const nodeHeight = node.height || 150;
+  const { width: nodeWidth, height: nodeHeight } = getNodeDimensions(node);
   const nodeCenterX = nodeX + nodeWidth / 2;
   // nodeCenterY não é necessário para as regras de bloqueio atuais
 
   const otherX = otherNode.position.x;
   const otherY = otherNode.position.y;
-  const otherWidth = otherNode.width || 150;
-  const otherHeight = otherNode.height || 150;
+  const { width: otherWidth, height: otherHeight } = getNodeDimensions(otherNode);
   const otherCenterX = otherX + otherWidth / 2;
   const otherCenterY = otherY + otherHeight / 2;
 
@@ -106,8 +105,7 @@ export const calculateHandlePositions = (node: Node | null | undefined): HandleP
   if (!node) return null;
 
   const nodePos = node.positionAbsolute || node.position;
-  const width = node.width || 150;
-  const height = node.height || 150;
+  const { width, height } = getNodeDimensions(node);
   const centerX = nodePos.x + width / 2;
   const centerY = nodePos.y + height / 2;
 

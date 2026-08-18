@@ -4,6 +4,8 @@ import type { Node } from 'reactflow';
 import { ContainerUtils } from '../types/containers';
 import type { ContainerData } from '../types/containers';
 import type { ModalContent } from '../types/InteractiveFlowViewerTypes';
+import type { FlowNavEntry } from '../types/flowNavigation';
+import { toFlowNavEntry } from '../types/flowNavigation';
 
 interface UseNodeHandlersProps {
   setNodes: React.Dispatch<React.SetStateAction<Node[]>>;
@@ -11,8 +13,9 @@ interface UseNodeHandlersProps {
   isEditMode: boolean;
   setModalContent: (content: ModalContent) => void;
   setShowContentModal: (show: boolean) => void;
-  setSelectedSubFlow: (flow: any) => void;
-  setShowSubFlowModal: (show: boolean) => void;
+  setSelectedSubFlow?: (flow: any) => void;
+  setShowSubFlowModal?: (show: boolean) => void;
+  onOpenSubFlow?: (flow: FlowNavEntry) => void;
 }
 
 export const useNodeHandlers = ({
@@ -22,7 +25,8 @@ export const useNodeHandlers = ({
   setModalContent,
   setShowContentModal,
   setSelectedSubFlow,
-  setShowSubFlowModal
+  setShowSubFlowModal,
+  onOpenSubFlow,
 }: UseNodeHandlersProps) => {
   
   // Callback para atualização de texto inline no modo visualização
@@ -118,14 +122,18 @@ export const useNodeHandlers = ({
       
       if (linkedFlow) {
         console.log('📊 Abrindo sub-fluxograma:', linkedFlow.title);
-        setSelectedSubFlow(linkedFlow);
-        setShowSubFlowModal(true);
+        if (onOpenSubFlow) {
+          onOpenSubFlow(toFlowNavEntry(linkedFlow));
+        } else if (setSelectedSubFlow && setShowSubFlowModal) {
+          setSelectedSubFlow(linkedFlow);
+          setShowSubFlowModal(true);
+        }
       } else {
         console.warn('⚠️ Sub-fluxograma não encontrado:', nodeData.linkedFlowId);
         alert('Sub-fluxograma não encontrado. Verifique se o fluxograma ainda existe.');
       }
     }
-  }, [publishedFlows, isEditMode, setModalContent, setShowContentModal, setSelectedSubFlow, setShowSubFlowModal]);
+  }, [publishedFlows, isEditMode, setModalContent, setShowContentModal, setSelectedSubFlow, setShowSubFlowModal, onOpenSubFlow]);
 
   return {
     handleNodeTextUpdate,

@@ -145,10 +145,22 @@ export const ShapesSection: React.FC<ShapesSectionProps> = ({
                   onClick={() => onShapeClick?.("textBox")}
                 >
                   <svg width="20" height="16" viewBox="0 0 20 16" className="text-indigo-500">
-                    <rect x="1" y="1" width="18" height="14" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3,3" rx="2"/>
+                    <rect x="1" y="1" width="18" height="14" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3,3" rx="2" opacity="0.35"/>
                     <text x="10" y="9" textAnchor="middle" fontSize="8" fill="currentColor">T</text>
                   </svg>
                   <span className="text-gray-700">Caixa Texto</span>
+                </div>
+
+                {/* Caixa de Texto Pontilhada */}
+                <div
+                  className="p-3 bg-white border rounded text-center cursor-pointer hover:bg-indigo-50 hover:border-indigo-300 transition-colors text-xs flex flex-col items-center space-y-1"
+                  onClick={() => onShapeClick?.("textBoxDotted")}
+                >
+                  <svg width="20" height="16" viewBox="0 0 20 16" className="text-indigo-600">
+                    <rect x="1" y="1" width="18" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3,3" rx="2"/>
+                    <text x="10" y="9" textAnchor="middle" fontSize="8" fill="currentColor">T</text>
+                  </svg>
+                  <span className="text-gray-700">Caixa Texto Pontilhada</span>
                 </div>
               </div>
             </div>

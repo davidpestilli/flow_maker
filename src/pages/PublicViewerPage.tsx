@@ -2,8 +2,11 @@
 import { useState, useEffect } from 'react';
 import type { Node, Edge } from 'reactflow';
 import InteractiveFlowViewer from '../components/InteractiveFlowViewer';
+import FlowNavigationBreadcrumb from '../components/FlowNavigationBreadcrumb';
 import { FlowService } from '../services/flowService';
 import FooterShadowFlow from '../components/FooterShadowFlow';
+import { useFlowNavigation } from '../hooks/useFlowNavigation';
+import { toFlowNavEntry } from '../types/flowNavigation';
 
 interface PublicFlow {
   id: string;
@@ -148,6 +151,15 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
     loadPublicFlow();
   }, [flowId]); // Apenas dependência de flowId
 
+  const rootEntry = flow ? toFlowNavEntry(flow) : null;
+  const {
+    stack,
+    activeIndex,
+    activeFlow,
+    pushFlow,
+    navigateToIndex,
+  } = useFlowNavigation(rootEntry);
+
   // ✅ RENDERIZAÇÃO CONDICIONAL APENAS NO JSX - NÃO NOS HOOKS
 
   // Estado de carregamento
@@ -204,34 +216,35 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
   }
 
   // Renderizar visualizador (flow já foi validado acima)
+  const displayFlow = activeFlow ?? flow;
+  if (!displayFlow) return null;
+
   return (
     <div className="h-screen w-screen bg-gray-50 overflow-hidden">
-      {/* Header minimalista */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between shadow-sm">
-        <div className="flex items-center space-x-4">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">F</span>
-            </div>
-            <div>
-              <h1 className="text-lg font-semibold text-gray-800 truncate max-w-md">
-                {flow.title}
-              </h1>
-              <p className="text-xs text-gray-500">
-                Fluxograma interativo
-              </p>
-            </div>
+      <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between shadow-sm gap-4">
+        <div className="flex items-center space-x-4 min-w-0 flex-1">
+          <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center flex-shrink-0">
+            <span className="text-white font-bold text-sm">F</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <FlowNavigationBreadcrumb
+              stack={stack}
+              activeIndex={activeIndex}
+              onNavigate={navigateToIndex}
+              tone="light"
+            />
+            <p className="text-xs text-gray-500 mt-0.5">
+              Fluxograma interativo · Acesso público
+            </p>
           </div>
         </div>
         
-        <div className="flex items-center space-x-3">
-          {/* Indicador de modo público */}
+        <div className="flex items-center space-x-3 flex-shrink-0">
           <div className="flex items-center space-x-2 bg-green-50 border border-green-200 rounded-full px-3 py-1">
             <span className="w-2 h-2 bg-green-500 rounded-full"></span>
             <span className="text-sm font-medium text-green-700">Acesso Público</span>
           </div>
           
-          {/* Botão de fechar (se disponível) */}
           {onClose && (
             <button
               onClick={onClose}
@@ -246,7 +259,6 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
         </div>
       </div>
 
-      {/* Visualizador em tela cheia */}
       <div className="h-[calc(100vh-80px)] relative">
         {/* Aviso para usuários não logados */}
         {showPublicMessage && (
@@ -275,10 +287,11 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
         )}
 
         <InteractiveFlowViewer
-          flow={flow}
+          key={displayFlow.id}
+          flow={displayFlow}
           publishedFlows={publishedFlows}
           onClose={onClose || (() => {})}
-          isSubFlow={false}
+          onOpenSubFlow={pushFlow}
         />
         
         {/* Footer ShadowFlow fixo no bottom */}
@@ -296,7 +309,7 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
       {typeof document !== 'undefined' && (
         <>
           {/* Atualizar título da página */}
-          {(document.title = `${flow.title} - Flow Creator`)}
+          {(document.title = `${displayFlow.title} - Flow Creator`)}
           
           {/* Meta description dinâmica */}
           {(() => {
@@ -308,7 +321,7 @@ const PublicViewerPage = ({ flowId, onClose }: PublicViewerPageProps) => {
             }
             metaDescription.setAttribute('content', 
               flow.description || 
-              `Visualize o fluxograma interativo "${flow.title}" criado com Flow Creator. ${flow.nodes.length} elementos e ${flow.edges.length} conexões.`
+              `Visualize o fluxograma interativo "${displayFlow.title}" criado com Flow Creator. ${displayFlow.nodes.length} elementos e ${displayFlow.edges.length} conexões.`
             );
             return null;
           })()}

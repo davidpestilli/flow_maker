@@ -34,6 +34,8 @@ export const useNodeUpdateHandlers = (
         node.id === nodeId
           ? {
               ...node,
+              width,
+              height,
               data: {
                 ...node.data,
                 width,
