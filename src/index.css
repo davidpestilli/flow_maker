@@ -148,6 +148,21 @@ html, body {
   cursor: grabbing;
 }
 
+/* Pan do canvas: mão aberta/fechada na área vazia */
+.react-flow__pane {
+  cursor: grab;
+}
+
+.react-flow__pane:active,
+.react-flow__pane.dragging {
+  cursor: grabbing !important;
+}
+
+/* Durante seleção em lote (Ctrl + arraste) */
+.react-flow__pane.selection {
+  cursor: crosshair;
+}
+
 /* Garantir que edges draggableStep recebam eventos de clique */
 .react-flow__edge {
   pointer-events: visibleStroke;

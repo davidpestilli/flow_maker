@@ -168,6 +168,24 @@ export const useNodeUpdateHandlers = (
                 : edge.markerStart),
             data: {
               ...edge.data,
+              ...(updates.label !== undefined ? { label: updates.label } : {}),
+              ...(updates.labelStyle ? {
+                labelColor: typeof updates.labelStyle.fill === 'string'
+                  ? updates.labelStyle.fill
+                  : edge.data?.labelColor,
+                labelFontSize: typeof updates.labelStyle.fontSize === 'number'
+                  ? updates.labelStyle.fontSize
+                  : edge.data?.labelFontSize,
+                labelBold: updates.labelStyle.fontWeight !== undefined
+                  ? updates.labelStyle.fontWeight === 'bold' || updates.labelStyle.fontWeight === 600
+                  : edge.data?.labelBold,
+                labelItalic: updates.labelStyle.fontStyle !== undefined
+                  ? updates.labelStyle.fontStyle === 'italic'
+                  : edge.data?.labelItalic,
+                labelUnderline: updates.labelStyle.textDecoration !== undefined
+                  ? updates.labelStyle.textDecoration === 'underline'
+                  : edge.data?.labelUnderline,
+              } : {}),
               controlPoints: updates.controlPoints !== undefined ? 
                 updates.controlPoints : 
                 edge.data?.controlPoints || [],

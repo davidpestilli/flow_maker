@@ -1,4 +1,6 @@
 // ai-assistant/services/deepSeekService.ts
+import { buildDeepSeekRequestBody, DEEPSEEK_API_URL } from '../../../config/deepseekConfig';
+
 interface DeepSeekResponse {
   choices: Array<{
     message: {
@@ -48,9 +50,8 @@ interface FlowGenerationResult {
 
 export class DeepSeekService {
   private static API_KEY = import.meta.env.VITE_DEEPSEEK_API_KEY;
-  private static BASE_URL = 'https://api.deepseek.com/chat/completions';
 
-  // ✅ CORREÇÃO: Adicionar parâmetro direction ao método generateFlowSchema
+  // ✅ TEMPO 1: Gerar esquema textual
   static async generateFlowSchema(prompt: string, direction: 'horizontal' | 'vertical' = 'horizontal'): Promise<FlowSchema> {
     const systemPrompt = `Você é um especialista em análise de processos e fluxogramas. Sua tarefa é analisar um prompt e criar um esquema estruturado de fluxograma.
 
@@ -140,21 +141,21 @@ IMPORTANTE: O fluxograma DEVE ser criado na direção "${direction}". Responda A
 }`;
 
     try {
-      const response = await fetch(this.BASE_URL, {
+      const response = await fetch(DEEPSEEK_API_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${this.API_KEY}`,
         },
-        body: JSON.stringify({
-          model: 'deepseek-chat',
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: prompt }
-          ],
-          temperature: 0.1, // Muito baixa para mais consistência
-          max_tokens: 2000,
-        }),
+        body: JSON.stringify(
+          buildDeepSeekRequestBody(
+            [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: prompt },
+            ],
+            { temperature: 0.1, max_tokens: 2000 }
+          )
+        ),
       });
 
       if (!response.ok) {
@@ -324,21 +325,21 @@ Para direção ${schema.direction}, use ${handles}:
 }`;
 
     try {
-      const response = await fetch(this.BASE_URL, {
+      const response = await fetch(DEEPSEEK_API_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${this.API_KEY}`,
         },
-        body: JSON.stringify({
-          model: 'deepseek-chat',
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: JSON.stringify(schema) }
-          ],
-          temperature: 0.1, // Muito baixa para consistência
-          max_tokens: 6000, // ✅ AUMENTADO para fluxogramas grandes
-        }),
+        body: JSON.stringify(
+          buildDeepSeekRequestBody(
+            [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: JSON.stringify(schema) },
+            ],
+            { temperature: 0.1, max_tokens: 6000 }
+          )
+        ),
       });
 
       if (!response.ok) {

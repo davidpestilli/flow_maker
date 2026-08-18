@@ -143,8 +143,9 @@ const InstructionsPanel = ({
             <li>• <strong>Use as abas</strong> no painel para personalizar</li>
             <li>• <strong>Templates</strong> rápidos na aba Estilo</li>
             <li>• <strong>Shift+Click</strong> para seleção múltipla</li>
-            <li>• <strong>🆕 Arraste em área vazia</strong> para seleção por retângulo</li>
-            <li>• <strong>🆕 Clique em área vazia</strong> para limpar seleções</li>
+            <li>• <strong>Arraste</strong> na área vazia para mover o canvas</li>
+            <li>• <strong>Ctrl + arraste</strong> para seleção por retângulo</li>
+            <li>• <strong>Clique em área vazia</strong> para limpar seleções</li>
             {/* 🚀 NOVO: Instrução sobre conexões desacopláveis */}
             {detachableMode && (
               <li>• <strong>🔗 Clique em conexões</strong> para desacoplar</li>
@@ -266,7 +267,7 @@ const InstructionsPanel = ({
 
           <div className="mt-2 pt-2 border-t border-gray-200">
             <p className="text-xs text-gray-500">
-              💡 <strong>Dica:</strong> Use a seleção por área para mover múltiplos elementos!
+              💡 <strong>Dica:</strong> Use Ctrl + arraste para selecionar e mover múltiplos elementos!
             </p>
           </div>
         </div>

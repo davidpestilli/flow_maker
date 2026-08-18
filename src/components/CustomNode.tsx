@@ -54,8 +54,8 @@ const CustomNode = ({ data, selected, id, onTextUpdate, onContainerDataUpdate, .
   const isStrikethrough = data.isStrikethrough || false;
   
   // Propriedades de layout com fallbacks seguros
-  const nodeWidth = data.nodeWidth;
-  const nodeHeight = data.nodeHeight;
+  const nodeWidth = data.nodeWidth ?? data.width;
+  const nodeHeight = data.nodeHeight ?? data.height;
   const padding = data.padding || 16;
   
   // Propriedades de efeitos com fallbacks seguros
@@ -69,35 +69,35 @@ const CustomNode = ({ data, selected, id, onTextUpdate, onContainerDataUpdate, .
   // Estados para edição inline
 const [isEditing, setIsEditing] = useState(false);
 const [editingText, setEditingText] = useState(text || '');
-const inputRef = useRef<HTMLInputElement>(null);
+const inputRef = useRef<HTMLTextAreaElement>(null);
 
 // Handlers para edição inline
 const handleDoubleClick = (e: React.MouseEvent) => {
   if (!isInteractiveMode && !isExportMode) {
-    e.preventDefault(); // ← Mudança: usar preventDefault em vez de stopPropagation
+    e.preventDefault();
     setIsEditing(true);
     setEditingText(text || '');
   }
 };
 
-const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
   setEditingText(e.target.value);
 };
 
-const handleKeyDown = (e: React.KeyboardEvent) => {
-  if (e.key === 'Enter') {
+const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
     handleSave();
   } else if (e.key === 'Escape') {
+    e.preventDefault();
     setIsEditing(false);
-    setEditingText(text || ''); // Restaurar texto original
+    setEditingText(text || '');
   }
 };
 
 const handleSave = () => {
   if (onTextUpdate) {
-    // Permitir texto vazio e usar editingText ou manter texto original se vazio
-    const finalText = editingText.trim() || text || '';
-    onTextUpdate(id, finalText);
+    onTextUpdate(id, editingText);
   }
   setIsEditing(false);
 };
@@ -139,6 +139,47 @@ useEffect(() => {
       padding: 0,
     };
   };
+
+  // Função para gerar estilo de texto com quebra de linha dentro do nó
+  const getWrappedTextStyle = (overrides: React.CSSProperties = {}): React.CSSProperties => ({
+    ...getTextStyle(),
+    display: 'block',
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
+    whiteSpace: 'pre-wrap',
+    wordBreak: 'break-word',
+    overflowWrap: 'anywhere',
+    lineHeight: 1.35,
+    ...overrides,
+  });
+
+  // Bloco de texto reutilizável (formas SVG e retângulos)
+  const renderWrappedTextBlock = (overrides: React.CSSProperties = {}) => (
+    <div
+      style={{
+        width: '100%',
+        minWidth: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {selectedIcon && (
+        <span style={{
+          marginBottom: '4px',
+          flexShrink: 0,
+          fontSize: `${fontSize * 0.9}px`,
+        }}>
+          {selectedIcon}
+        </span>
+      )}
+      <span style={getWrappedTextStyle({ textAlign: 'center', ...overrides })}>
+        {text}
+      </span>
+    </div>
+  );
 
   // Função para calcular dimensões com fallbacks
   const getDimensions = (defaultWidth: number, defaultHeight: number) => {
@@ -249,39 +290,52 @@ useEffect(() => {
   };
 
 
-  // Função para gerar container de texto com alinhamento
-// Função para gerar container de texto com alinhamento e edição
+  // Editor inline multilinha (Enter = nova linha, Ctrl+Enter = salvar)
+  const renderInlineTextEditor = (styleOverrides: React.CSSProperties = {}) => (
+    <textarea
+      ref={inputRef}
+      value={editingText}
+      onChange={handleInputChange}
+      onKeyDown={handleKeyDown}
+      onBlur={handleBlur}
+      rows={3}
+      style={{
+        ...getTextStyle(),
+        background: 'rgba(255, 255, 255, 0.95)',
+        border: '2px solid #3b82f6',
+        borderRadius: '4px',
+        padding: '4px 8px',
+        width: '100%',
+        resize: 'none',
+        textAlign: textAlign as React.CSSProperties['textAlign'],
+        outline: 'none',
+        lineHeight: 1.35,
+        whiteSpace: 'pre-wrap',
+        overflow: 'auto',
+        pointerEvents: 'auto',
+        boxSizing: 'border-box',
+        ...styleOverrides,
+      }}
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      title="Enter: nova linha · Ctrl+Enter: salvar · Esc: cancelar"
+    />
+  );
+
+  // Função para gerar container de texto com alinhamento e edição
 const renderTextContent = () => {
   if (isEditing) {
-    return (
-      <input
-        ref={inputRef}
-        type="text"
-        value={editingText}
-        onChange={handleInputChange}
-        onKeyDown={handleKeyDown}
-        onBlur={handleBlur}
-        style={{
-          ...getTextStyle(),
-          background: 'transparent',
-          border: '2px solid #3b82f6',
-          borderRadius: '4px',
-          padding: '2px 4px',
-          width: '100%',
-          textAlign: textAlign as any,
-          outline: 'none',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      />
-    );
+    return renderInlineTextEditor({
+      background: 'transparent',
+      padding: '2px 4px',
+    });
   }
 
   const contentStyle = {
-    ...getTextStyle(),
     display: 'flex',
     alignItems: 'center',
     width: '100%',
-    height: '100%',
+    minWidth: 0,
     justifyContent: textAlign === 'left' ? 'flex-start' : 
                    textAlign === 'right' ? 'flex-end' : 'center',
     textAlign: textAlign as any,
@@ -290,8 +344,15 @@ const renderTextContent = () => {
 
   return (
     <div style={contentStyle}>
-      {selectedIcon && <span style={{ marginRight: selectedIcon ? '8px' : '0' }}>{selectedIcon}</span>}
-      <span>{text}</span>
+      {selectedIcon && (
+        <span style={{ marginRight: '8px', flexShrink: 0 }}>{selectedIcon}</span>
+      )}
+      <span style={getWrappedTextStyle({
+        textAlign: textAlign as React.CSSProperties['textAlign'],
+        flex: selectedIcon ? 1 : undefined,
+      })}>
+        {text}
+      </span>
     </div>
   );
 };
@@ -322,7 +383,7 @@ const renderTextContent = () => {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      overflow: 'hidden',
+      boxSizing: 'border-box' as const,
       filter: hasShadow ? `drop-shadow(0 4px 6px rgba(0, 0, 0, ${shadowOpacity}))` : 'none',
       ...interactiveStyle,
       ...exportModeStyle
@@ -405,9 +466,10 @@ if (label.startsWith('lucide-')) {
               ...baseStyle,
               borderRadius: `${borderRadius}px`,
               width: `${width}px`,
-              height: `${height}px`,
               minWidth: `${width}px`,
+              maxWidth: `${width}px`,
               minHeight: `${height}px`,
+              height: 'auto',
             }}
           >
             {renderTextContent()}
@@ -436,6 +498,13 @@ case "triangle": {
         viewBox={`0 0 ${triangleSize} ${triangleHeight}`} 
         className="w-full h-full"
       >
+        <rect
+          x="0"
+          y="0"
+          width={triangleSize}
+          height={triangleHeight}
+          fill="transparent"
+        />
         <polygon
           points={`${triangleSize/2},0 ${triangleSize},${triangleHeight} 0,${triangleHeight}`}
           fill={backgroundColor}
@@ -453,58 +522,18 @@ case "triangle": {
       >
         {/* ADICIONADO: Renderização condicional do input de edição */}
         {isEditing ? (
-          <input
-            ref={inputRef}
-            value={editingText}
-            onChange={handleInputChange}
-            onBlur={handleBlur}
-            onKeyDown={handleKeyDown}
-            style={{
-              background: 'rgba(255, 255, 255, 0.95)',
-              border: '2px solid #3b82f6',
-              borderRadius: '4px',
-              outline: 'none',
-              padding: '4px 8px',
-              fontSize: `${fontSize}px`,
-              fontFamily,
-              fontWeight: isBold ? 'bold' : 'normal',
-              fontStyle: isItalic ? 'italic' : 'normal',
-              color: textColor,
-              textAlign: 'center',
-              width: '90%',
-              maxWidth: `${triangleSize - 20}px`,
-              pointerEvents: 'auto', // Permite interação com o input
-            }}
-          />
+          <div style={{ width: '90%', maxWidth: `${triangleSize - 20}px` }}>
+            {renderInlineTextEditor({ textAlign: 'center' })}
+          </div>
         ) : (
           <div
             style={{
-              ...getTextStyle(),
-              textAlign: textAlign as any,
-              width: '100%',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              wordBreak: 'break-word' as any,
-              lineHeight: '1.2',
+              width: '85%',
+              maxWidth: `${triangleSize - padding * 2}px`,
+              minWidth: 0,
             }}
           >
-            {selectedIcon && (
-              <span style={{ 
-                marginBottom: '4px',
-                flexShrink: 0,
-                fontSize: `${fontSize * 0.9}px`
-              }}>
-                {selectedIcon}
-              </span>
-            )}
-            <span style={{
-              whiteSpace: 'pre-line',
-              textAlign: 'center'
-            }}>
-              {text.includes(' ') ? text.replace(' ', '\n') : text}
-            </span>
+            {renderWrappedTextBlock()}
           </div>
         )}
       </div>
@@ -549,58 +578,18 @@ case "diamond": {
       >
         {/* Renderização condicional do input de edição */}
         {isEditing ? (
-          <input
-            ref={inputRef}
-            value={editingText}
-            onChange={handleInputChange}
-            onBlur={handleBlur}
-            onKeyDown={handleKeyDown}
-            style={{
-              background: 'rgba(255, 255, 255, 0.95)',
-              border: '2px solid #3b82f6',
-              borderRadius: '4px',
-              outline: 'none',
-              padding: '4px 8px',
-              fontSize: `${fontSize}px`,
-              fontFamily,
-              fontWeight: isBold ? 'bold' : 'normal',
-              fontStyle: isItalic ? 'italic' : 'normal',
-              color: textColor,
-              textAlign: 'center',
-              width: '70%',
-              maxWidth: `${diamondSize - 40}px`,
-              pointerEvents: 'auto',
-            }}
-          />
+          <div style={{ width: '70%', maxWidth: `${diamondSize - 40}px` }}>
+            {renderInlineTextEditor({ textAlign: 'center' })}
+          </div>
         ) : (
           <div
             style={{
-              ...getTextStyle(),
-              textAlign: textAlign as any,
-              width: '70%', // Ajustado para o formato losango
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              wordBreak: 'break-word' as any,
-              lineHeight: '1.2',
+              width: '70%',
+              maxWidth: `${diamondSize - padding * 2}px`,
+              minWidth: 0,
             }}
           >
-            {selectedIcon && (
-              <span style={{ 
-                marginBottom: '4px',
-                flexShrink: 0,
-                fontSize: `${fontSize * 0.9}px`
-              }}>
-                {selectedIcon}
-              </span>
-            )}
-            <span style={{
-              whiteSpace: 'pre-line',
-              textAlign: 'center'
-            }}>
-              {text.includes(' ') ? text.replace(' ', '\n') : text}
-            </span>
+            {renderWrappedTextBlock()}
           </div>
         )}
       </div>
@@ -656,58 +645,18 @@ case 'parallelogram': {
       >
         {/* Renderização condicional do input de edição */}
         {isEditing ? (
-          <input
-            ref={inputRef}
-            value={editingText}
-            onChange={handleInputChange}
-            onBlur={handleBlur}
-            onKeyDown={handleKeyDown}
-            style={{
-              background: 'rgba(255, 255, 255, 0.95)',
-              border: '2px solid #3b82f6',
-              borderRadius: '4px',
-              outline: 'none',
-              padding: '4px 8px',
-              fontSize: `${fontSize}px`,
-              fontFamily,
-              fontWeight: isBold ? 'bold' : 'normal',
-              fontStyle: isItalic ? 'italic' : 'normal',
-              color: textColor,
-              textAlign: 'center',
-              width: '70%',
-              maxWidth: `${width - 60}px`,
-              pointerEvents: 'auto',
-            }}
-          />
+          <div style={{ width: '70%', maxWidth: `${width - 60}px` }}>
+            {renderInlineTextEditor({ textAlign: 'center' })}
+          </div>
         ) : (
           <div
             style={{
-              ...getTextStyle(),
-              textAlign: textAlign as any,
               width: '70%',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              wordBreak: 'break-word' as any,
-              lineHeight: '1.2',
+              maxWidth: `${width - padding * 2 - 20}px`,
+              minWidth: 0,
             }}
           >
-            {selectedIcon && (
-              <span style={{ 
-                marginBottom: '4px',
-                flexShrink: 0,
-                fontSize: `${fontSize * 0.9}px`
-              }}>
-                {selectedIcon}
-              </span>
-            )}
-            <span style={{
-              whiteSpace: 'pre-line',
-              textAlign: 'center'
-            }}>
-              {text.includes(' ') ? text.replace(' ', '\n') : text}
-            </span>
+            {renderWrappedTextBlock()}
           </div>
         )}
       </div>
@@ -724,9 +673,10 @@ case 'parallelogram': {
               ...baseStyle,
               borderRadius: `${borderRadius}px`,
               width: `${width}px`,
-              height: `${height}px`,
               minWidth: `${width}px`,
+              maxWidth: `${width}px`,
               minHeight: `${height}px`,
+              height: 'auto',
             }}
           >
             {renderTextContent()}

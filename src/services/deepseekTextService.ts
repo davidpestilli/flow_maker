@@ -1,4 +1,5 @@
 // deepseekTextService.ts - Serviço para processamento de texto com Deepseek
+import { buildDeepSeekRequestBody, DEEPSEEK_API_URL } from '../config/deepseekConfig';
 export interface DeepseekTextResponse {
   choices: Array<{
     message: {
@@ -15,7 +16,6 @@ export interface TextProcessingResult {
 
 export class DeepseekTextService {
   private static API_KEY = import.meta.env.VITE_DEEPSEEK_API_KEY;
-  private static BASE_URL = 'https://api.deepseek.com/chat/completions';
 
   /**
    * Melhora um texto tornando-o mais claro e profissional
@@ -102,22 +102,21 @@ INSTRUÇÕES:
         throw new Error('VITE_DEEPSEEK_API_KEY não configurada no arquivo .env');
       }
 
-      const response = await fetch(this.BASE_URL, {
+      const response = await fetch(DEEPSEEK_API_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${this.API_KEY}`,
         },
-        body: JSON.stringify({
-          model: 'deepseek-chat',
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt }
-          ],
-          temperature: 0.7, // Criatividade moderada para texto
-          max_tokens: 4000, // Limite generoso para textos longos
-          stream: false
-        }),
+        body: JSON.stringify(
+          buildDeepSeekRequestBody(
+            [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt },
+            ],
+            { temperature: 0.7, max_tokens: 4000 }
+          )
+        ),
       });
 
       if (!response.ok) {

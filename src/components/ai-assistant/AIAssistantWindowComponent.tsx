@@ -1,10 +1,11 @@
 // ai-assistant/AIAssistantWindowComponent.tsx (Orquestrador) - VERSÃO MODAL CENTRALIZADO
 import React, { useState } from 'react';
-import type { Node, Edge } from 'reactflow';
 
 import { useRealTimeGeneration } from './hooks/useRealTimeGeneration';
 import { useTimer } from './hooks/useTimer';
 import { useTemplateState } from './hooks/useTemplateState';
+import { hasDeepSeekApiKey } from '../../config/deepseekConfig';
+import { mermaidToFlow, MermaidParseError } from './utils/mermaidFlowLayout';
 
 import { AIAssistantIcon } from './components/AIAssistantIcon';
 import { AIAssistantHeader } from './components/AIAssistantHeader';
@@ -15,6 +16,10 @@ import { PromptInput } from './components/PromptInput';
 import { TemplateSelector } from './components/TemplateSelector';
 import { DirectionSelector } from './components/DirectionSelector';
 import { CreateButton } from './components/CreateButton';
+import { ModalTabSelector, type AssistantTab } from './components/ModalTabSelector';
+import { MermaidGeneratorTab } from './components/MermaidGeneratorTab';
+import { MermaidInput } from './components/MermaidInput';
+import { useMermaidGeneration } from './hooks/useMermaidGeneration';
 
 import type { AIAssistantWindowComponentProps } from './types/aiAssistantTypes';
 
@@ -22,11 +27,18 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
   onCreateFlowchart 
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<AssistantTab>('text');
   const [prompt, setPrompt] = useState('');
+  const [mermaidSource, setMermaidSource] = useState('');
+  const [mermaidError, setMermaidError] = useState<string | null>(null);
+  const [isImportingMermaid, setIsImportingMermaid] = useState(false);
   const [direction, setDirection] = useState<'horizontal' | 'vertical'>('horizontal');
 
   const templateState = useTemplateState();
   const { elapsedTime, startTimer, stopTimer, resetTimer } = useTimer();
+  const mermaidGen = useMermaidGeneration();
+
+  const isMermaidGenBusy = mermaidGen.isLoading;
 
   const {
     isGenerating,
@@ -62,10 +74,10 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
       
       let userMessage = 'Erro na geração do fluxograma.';
       
-      if (errorMessage.includes('API key')) {
-        userMessage = 'Chave da API OpenAI inválida ou não configurada.';
+      if (errorMessage.includes('API key') || errorMessage.includes('DEEPSEEK')) {
+        userMessage = 'Chave da API DeepSeek inválida ou não configurada.';
       } else if (errorMessage.includes('quota')) {
-        userMessage = 'Limite de uso da API OpenAI atingido.';
+        userMessage = 'Limite de uso da API DeepSeek atingido.';
       } else if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
         userMessage = 'Erro de conexão. Verifique sua internet.';
       }
@@ -76,7 +88,7 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
 
   const handleCreateFlowchart = async () => {
     if (prompt.trim() && !isGenerating) {
-      console.log('🚀 Iniciando geração com OpenAI - Direção:', direction);
+      console.log('🚀 Iniciando geração com DeepSeek - Direção:', direction);
       console.log('📝 Prompt:', prompt);
       
       startTimer();
@@ -96,12 +108,36 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
   };
 
   const handleCloseModal = () => {
-    if (!isGenerating) {
+    if (!isGenerating && !isMermaidGenBusy) {
       setIsOpen(false);
     }
   };
 
-  const hasOpenAIKey = Boolean(import.meta.env.VITE_OPENAI_API_KEY);
+  const handleImportMermaid = () => {
+    if (!mermaidSource.trim() || isImportingMermaid) return;
+
+    setMermaidError(null);
+    setIsImportingMermaid(true);
+
+    try {
+      const { nodes, edges } = mermaidToFlow(mermaidSource);
+      onCreateFlowchart(nodes, edges);
+      setMermaidSource('');
+      setIsOpen(false);
+    } catch (err) {
+      const message =
+        err instanceof MermaidParseError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : 'Erro ao processar o código Mermaid.';
+      setMermaidError(message);
+    } finally {
+      setIsImportingMermaid(false);
+    }
+  };
+
+  const hasDeepSeekKey = hasDeepSeekApiKey();
 
   return (
     <>
@@ -123,56 +159,102 @@ export const AIAssistantWindowComponent: React.FC<AIAssistantWindowComponentProp
           {/* Modal centralizado */}
           <div className="relative bg-white rounded-lg shadow-2xl border border-gray-200 w-[800px] max-w-[90vw] max-h-[90vh] flex flex-col">
             <AIAssistantHeader
-              isGenerating={isGenerating}
+              isGenerating={isGenerating || isMermaidGenBusy}
               elapsedTime={elapsedTime}
               onClose={handleCloseModal}
             />
 
             <div className="p-6 flex-1 overflow-y-auto">
-              <ApiKeyWarning hasOpenAIKey={hasOpenAIKey} />
-
-              <ProgressBar
-                isGenerating={isGenerating}
-                progress={progress}
-                currentStep={currentStep}
-                elapsedTime={elapsedTime}
-                schema={schema}
-                onCancel={handleCancelGeneration}
+              <ModalTabSelector
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                disabled={isGenerating || isImportingMermaid || isMermaidGenBusy}
               />
 
-              <ErrorAlert error={error} isGenerating={isGenerating} />
+              {activeTab === 'text' ? (
+                <>
+                  <ApiKeyWarning hasDeepSeekKey={hasDeepSeekKey} />
 
-              <PromptInput
-                prompt={prompt}
-                onPromptChange={setPrompt}
-                isGenerating={isGenerating}
-              />
+                  <ProgressBar
+                    isGenerating={isGenerating}
+                    progress={progress}
+                    currentStep={currentStep}
+                    elapsedTime={elapsedTime}
+                    schema={schema}
+                    onCancel={handleCancelGeneration}
+                  />
 
-              <TemplateSelector
-                isGenerating={isGenerating}
-                templateState={templateState}
-                onPromptClick={handlePromptClick}
-              />
+                  <ErrorAlert error={error} isGenerating={isGenerating} />
 
-              <DirectionSelector
-                direction={direction}
-                onDirectionChange={setDirection}
-                isGenerating={isGenerating}
-              />
+                  <PromptInput
+                    prompt={prompt}
+                    onPromptChange={setPrompt}
+                    isGenerating={isGenerating}
+                  />
 
-              <CreateButton
-                prompt={prompt}
-                isGenerating={isGenerating}
-                hasOpenAIKey={hasOpenAIKey}
-                onCreateFlowchart={handleCreateFlowchart}
-              />
+                  <TemplateSelector
+                    isGenerating={isGenerating}
+                    templateState={templateState}
+                    onPromptClick={handlePromptClick}
+                  />
 
-              {!isGenerating && (
-                <div className="mt-4 text-xs text-gray-500 text-center">
-                  <div className="flex items-center justify-center space-x-4">
-                    <span>🚀 Powered by OpenAI</span>
-                  </div>
-                </div>
+                  <DirectionSelector
+                    direction={direction}
+                    onDirectionChange={setDirection}
+                    isGenerating={isGenerating}
+                  />
+
+                  <CreateButton
+                    prompt={prompt}
+                    isGenerating={isGenerating}
+                    hasDeepSeekKey={hasDeepSeekKey}
+                    onCreateFlowchart={handleCreateFlowchart}
+                  />
+
+                  {!isGenerating && (
+                    <div className="mt-4 text-xs text-gray-500 text-center">
+                      <div className="flex items-center justify-center space-x-4">
+                        <span>🚀 Powered by DeepSeek</span>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : activeTab === 'mermaid-gen' ? (
+                <>
+                  <ApiKeyWarning hasDeepSeekKey={hasDeepSeekKey} />
+                  <MermaidGeneratorTab
+                    hasDeepSeekKey={hasDeepSeekKey}
+                    phase={mermaidGen.phase}
+                    descriptionInput={mermaidGen.descriptionInput}
+                    onDescriptionChange={mermaidGen.setDescriptionInput}
+                    refinedText={mermaidGen.refinedText}
+                    revisionFeedback={mermaidGen.revisionFeedback}
+                    onRevisionFeedbackChange={mermaidGen.setRevisionFeedback}
+                    mermaidCode={mermaidGen.mermaidCode}
+                    isLoading={mermaidGen.isLoading}
+                    error={mermaidGen.error}
+                    copied={mermaidGen.copied}
+                    onRefine={mermaidGen.handleRefine}
+                    onConfirmText={mermaidGen.handleConfirmText}
+                    onRejectText={mermaidGen.handleRejectText}
+                    onRevise={mermaidGen.handleRevise}
+                    onCopyMermaid={mermaidGen.handleCopyMermaid}
+                    onReset={mermaidGen.reset}
+                    onBackToConfirm={mermaidGen.handleBackToConfirm}
+                    onGoToMermaidTab={() => setActiveTab('mermaid')}
+                  />
+                </>
+              ) : (
+                <MermaidInput
+                  source={mermaidSource}
+                  onSourceChange={(value) => {
+                    setMermaidSource(value);
+                    if (mermaidError) setMermaidError(null);
+                  }}
+                  onImport={handleImportMermaid}
+                  isImporting={isImportingMermaid}
+                  error={mermaidError}
+                />
               )}
             </div>
           </div>

@@ -31,7 +31,13 @@ export const useSidebarEdgeStates = (selectedEdge: Edge | null) => {
         currentLabel: selectedEdge.label,
         labelType: typeof selectedEdge.label
       });
-      setEdgeLabel(selectedEdge.label ? String(selectedEdge.label) : "");
+      setEdgeLabel(
+        selectedEdge.data?.label
+          ? String(selectedEdge.data.label)
+          : selectedEdge.label
+            ? String(selectedEdge.label)
+            : ""
+      );
       setEdgeColor(selectedEdge.style?.stroke || "#374151");
       setEdgeWidth(typeof selectedEdge.style?.strokeWidth === 'number' ? selectedEdge.style.strokeWidth : parseInt(selectedEdge.style?.strokeWidth as string) || 2);
       setEdgeStyle(selectedEdge.style?.strokeDasharray ? 

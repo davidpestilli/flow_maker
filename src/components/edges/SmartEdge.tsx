@@ -74,6 +74,15 @@ const COLORS = {
 // COMPONENTE PRINCIPAL
 // ===========================
 
+const parseLabelFontSize = (value: unknown): number | undefined => {
+  if (typeof value === 'number' && !Number.isNaN(value)) return value;
+  if (typeof value === 'string') {
+    const parsed = parseFloat(value.replace(/px|em|rem|\s/g, ''));
+    return Number.isNaN(parsed) ? undefined : Math.round(parsed);
+  }
+  return undefined;
+};
+
 export const SmartEdge: React.FC<SmartEdgeProps> = ({
   id,
   sourceX,
@@ -84,6 +93,8 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
   target,
   sourceHandleId,
   targetHandleId,
+  label,
+  labelStyle = {},
   data = {},
   markerEnd,
   style = {},
@@ -104,9 +115,23 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
     target: [],
   });
   
+  const resolvedLabel = useMemo(() => {
+    const fromData = typeof data.label === 'string' ? data.label : '';
+    const fromProp = typeof label === 'string' ? label : '';
+    return fromData || fromProp;
+  }, [data.label, label]);
+
+  const resolvedLabelStyles = useMemo(() => ({
+    fontSize: data.labelFontSize ?? parseLabelFontSize(labelStyle.fontSize) ?? 14,
+    color: data.labelColor ?? (typeof labelStyle.fill === 'string' ? labelStyle.fill : '#374151'),
+    bold: data.labelBold ?? (labelStyle.fontWeight === 'bold' || labelStyle.fontWeight === 600),
+    italic: data.labelItalic ?? labelStyle.fontStyle === 'italic',
+    underline: data.labelUnderline ?? labelStyle.textDecoration === 'underline',
+  }), [data, labelStyle]);
+
   // Estados para edição de label
   const [isEditing, setIsEditing] = useState(false);
-  const [editingText, setEditingText] = useState(data.label || '');
+  const [editingText, setEditingText] = useState(resolvedLabel);
   const inputRef = useRef<HTMLInputElement>(null);
   
   // Refs
@@ -482,8 +507,8 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
     e.stopPropagation();
     e.preventDefault();
     setIsEditing(true);
-    setEditingText(data.label || '');
-  }, [data.label]);
+    setEditingText(resolvedLabel);
+  }, [resolvedLabel]);
   
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => setEditingText(e.target.value);
   
@@ -491,13 +516,15 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
     if (e.key === 'Enter') handleSave();
     else if (e.key === 'Escape') {
       setIsEditing(false);
-      setEditingText(data.label || '');
+      setEditingText(resolvedLabel);
     }
   };
   
   const handleSave = () => {
     setEdges(edges => edges.map(edge =>
-      edge.id === id ? { ...edge, data: { ...edge.data, label: editingText } } : edge
+      edge.id === id
+        ? { ...edge, label: editingText, data: { ...edge.data, label: editingText } }
+        : edge
     ));
     setIsEditing(false);
   };
@@ -798,46 +825,46 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
       )}
       
       {/* Label */}
-      {data.label && data.label.length > 0 && !isEditing && (
-        <>
-          {(() => {
-            const fontSize = data.labelFontSize || 14;
-            const textWidth = getTextWidth(data.label, fontSize);
-            const padding = fontSize * 0.5;
-            const height = fontSize * 1.4;
-            return (
-              <rect
-                x={labelPosition.x - textWidth / 2 - padding}
-                y={labelPosition.y - height / 2}
-                width={textWidth + padding * 2}
-                height={height}
-                fill="rgba(255, 255, 255, 0.95)"
-                stroke="rgba(0,0,0,0.1)"
-                strokeWidth={1}
-                rx={4}
-                style={{ cursor: 'pointer' }}
-                onDoubleClick={handleLabelDoubleClick}
-              />
-            );
-          })()}
-          <text
-            x={labelPosition.x}
-            y={labelPosition.y}
-            dy="0.35em"
-            textAnchor="middle"
-            dominantBaseline="central"
-            fontSize={data.labelFontSize || 14}
-            fill={data.labelColor || '#374151'}
-            fontWeight={data.labelBold ? 'bold' : 'normal'}
-            fontStyle={data.labelItalic ? 'italic' : 'normal'}
-            textDecoration={data.labelUnderline ? 'underline' : 'none'}
-            style={{ userSelect: 'none', cursor: 'pointer' }}
-            onDoubleClick={handleLabelDoubleClick}
-          >
-            {data.label}
-          </text>
-        </>
-      )}
+      {resolvedLabel.length > 0 && !isEditing && (() => {
+        const fontSize = resolvedLabelStyles.fontSize;
+        const textWidth = getTextWidth(resolvedLabel, fontSize);
+        const paddingX = fontSize * 0.5;
+        const paddingY = fontSize * 0.25;
+        const boxWidth = textWidth + paddingX * 2;
+        const boxHeight = fontSize + paddingY * 2;
+
+        return (
+          <g transform={`translate(${labelPosition.x}, ${labelPosition.y})`}>
+            <rect
+              x={-boxWidth / 2}
+              y={-boxHeight / 2}
+              width={boxWidth}
+              height={boxHeight}
+              fill="rgba(255, 255, 255, 0.95)"
+              stroke="rgba(0,0,0,0.1)"
+              strokeWidth={1}
+              rx={4}
+              style={{ cursor: 'pointer' }}
+              onDoubleClick={handleLabelDoubleClick}
+            />
+            <text
+              x={0}
+              y={0}
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fontSize={fontSize}
+              fill={resolvedLabelStyles.color}
+              fontWeight={resolvedLabelStyles.bold ? 'bold' : 'normal'}
+              fontStyle={resolvedLabelStyles.italic ? 'italic' : 'normal'}
+              textDecoration={resolvedLabelStyles.underline ? 'underline' : 'none'}
+              style={{ userSelect: 'none', cursor: 'pointer' }}
+              onDoubleClick={handleLabelDoubleClick}
+            >
+              {resolvedLabel}
+            </text>
+          </g>
+        );
+      })()}
 
       {/* Editor inline de label */}
       {isEditing && (
@@ -857,8 +884,8 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
               onBlur={handleBlur}
               style={{
                 padding: '4px 8px',
-                fontSize: data.labelFontSize || 14,
-                color: data.labelColor || '#374151',
+                fontSize: resolvedLabelStyles.fontSize,
+                color: resolvedLabelStyles.color,
                 backgroundColor: 'white',
                 border: '2px solid #3B82F6',
                 borderRadius: '4px',

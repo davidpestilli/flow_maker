@@ -78,8 +78,6 @@ export const useCanvasHandlers = (
   
   // Handlers para seleção
   const selectionHandlers = useSelectionHandlers(
-    nodes,
-    setNodes,
     onNodeSelect,
     onEdgeSelect,
     onMultipleNodesSelect,

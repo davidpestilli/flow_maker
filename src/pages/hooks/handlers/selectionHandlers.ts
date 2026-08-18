@@ -1,29 +1,24 @@
 // handlers/selectionHandlers.ts - Responsável pela lógica de seleção múltipla e individual
 import { useCallback } from "react";
-import type { Node } from "reactflow";
+import type { Node, Edge } from "reactflow";
 
 export const useSelectionHandlers = (
-  nodes: Node[],
-  setNodes: any,
-  onNodeSelect: any,
-  onEdgeSelect: any,
-  onMultipleNodesSelect: any,
-  onMultipleEdgesSelect: any
+  onNodeSelect: (node: Node | null) => void,
+  onEdgeSelect: (edge: Edge | null) => void,
+  onMultipleNodesSelect: ((nodes: Node[]) => void) | undefined,
+  onMultipleEdgesSelect: ((edges: Edge[]) => void) | undefined
 ) => {
-  // Handler para mudanças de seleção múltipla
-  const handleSelectionChange = useCallback((selectedElements: any) => {
+  const handleSelectionChange = useCallback((selectedElements: { nodes?: Node[]; edges?: Edge[] }) => {
     const selectedNodes = selectedElements.nodes || [];
     const selectedEdges = selectedElements.edges || [];
-    
-    // Notificar callbacks se existirem
+
     if (typeof onMultipleNodesSelect === 'function') {
       onMultipleNodesSelect(selectedNodes);
     }
     if (typeof onMultipleEdgesSelect === 'function') {
       onMultipleEdgesSelect(selectedEdges);
     }
-    
-    // Lógica de seleção individual
+
     if (selectedNodes.length === 1 && selectedEdges.length === 0) {
       onNodeSelect(selectedNodes[0]);
       onEdgeSelect(null);
@@ -31,10 +26,9 @@ export const useSelectionHandlers = (
       onEdgeSelect(selectedEdges[0]);
       onNodeSelect(null);
     } else if (selectedNodes.length === 0 && selectedEdges.length === 0) {
-      onNodeSelect(null);
-      onEdgeSelect(null);
+      // Não limpar aqui: clique no pane (handlePaneClick) e Escape tratam deseleção.
+      // Evita corrida com onNodeClick que zerava a seleção antes de abrir a edição.
     } else {
-      // Múltiplos elementos selecionados - limpar seleção individual
       onNodeSelect(null);
       onEdgeSelect(null);
     }

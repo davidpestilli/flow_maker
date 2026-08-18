@@ -79,6 +79,11 @@ const SidebarContent = (props: SidebarContentProps) => {
     return props.selectedNode;
   }, [props.selectedNode, props.fileData.nodes]);
 
+  const currentSelectedEdge = useMemo(() => {
+    if (!props.selectedEdge) return null;
+    return props.fileData.edges.find((edge) => edge.id === props.selectedEdge?.id) ?? props.selectedEdge;
+  }, [props.selectedEdge, props.fileData.edges]);
+
   // ✅ SOLUÇÃO ADICIONAL: Estado local para forçar re-renders (removido)
   // const [refreshKey, setRefreshKey] = useState(0);
 
@@ -110,7 +115,7 @@ const SidebarContent = (props: SidebarContentProps) => {
     toggleNodeGroup,
     toggleContainerGroup,
     toggleEdgeGroup
-  } = useSidebarState(currentSelectedNode, props.selectedEdge);
+  } = useSidebarState(currentSelectedNode, currentSelectedEdge);
 
   // ✅ ATUALIZADO: Usar container logic com nó sincronizado
   const {
@@ -136,7 +141,7 @@ const SidebarContent = (props: SidebarContentProps) => {
   // Preparar props comuns para renderização com tipos corretos
   const commonProps = useMemo(() => ({
     selectedNode: currentSelectedNode, // ✅ Usar nó sincronizado
-    selectedEdge: props.selectedEdge,
+    selectedEdge: currentSelectedEdge,
     selectedNodes: props.selectedNodes,
     selectedEdges: props.selectedEdges,
     nodeData: props.nodeData,
@@ -226,14 +231,14 @@ const SidebarContent = (props: SidebarContentProps) => {
           title={
             currentSelectedNode 
               ? (isContainerSelected ? "Editar Container" : "Editar Nó")
-              : props.selectedEdge 
-                ? "Editar Conexão" 
+              : currentSelectedEdge
+                ? "Editar Conexão"
                 : "Edição"
           }
           icon="✏️"
           isExpanded={expandedSections.editing}
           onClick={() => toggleSection('editing')}
-          badge={currentSelectedNode || props.selectedEdge ? "Ativo" : null}
+          badge={currentSelectedNode || currentSelectedEdge ? "Ativo" : null}
         />
         
         {expandedSections.editing && (
@@ -246,10 +251,10 @@ const SidebarContent = (props: SidebarContentProps) => {
             {currentSelectedNode && !isContainerSelected && renderNodeSection(commonProps)}
 
             {/* ===== CONEXÃO SELECIONADA ===== */}
-            {props.selectedEdge && !currentSelectedNode && renderEdgeSection(commonProps)}
+            {currentSelectedEdge && !currentSelectedNode && renderEdgeSection(commonProps)}
 
             {/* ===== NENHUM ELEMENTO SELECIONADO ===== */}
-            {!currentSelectedNode && !props.selectedEdge && renderEmptySection()}
+            {!currentSelectedNode && !currentSelectedEdge && renderEmptySection()}
           </div>
         )}
       </div>

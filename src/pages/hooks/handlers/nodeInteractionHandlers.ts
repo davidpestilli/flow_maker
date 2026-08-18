@@ -19,11 +19,9 @@ export const useNodeInteractionHandlers = (
 ) => {
   // Handler para cliques em nós
   const handleNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
-    event.stopPropagation();
-
     // Processar reconexão se estiver em modo de drag
     if (detachableMode && draggedEdge && originalEdge) {
-      event.preventDefault();
+      event.stopPropagation();
       
       // Verificar o modo de reconexão primeiro
       const reconnectionMode = (originalEdge as any).reconnectionMode || 'target';
@@ -199,46 +197,9 @@ export const useNodeInteractionHandlers = (
       
       return;
     }
-    
+
     onNodeSelect(node);
     onEdgeSelect(null);
-
-    // Selecionar apenas o nó clicado
-    setNodes((nds: Node[]) =>
-      nds.map((n) => ({
-        ...n,
-        selected: n.id === node.id,
-      }))
-    );
-    
-    // Desselecionar todos os edges e restaurar propriedades originais
-    setEdges((eds: Edge[]) =>
-      eds.map((edge) => ({
-        ...edge,
-        selected: false,
-        type: edge.data?.originalType || edge.type || 'smoothstep',
-        animated: edge.data?.originalAnimated !== undefined ? edge.data.originalAnimated : edge.animated,
-        style: {
-          ...edge.style,
-          stroke: edge.data?.originalStroke || edge.style?.stroke || '#374151',
-          strokeWidth: edge.data?.originalStrokeWidth || edge.style?.strokeWidth || 2,
-          opacity: edge.data?.originalOpacity || edge.style?.opacity || 1,
-        },
-        markerEnd: edge.markerEnd ? 
-          (typeof edge.markerEnd === 'object' && edge.markerEnd !== null ? {
-            ...edge.markerEnd,
-            color: edge.data?.originalStroke || edge.style?.stroke || '#374151',
-          } : edge.markerEnd)
-          : edge.markerEnd,
-        markerStart: edge.markerStart ? 
-          (typeof edge.markerStart === 'object' && edge.markerStart !== null ? {
-            ...edge.markerStart,
-            color: edge.data?.originalStroke || edge.style?.stroke || '#374151',
-          } : edge.markerStart)
-          : edge.markerStart,
-        labelStyle: edge.data?.originalLabelStyle || edge.labelStyle || { fill: '#374151' },
-      }))
-    );
   }, [detachableMode, draggedEdge, originalEdge, edges, setEdges, onNodeSelect, onEdgeSelect, setNodes, setDraggedEdge, setOriginalEdge, setHoveredNode]);
 
   // Handlers para hover em nós (modo desacoplável)

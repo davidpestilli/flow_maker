@@ -1,10 +1,10 @@
 // ai-assistant/hooks/useRealTimeGeneration.ts - VERSÃO COM CORREÇÃO DE BIFURCAÇÕES HORIZONTAIS E VERTICAIS
 import { useState, useCallback } from 'react';
 import type { Node, Edge } from 'reactflow';
-import { OpenAIService } from '../services/openAIService';
+import { DeepSeekService } from '../services/deepSeekService';
 import { VerticalBifurcationValidator } from '../utils/verticalBifurcationValidator';
 import { HorizontalBifurcationValidator } from '../utils/horizontalBifurcationValidator';
-import type { FlowSchema } from '../services/openAIService';
+import type { FlowSchema } from '../services/deepSeekService';
 
 interface GenerationState {
   isGenerating: boolean;
@@ -44,11 +44,11 @@ export const useRealTimeGeneration = (events: GenerationEvents = {}) => {
 
     try {
       // ✅ TEMPO 1: Gerar esquema com OpenAI (mantém qualidade)
-      events.onProgress?.(25, '🧠 Analisando com OpenAI GPT-4...');
-      console.log('🚀 Iniciando geração com OpenAI - Direção:', direction);
+      events.onProgress?.(25, '🧠 Analisando com DeepSeek...');
+      console.log('🚀 Iniciando geração com DeepSeek - Direção:', direction);
       
       const schemaStartTime = performance.now();
-      const schema = await OpenAIService.generateFlowSchema(prompt, direction);
+      const schema = await DeepSeekService.generateFlowSchema(prompt, direction);
       const schemaTime = performance.now() - schemaStartTime;
       
       setState(prev => ({ ...prev, schema, progress: 25 }));
@@ -59,7 +59,7 @@ export const useRealTimeGeneration = (events: GenerationEvents = {}) => {
       setState(prev => ({ ...prev, currentStep: 'flowchart' }));
       
       const flowchartStartTime = performance.now();
-      const rawFlowchart = await OpenAIService.generateFlowchart(schema);
+      const rawFlowchart = await DeepSeekService.generateFlowchart(schema);
       const flowchartTime = performance.now() - flowchartStartTime;
       
       setState(prev => ({ ...prev, progress: 65 }));
@@ -148,8 +148,8 @@ export const useRealTimeGeneration = (events: GenerationEvents = {}) => {
       
       // Estatísticas detalhadas do processo
       console.log(`\n📊 BREAKDOWN DE TEMPO:`);
-      console.log(`  🧠 Schema OpenAI: ${schemaTime.toFixed(0)}ms (${((schemaTime/totalTime)*100).toFixed(1)}%)`);
-      console.log(`  ⚡ Fluxograma OpenAI: ${flowchartTime.toFixed(0)}ms (${((flowchartTime/totalTime)*100).toFixed(1)}%)`);
+      console.log(`  🧠 Schema DeepSeek: ${schemaTime.toFixed(0)}ms (${((schemaTime/totalTime)*100).toFixed(1)}%)`);
+      console.log(`  ⚡ Fluxograma DeepSeek: ${flowchartTime.toFixed(0)}ms (${((flowchartTime/totalTime)*100).toFixed(1)}%)`);
       console.log(`  🔧 Correção bifurcações ${direction}: ${validationTime.toFixed(0)}ms (${((validationTime/totalTime)*100).toFixed(1)}%)`);
       
       if (fix.nodePositionUpdates.length > 0) {

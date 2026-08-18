@@ -11,17 +11,15 @@ import ReactFlow, {
   reconnectEdge,
   useViewport,
 } from "reactflow";
-import type { Connection } from "reactflow";
+import type { Connection, NodeChange } from "reactflow";
 import type { Node, Edge } from "reactflow";
 import { ContainerUtils, Z_INDEX_CONFIG } from '../../types/containers';
 
-import { SelectionBox } from '../../components/SelectionBox';
-import { useAreaSelection } from '../../hooks/useAreaSelection';
-import { useCanvasHistory } from '../../hooks/useCanvasHistory';
-import { useCanvasKeyboard } from '../../hooks/useCanvasKeyboard';
-
 import { DetachableConnectionsOverlay } from './DetachableConnectionsOverlay';
 import InstructionsPanel from './InstructionsPanel';
+
+import { useCanvasHistory } from '../../hooks/useCanvasHistory';
+import { useCanvasKeyboard } from '../../hooks/useCanvasKeyboard';
 
 import { useDetachableConnections } from '../hooks/useDetachableConnections';
 import { useZIndexManagement } from '../hooks/useZIndexManagement';
@@ -125,7 +123,6 @@ export const CriacaoCanvas = ({
     handleNodeClick,
     handleNodeMouseEnter,
     handleNodeMouseLeave,
-    handleNodesChange,
     handleEdgeClick,
     handleEdgeClickWithMode,
     handlePaneClick,
@@ -333,10 +330,24 @@ export const CriacaoCanvas = ({
     addToHistory(); // Adicionar ao histórico
   }, [edges, nodes, setEdges, addToHistory]);
   
-  // NOVO: Sistema de foco para SmartEdge - Callback para focar em uma edge
+  // SmartEdge chama onFocus no clique interno (stopPropagation) — sincronizar com o editor lateral
   const handleEdgeFocus = useCallback((edgeId: string) => {
     setFocusedEdgeId(edgeId);
-  }, []);
+
+    const edge = edges.find((e) => e.id === edgeId);
+    if (edge) {
+      onEdgeSelect(edge);
+      onNodeSelect(null);
+    }
+
+    setNodes((nds) => nds.map((n) => ({ ...n, selected: false })));
+    setEdges((eds) =>
+      eds.map((e) => ({
+        ...e,
+        selected: e.id === edgeId,
+      }))
+    );
+  }, [edges, onEdgeSelect, onNodeSelect, setNodes, setEdges]);
   
   // NOVO: Mapear edges com informação de foco para SmartEdge
   const edgesWithFocus = useMemo(() => {
@@ -375,15 +386,6 @@ export const CriacaoCanvas = ({
     }
   }, [handleUpdateNode, handleUpdateEdge, setUpdateNodeFunc, setUpdateEdgeFunc, setLoadCanvasDataFunc, propStartEdgeDetaching, startEdgeDetaching, propRegisterAddShape, handleAddShape]);
 
-  // Hook de área de seleção
-  const {
-    selectionState,
-    startSelection,
-    updateSelection,
-    endSelection,
-    selectionRef
-  } = useAreaSelection(nodes, edges, handleSelectionChange);
-
   // Função para selecionar todos os elementos
   const selectAll = useCallback(() => {
     setNodes(prev => prev.map(node => ({ ...node, selected: true })));
@@ -392,19 +394,17 @@ export const CriacaoCanvas = ({
 
   // Função para cancelar operações (Escape)
   const handleEscape = useCallback(() => {
-    // Desselecionar todos os elementos
-    setNodes(prev => prev.map(node => ({ ...node, selected: false })));
-    setEdges(prev => prev.map(edge => ({ ...edge, selected: false })));
-    
-    // Limpar foco de edges
+    setNodes((prev) => prev.map((node) => ({ ...node, selected: false })));
+    setEdges((prev) => prev.map((edge) => ({ ...edge, selected: false })));
+
     setFocusedEdgeId(null);
-    
-    // Cancelar modo de reconexão se ativo
+    onNodeSelect(null);
+    onEdgeSelect(null);
+
     if (detachableMode) {
       onCancelDetachableOperation();
     }
-    
-  }, [setNodes, setEdges, detachableMode, onCancelDetachableOperation]);
+  }, [setNodes, setEdges, detachableMode, onCancelDetachableOperation, onNodeSelect, onEdgeSelect]);
   
   // Wrapper customizado para deleteSelection que também deleta edge focada
   const handleDelete = useCallback(() => {
@@ -430,21 +430,18 @@ export const CriacaoCanvas = ({
     onEscape: handleEscape
   }, true); // Sempre habilitado quando o canvas está ativo
 
-  // Wrapper para handleNodesChange que adiciona histórico quando necessário
-  const wrappedHandleNodesChange = useCallback((changes: any[]) => {
-    // Verificar se há mudanças de posição (que devem ser registradas no histórico)
-    const hasPositionChanges = changes.some(change => 
-      change.type === 'position' && change.dragging === false
+  // Wrapper para onNodesChange: usa applyNodeChanges nativo + histórico
+  const wrappedHandleNodesChange = useCallback((changes: NodeChange[]) => {
+    const hasPositionChanges = changes.some(
+      (change) => change.type === 'position' && change.dragging === false
     );
-    
-    // Adicionar ao histórico se há mudanças de posição finalizadas
+
     if (hasPositionChanges) {
       addToHistory();
     }
-    
-    // Chamar o handler original
-    handleNodesChange(changes);
-  }, [handleNodesChange, addToHistory]);
+
+    onNodesChange(changes);
+  }, [onNodesChange, addToHistory]);
 
   // Wrapper para onConnect que adiciona histórico
   const wrappedOnConnect = useCallback((connection: any) => {
@@ -475,33 +472,8 @@ export const CriacaoCanvas = ({
     [setEdges, addToHistory]
   );
 
-  // Event listeners para seleção por área
-  useEffect(() => {
-    const handleMouseMove = (event: MouseEvent) => {
-      updateSelection(event);
-    };
-
-    const handleMouseUp = () => {
-      endSelection();
-    };
-
-    if (selectionState.isSelecting) {
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
-      
-      return () => {
-        document.removeEventListener('mousemove', handleMouseMove);
-        document.removeEventListener('mouseup', handleMouseUp);
-      };
-    }
-  }, [selectionState.isSelecting, updateSelection, endSelection]);
-
   return (
-    <div 
-      ref={selectionRef}
-      style={{ width: '100%', height: '100%', position: 'relative' }}
-      onMouseDown={startSelection}
-    >
+    <div style={{ width: '100%', height: '100%', position: 'relative' }}>
       <ReactFlow
         nodes={nodes}
         edges={edgesWithFocus}
@@ -517,8 +489,9 @@ export const CriacaoCanvas = ({
         onNodeMouseEnter={handleNodeMouseEnter}
         onNodeMouseLeave={handleNodeMouseLeave}
         selectionOnDrag={false}
-        panOnDrag={!selectionState.isSelecting}
-        nodesDraggable={!selectionState.isSelecting}
+        selectionKeyCode="Control"
+        panOnDrag
+        panActivationKeyCode={null}
         multiSelectionKeyCode={['Shift']}
         nodeTypes={updatedNodeTypes}
         edgeTypes={edgeTypes}
@@ -567,13 +540,6 @@ export const CriacaoCanvas = ({
           headerCollapsed={headerCollapsed}
           onClearConnections={handleClearConnections} // NOVO
           onAlignConnections={handleAlignConnections} // NOVO
-        />
-        
-        {/* Componente de seleção visual */}
-        <SelectionBox 
-          startPosition={selectionState.startPosition}
-          currentPosition={selectionState.currentPosition}
-          isVisible={selectionState.isSelecting}
         />
       </ReactFlow>
 

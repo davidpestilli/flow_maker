@@ -8,9 +8,6 @@ interface AIAssistantIconProps {
 }
 
 export const AIAssistantIcon: React.FC<AIAssistantIconProps> = ({ isOpen, onOpen }) => {
-  // Temporariamente oculto
-  return null;
-  
   if (isOpen) return null;
 
   return (
@@ -23,7 +20,7 @@ export const AIAssistantIcon: React.FC<AIAssistantIconProps> = ({ isOpen, onOpen
       </div>
       <div className="absolute bottom-full left-0 mb-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
         <div className="bg-gray-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap">
-          🤖 Assistente IA (OpenAI)
+          🤖 Assistente IA (DeepSeek)
         </div>
       </div>
     </div>

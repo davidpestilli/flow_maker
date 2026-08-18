@@ -60,11 +60,17 @@ export const useCanvasUtils = () => {
 
     // Processar edges
     const processedEdges = newEdges.map((edge, index) => {
+      const topLevelLabel = typeof edge.label === 'string' ? edge.label : '';
+      const dataLabel = typeof edge.data?.label === 'string' ? edge.data.label : '';
+      const resolvedLabel = dataLabel || topLevelLabel;
+      const labelStyle = edge.labelStyle || {};
+
       // ✅ Sempre usar smartEdge
       const processedEdge = {
         ...edge,
         id: edge.id || `edge-${Date.now()}-${index}`,
         type: 'smartEdge',
+        label: resolvedLabel || undefined,
         style: {
           stroke: '#b1b1b7',
           strokeWidth: 2,
@@ -78,8 +84,13 @@ export const useCanvasUtils = () => {
         },
         data: {
           ...edge.data,
+          label: resolvedLabel || undefined,
+          labelColor: edge.data?.labelColor ?? (typeof labelStyle.fill === 'string' ? labelStyle.fill : undefined),
+          labelFontSize: edge.data?.labelFontSize ?? (typeof labelStyle.fontSize === 'number' ? labelStyle.fontSize : undefined),
+          labelBold: edge.data?.labelBold ?? (labelStyle.fontWeight === 'bold' || labelStyle.fontWeight === 600),
+          labelItalic: edge.data?.labelItalic ?? labelStyle.fontStyle === 'italic',
+          labelUnderline: edge.data?.labelUnderline ?? labelStyle.textDecoration === 'underline',
           controlPoints: edge.data?.controlPoints || [],
-          canBeDragged: shouldBeDraggable,
           isDragging: false,
           originalStroke: edge.data?.originalStroke || edge.style?.stroke || '#b1b1b7',
           originalStrokeWidth: edge.data?.originalStrokeWidth || edge.style?.strokeWidth || 2,
@@ -88,7 +99,7 @@ export const useCanvasUtils = () => {
           originalAnimated: edge.data?.originalAnimated !== undefined ? edge.data.originalAnimated : (edge.animated || false),
           originalMarkerEnd: edge.data?.originalMarkerEnd || edge.markerEnd,
           originalMarkerStart: edge.data?.originalMarkerStart || edge.markerStart,
-          originalLabelStyle: edge.data?.originalLabelStyle || {}
+          originalLabelStyle: edge.data?.originalLabelStyle || labelStyle
         }
       };
       
