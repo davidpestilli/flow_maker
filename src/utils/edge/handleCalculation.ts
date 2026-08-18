@@ -2,7 +2,7 @@
 // Cálculo de handles bloqueados por posição relativa
 
 import type { Node } from 'reactflow';
-import { getNodeDimensions } from '../nodeDimensions';
+import { getNodeConnectionFrame, getConnectionHandleAnchors } from '../nodeDimensions';
 
 export type HandleId = 'top' | 'right' | 'bottom' | 'left';
 
@@ -34,23 +34,26 @@ export const calculateBlockedHandles = (
 
   const nodeX = node.position.x;
   const nodeY = node.position.y;
-  const { width: nodeWidth, height: nodeHeight } = getNodeDimensions(node);
-  const nodeCenterX = nodeX + nodeWidth / 2;
-  // nodeCenterY não é necessário para as regras de bloqueio atuais
+  const nodeFrame = getNodeConnectionFrame(node);
 
   const otherX = otherNode.position.x;
   const otherY = otherNode.position.y;
-  const { width: otherWidth, height: otherHeight } = getNodeDimensions(otherNode);
-  const otherCenterX = otherX + otherWidth / 2;
-  const otherCenterY = otherY + otherHeight / 2;
+  const otherFrame = getNodeConnectionFrame(otherNode);
+  const otherCenterX = otherX + otherFrame.offsetX + otherFrame.width / 2;
+  const otherCenterY = otherY + otherFrame.offsetY + otherFrame.height / 2;
+
+  const nodeConnectLeft = nodeX + nodeFrame.offsetX;
+  const nodeConnectRight = nodeConnectLeft + nodeFrame.width;
+  const nodeConnectTop = nodeY + nodeFrame.offsetY;
+  const nodeConnectBottom = nodeConnectTop + nodeFrame.height;
 
   const blocked: HandleId[] = [];
 
   // Determinar relação posicional
-  const isOtherOnRight = otherCenterX > nodeCenterX + nodeWidth;
-  const isOtherOnLeft = otherCenterX < nodeX;
-  const isOtherAbove = otherCenterY < nodeY;
-  const isOtherBelow = otherCenterY > nodeY + nodeHeight;
+  const isOtherOnRight = otherCenterX > nodeConnectRight;
+  const isOtherOnLeft = otherCenterX < nodeConnectLeft;
+  const isOtherAbove = otherCenterY < nodeConnectTop;
+  const isOtherBelow = otherCenterY > nodeConnectBottom;
   const isFrontFacing = !isOtherAbove && !isOtherBelow; // Mesma altura aproximada
 
   // Regra 1: Se nós estão de frente (mesma altura), só permite conexão lateral direta
@@ -102,18 +105,14 @@ export const calculateBlockedHandles = (
  * Calcula as posições de todos os 4 handles de um nó
  */
 export const calculateHandlePositions = (node: Node | null | undefined): HandlePositions | null => {
-  if (!node) return null;
-
-  const nodePos = node.positionAbsolute || node.position;
-  const { width, height } = getNodeDimensions(node);
-  const centerX = nodePos.x + width / 2;
-  const centerY = nodePos.y + height / 2;
+  const anchors = getConnectionHandleAnchors(node);
+  if (!anchors) return null;
 
   return {
-    top: { x: centerX, y: nodePos.y },
-    right: { x: nodePos.x + width, y: centerY },
-    bottom: { x: centerX, y: nodePos.y + height },
-    left: { x: nodePos.x, y: centerY }
+    top: { x: anchors.centerX, y: anchors.top },
+    right: { x: anchors.right, y: anchors.centerY },
+    bottom: { x: anchors.centerX, y: anchors.bottom },
+    left: { x: anchors.left, y: anchors.centerY },
   };
 };
 

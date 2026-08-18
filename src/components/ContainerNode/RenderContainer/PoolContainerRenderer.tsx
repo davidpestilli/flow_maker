@@ -3,7 +3,12 @@ import React from 'react';
 import type { ContainerData } from '../../../types/containers';
 
 // Renderizar pool horizontal
-export const renderHorizontalPool = (baseStyle: React.CSSProperties, containerData: ContainerData, editLogic: any) => (
+export const renderHorizontalPool = (
+  baseStyle: React.CSSProperties,
+  containerData: ContainerData,
+  editLogic: any,
+  readOnly = false
+) => (
   <div style={baseStyle}>
     {/* Título do Pool */}
     <div 
@@ -18,13 +23,13 @@ export const renderHorizontalPool = (baseStyle: React.CSSProperties, containerDa
         fontSize: '14px',
         fontWeight: '600',
         color: containerData.titleTextColor || '#1e293b',
-        cursor: containerData.titleEditable ? 'text' : 'default',
+        cursor: readOnly ? 'default' : (containerData.titleEditable ? 'text' : 'default'),
         whiteSpace: 'nowrap',
         textAlign: 'center',
       }}
-      onDoubleClick={editLogic.handleTitleDoubleClick}
+      onDoubleClick={readOnly ? undefined : editLogic.handleTitleDoubleClick}
     >
-      {editLogic.isEditingTitle ? (
+      {!readOnly && editLogic.isEditingTitle ? (
         <input
           ref={editLogic.titleInputRef}
           value={editLogic.editingText}
@@ -75,13 +80,13 @@ export const renderHorizontalPool = (baseStyle: React.CSSProperties, containerDa
               fontSize: '12px',
               fontWeight: '500',
               color: lane.textColor || '#1e293b',
-              cursor: 'text',
+              cursor: readOnly ? 'default' : 'text',
               padding: '4px',
               textAlign: 'center',
             }}
-            onDoubleClick={(e) => editLogic.handleLaneDoubleClick(e, lane.id)}
+            onDoubleClick={readOnly ? undefined : (e) => editLogic.handleLaneDoubleClick(e, lane.id)}
           >
-            {editLogic.isEditingLane === lane.id ? (
+            {!readOnly && editLogic.isEditingLane === lane.id ? (
               <input
                 ref={editLogic.laneInputRef}
                 value={editLogic.editingText}
@@ -130,7 +135,12 @@ export const renderHorizontalPool = (baseStyle: React.CSSProperties, containerDa
 );
 
 // Renderizar pool vertical
-export const renderVerticalPool = (baseStyle: React.CSSProperties, containerData: ContainerData, editLogic: any) => (
+export const renderVerticalPool = (
+  baseStyle: React.CSSProperties,
+  containerData: ContainerData,
+  editLogic: any,
+  readOnly = false
+) => (
   <div style={baseStyle}>
     {/* Título do Pool */}
     <div 
@@ -142,12 +152,12 @@ export const renderVerticalPool = (baseStyle: React.CSSProperties, containerData
         fontSize: '14px',
         fontWeight: '600',
         color: containerData.titleTextColor || '#1e293b',
-        cursor: containerData.titleEditable ? 'text' : 'default',
+        cursor: readOnly ? 'default' : (containerData.titleEditable ? 'text' : 'default'),
         whiteSpace: 'nowrap',
       }}
-      onDoubleClick={editLogic.handleTitleDoubleClick}
+      onDoubleClick={readOnly ? undefined : editLogic.handleTitleDoubleClick}
     >
-      {editLogic.isEditingTitle ? (
+      {!readOnly && editLogic.isEditingTitle ? (
         <input
           ref={editLogic.titleInputRef}
           value={editLogic.editingText}
@@ -195,13 +205,13 @@ export const renderVerticalPool = (baseStyle: React.CSSProperties, containerData
               fontSize: '12px',
               fontWeight: '500',
               color: lane.textColor || '#1e293b',
-              cursor: 'text',
+              cursor: readOnly ? 'default' : 'text',
               padding: '4px',
               textAlign: 'center',
             }}
-            onDoubleClick={(e) => editLogic.handleLaneDoubleClick(e, lane.id)}
+            onDoubleClick={readOnly ? undefined : (e) => editLogic.handleLaneDoubleClick(e, lane.id)}
           >
-            {editLogic.isEditingLane === lane.id ? (
+            {!readOnly && editLogic.isEditingLane === lane.id ? (
               <input
                 ref={editLogic.laneInputRef}
                 value={editLogic.editingText}

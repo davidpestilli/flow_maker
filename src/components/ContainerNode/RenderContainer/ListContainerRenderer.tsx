@@ -3,7 +3,12 @@ import React from 'react';
 import type { ContainerData } from '../../../types/containers';
 
 // Renderizar container de lista
-export const renderListContainer = (baseStyle: React.CSSProperties, containerData: ContainerData, editLogic: any) => (
+export const renderListContainer = (
+  baseStyle: React.CSSProperties,
+  containerData: ContainerData,
+  editLogic: any,
+  readOnly = false
+) => (
   <div style={baseStyle}>
     {/* Título */}
     <div 
@@ -14,11 +19,11 @@ export const renderListContainer = (baseStyle: React.CSSProperties, containerDat
         fontSize: '14px',
         fontWeight: '600',
         color: containerData.titleTextColor || '#1e293b',
-        cursor: containerData.titleEditable ? 'text' : 'default',
+        cursor: readOnly ? 'default' : (containerData.titleEditable ? 'text' : 'default'),
       }}
-      onDoubleClick={editLogic.handleTitleDoubleClick}
+      onDoubleClick={readOnly ? undefined : editLogic.handleTitleDoubleClick}
     >
-      {editLogic.isEditingTitle ? (
+      {!readOnly && editLogic.isEditingTitle ? (
         <input
           ref={editLogic.titleInputRef}
           value={editLogic.editingText}
@@ -69,13 +74,13 @@ export const renderListContainer = (baseStyle: React.CSSProperties, containerDat
           <span
             style={{ 
               flex: 1, 
-              cursor: 'text',
+              cursor: readOnly ? 'default' : 'text',
               textDecoration: item.completed ? 'line-through' : 'none',
               opacity: item.completed ? 0.6 : 1,
             }}
-            onDoubleClick={(e) => editLogic.handleListItemDoubleClick(e, item.id)}
+            onDoubleClick={readOnly ? undefined : (e) => editLogic.handleListItemDoubleClick(e, item.id)}
           >
-            {editLogic.isEditingListItem === item.id ? (
+            {!readOnly && editLogic.isEditingListItem === item.id ? (
               <input
                 ref={editLogic.listInputRef}
                 value={editLogic.editingText}
@@ -98,7 +103,7 @@ export const renderListContainer = (baseStyle: React.CSSProperties, containerDat
         </div>
       ))}
       
-      {/* Botão para adicionar item */}
+      {!readOnly && (
       <button
         style={{
           background: 'none',
@@ -114,6 +119,7 @@ export const renderListContainer = (baseStyle: React.CSSProperties, containerDat
       >
         + Adicionar item
       </button>
+      )}
     </div>
   </div>
 );

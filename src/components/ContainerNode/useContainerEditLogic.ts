@@ -6,6 +6,8 @@ interface ContainerEditLogicProps {
   id: string;
   data: {
     containerData: ContainerData;
+    _isInteractiveMode?: boolean;
+    _isExportMode?: boolean;
   };
   onContainerDataUpdate?: (nodeId: string, newContainerData: ContainerData) => void;
 }
@@ -21,6 +23,7 @@ export const useContainerEditLogic = ({ id, data, onContainerDataUpdate }: Conta
   const listInputRef = useRef<HTMLInputElement>(null);
 
   const { containerData } = data;
+  const isReadOnly = Boolean(data._isInteractiveMode || data._isExportMode);
 
   // Auto-focus quando entra em modo de edição
   useEffect(() => {
@@ -47,29 +50,30 @@ export const useContainerEditLogic = ({ id, data, onContainerDataUpdate }: Conta
   // Handlers para entrada em modo de edição
   const handleTitleDoubleClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    if (containerData.titleEditable) {
-      setEditingText(containerData.title);
-      setIsEditingTitle(true);
-    }
-  }, [containerData.title, containerData.titleEditable]);
+    if (isReadOnly || !containerData.titleEditable) return;
+    setEditingText(containerData.title);
+    setIsEditingTitle(true);
+  }, [containerData.title, containerData.titleEditable, isReadOnly]);
 
   const handleLaneDoubleClick = useCallback((e: React.MouseEvent, laneId: string) => {
     e.stopPropagation();
+    if (isReadOnly) return;
     const lane = containerData.lanes?.find(l => l.id === laneId);
     if (lane) {
       setEditingText(lane.label);
       setIsEditingLane(laneId);
     }
-  }, [containerData.lanes]);
+  }, [containerData.lanes, isReadOnly]);
 
   const handleListItemDoubleClick = useCallback((e: React.MouseEvent, itemId: string) => {
     e.stopPropagation();
+    if (isReadOnly) return;
     const item = containerData.listItems?.find(i => i.id === itemId);
     if (item) {
       setEditingText(item.text);
       setIsEditingListItem(itemId);
     }
-  }, [containerData.listItems]);
+  }, [containerData.listItems, isReadOnly]);
 
   // Handlers para salvar edições
   const handleTitleSubmit = useCallback(() => {
@@ -123,7 +127,7 @@ export const useContainerEditLogic = ({ id, data, onContainerDataUpdate }: Conta
   }, [editingText, id, onContainerDataUpdate, containerData, isEditingListItem]);
 
   const handleAddListItem = useCallback(() => {
-    if (onContainerDataUpdate) {
+    if (isReadOnly || !onContainerDataUpdate) return;
       const newItem = {
         id: `item-${Date.now()}`,
         text: 'Novo item',
@@ -139,8 +143,7 @@ export const useContainerEditLogic = ({ id, data, onContainerDataUpdate }: Conta
       };
       
       onContainerDataUpdate(id, updatedContainerData);
-    }
-  }, [id, onContainerDataUpdate, containerData]);
+  }, [id, onContainerDataUpdate, containerData, isReadOnly]);
 
   // Handlers para teclado
   const handleTitleKeyDown = useCallback((e: React.KeyboardEvent) => {

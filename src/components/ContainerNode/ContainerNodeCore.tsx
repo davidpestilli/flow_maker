@@ -3,6 +3,7 @@ import React from 'react';
 import type { NodeProps } from 'reactflow';
 import type { ContainerData } from '../../types/containers';
 import { Z_INDEX_CONFIG } from '../../types/containers';
+import ConnectionHandles from '../ConnectionHandles';
 
 interface ContainerNodeCoreProps extends NodeProps {
   data: {
@@ -14,6 +15,8 @@ interface ContainerNodeCoreProps extends NodeProps {
     fontSize?: number;
     fontWeight?: string;
     zIndex?: number;
+    _isInteractiveMode?: boolean;
+    _isExportMode?: boolean;
   };
   editLogic: any; // Resultado do hook useContainerEditLogic
   renderer: any; // ContainerRenderer
@@ -27,8 +30,12 @@ export const ContainerNodeCore: React.FC<ContainerNodeCoreProps> = ({
   renderer
 }) => {
   const { containerData } = data;
+  const isInteractiveMode = data._isInteractiveMode || false;
+  const isExportMode = data._isExportMode || false;
+  const readOnly = isInteractiveMode || isExportMode;
 
-  // Renderização específica para cada tipo de container
+  const width = containerData.minWidth;
+  const height = containerData.minHeight;
   const renderContainerContent = () => {
     const baseStyle = {
       width: '100%',
@@ -42,29 +49,38 @@ export const ContainerNodeCore: React.FC<ContainerNodeCoreProps> = ({
 
     switch (containerData.type) {
       case 'containerSimple':
-        return renderer.renderSimpleContainer(baseStyle, containerData, editLogic);
+        return renderer.renderSimpleContainer(baseStyle, containerData, editLogic, readOnly);
       case 'poolHorizontal3':
       case 'poolHorizontalAlt':
-        return renderer.renderHorizontalPool(baseStyle, containerData, editLogic);
+        return renderer.renderHorizontalPool(baseStyle, containerData, editLogic, readOnly);
       case 'poolVertical3':
       case 'poolVerticalAlt':
-        return renderer.renderVerticalPool(baseStyle, containerData, editLogic);
+        return renderer.renderVerticalPool(baseStyle, containerData, editLogic, readOnly);
       case 'listContainer':
-        return renderer.renderListContainer(baseStyle, containerData, editLogic);
+        return renderer.renderListContainer(baseStyle, containerData, editLogic, readOnly);
       default:
-        return renderer.renderSimpleContainer(baseStyle, containerData, editLogic);
+        return renderer.renderSimpleContainer(baseStyle, containerData, editLogic, readOnly);
     }
   };
 
   return (
     <div 
       style={{ 
-        width: `${containerData.minWidth}px`,
-        height: `${containerData.minHeight}px`,
+        width: `${width}px`,
+        height: `${height}px`,
         position: 'relative',
       }}
     >
       {renderContainerContent()}
+
+      <ConnectionHandles
+        selected={selected}
+        isInteractiveMode={isInteractiveMode}
+        isExportMode={isExportMode}
+        nodeWidth={width}
+        nodeHeight={height}
+        useCenteredConnectionFrame
+      />
       
       {/* Indicador de seleção */}
       {selected && (

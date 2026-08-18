@@ -60,18 +60,19 @@ export const useNodeUpdateHandlers = (
         if (node.id === nodeId) {
           const updatedNode: Node = {
             ...node,
+            ...(newContainerData.minWidth != null && { width: newContainerData.minWidth }),
+            ...(newContainerData.minHeight != null && { height: newContainerData.minHeight }),
             data: {
               ...node.data,
-              // ✅ PRESERVAR estado anterior + aplicar mudanças
               containerData: {
                 ...(node.data.containerData || {}),
                 ...newContainerData,
               },
-              // Atualizar texto apenas se title foi fornecido
+              ...(newContainerData.minWidth != null && { width: newContainerData.minWidth }),
+              ...(newContainerData.minHeight != null && { height: newContainerData.minHeight }),
               text: newContainerData.title !== undefined ? 
                 newContainerData.title : 
                 node.data.text,
-              // ✅ FORÇAR timestamp para garantir re-render
               lastUpdate: Date.now(),
             },
           };

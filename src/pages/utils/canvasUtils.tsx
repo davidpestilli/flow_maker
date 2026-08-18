@@ -205,6 +205,10 @@ export const useCanvasUtils = () => {
       position,
       data: newNodeData,
       zIndex: isContainer ? Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES,
+      ...(isContainer && {
+        width: newNodeData.width,
+        height: newNodeData.height,
+      }),
       ...(isTextBoxNodeType(type) && {
         width: newNodeData.width,
         height: newNodeData.height,

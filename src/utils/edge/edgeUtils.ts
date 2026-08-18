@@ -3,7 +3,7 @@
 
 import type { Node } from 'reactflow';
 import type { HandleId, HandlePosition } from './handleCalculation';
-import { getNodeDimensions } from '../nodeDimensions';
+import { getNodeVisualDimensions, getConnectionHandleAnchors } from '../nodeDimensions';
 
 export interface Point {
   x: number;
@@ -39,13 +39,16 @@ export const areNodesAligned = (
     return { horizontally: false, vertically: false };
   }
 
-  const { width: node1Width, height: node1Height } = getNodeDimensions(node1);
-  const { width: node2Width, height: node2Height } = getNodeDimensions(node2);
+  const anchors1 = getConnectionHandleAnchors(node1);
+  const anchors2 = getConnectionHandleAnchors(node2);
+  if (!anchors1 || !anchors2) {
+    return { horizontally: false, vertically: false };
+  }
 
-  const node1CenterX = node1.position.x + node1Width / 2;
-  const node1CenterY = node1.position.y + node1Height / 2;
-  const node2CenterX = node2.position.x + node2Width / 2;
-  const node2CenterY = node2.position.y + node2Height / 2;
+  const node1CenterX = anchors1.centerX;
+  const node1CenterY = anchors1.centerY;
+  const node2CenterX = anchors2.centerX;
+  const node2CenterY = anchors2.centerY;
 
   return {
     horizontally: Math.abs(node1CenterY - node2CenterY) < threshold,
@@ -62,22 +65,20 @@ export const getHandlePosition = (
 ): HandlePosition | null => {
   if (!node) return null;
 
-  const nodePos = node.positionAbsolute || node.position;
-  const { width, height } = getNodeDimensions(node);
-  const centerX = nodePos.x + width / 2;
-  const centerY = nodePos.y + height / 2;
+  const anchors = getConnectionHandleAnchors(node);
+  if (!anchors) return null;
 
   switch (handleId) {
     case 'top':
-      return { x: centerX, y: nodePos.y };
+      return { x: anchors.centerX, y: anchors.top };
     case 'right':
-      return { x: nodePos.x + width, y: centerY };
+      return { x: anchors.right, y: anchors.centerY };
     case 'bottom':
-      return { x: centerX, y: nodePos.y + height };
+      return { x: anchors.centerX, y: anchors.bottom };
     case 'left':
-      return { x: nodePos.x, y: centerY };
+      return { x: anchors.left, y: anchors.centerY };
     default:
-      return { x: centerX, y: centerY };
+      return { x: anchors.centerX, y: anchors.centerY };
   }
 };
 

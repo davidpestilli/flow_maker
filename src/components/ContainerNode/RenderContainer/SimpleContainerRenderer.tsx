@@ -3,7 +3,12 @@ import React from 'react';
 import type { ContainerData } from '../../../types/containers';
 
 // Renderizar container simples
-export const renderSimpleContainer = (baseStyle: React.CSSProperties, containerData: ContainerData, editLogic: any) => (
+export const renderSimpleContainer = (
+  baseStyle: React.CSSProperties,
+  containerData: ContainerData,
+  editLogic: any,
+  readOnly = false
+) => (
   <div style={baseStyle}>
     {/* Título */}
     <div 
@@ -14,11 +19,11 @@ export const renderSimpleContainer = (baseStyle: React.CSSProperties, containerD
         fontSize: '14px',
         fontWeight: '600',
         color: containerData.titleTextColor || '#1e293b',
-        cursor: containerData.titleEditable ? 'text' : 'default',
+        cursor: readOnly ? 'default' : (containerData.titleEditable ? 'text' : 'default'),
       }}
-      onDoubleClick={editLogic.handleTitleDoubleClick}
+      onDoubleClick={readOnly ? undefined : editLogic.handleTitleDoubleClick}
     >
-      {editLogic.isEditingTitle ? (
+      {!readOnly && editLogic.isEditingTitle ? (
         <input
           ref={editLogic.titleInputRef}
           value={editLogic.editingText}

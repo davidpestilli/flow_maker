@@ -9,6 +9,8 @@ import {
   calculateEdgePath,
   calculatePolyline,
   polylineToPath,
+  DEFAULT_MARKER_OFFSET,
+  snapEndpointToNodeBorder,
   type HandleId,
   type Point,
 } from '../../utils/edge/pathCalculation';
@@ -23,7 +25,7 @@ import {
   type HandlePositions,
 } from '../../utils/edge/handleCalculation';
 
-import { calculateArrowAngle, calculateLabelPosition } from '../../utils/edge/edgeUtils';
+import { calculateArrowAngle, calculateLabelPosition, getHandlePosition } from '../../utils/edge/edgeUtils';
 
 // ===========================
 // TIPOS
@@ -148,6 +150,13 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
   const onFocus = isEditable ? data.onFocus : undefined;
   const connectionSide = data.connectionSide || 'side';
   
+  const markerSize = useMemo(() => {
+    if (markerEnd && typeof markerEnd === 'object' && markerEnd !== null && 'width' in markerEnd) {
+      return Number((markerEnd as { width?: number }).width) || DEFAULT_MARKER_OFFSET;
+    }
+    return DEFAULT_MARKER_OFFSET;
+  }, [markerEnd]);
+  
   // Handle IDs com fallback
   const srcHandleId = (sourceHandleId as HandleId) || 'right';
   const tgtHandleId = (targetHandleId as HandleId) || 'left';
@@ -161,17 +170,37 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
   // ===========================
   
   const { edgePath, points, polyline } = useMemo(() => {
+    const srcPos = getHandlePosition(sourceNode ?? null, srcHandleId);
+    const tgtPos = getHandlePosition(targetNode ?? null, tgtHandleId);
+
+    let sx = srcPos?.x ?? sourceX;
+    let sy = srcPos?.y ?? sourceY;
+    let tx = tgtPos?.x ?? targetX;
+    let ty = tgtPos?.y ?? targetY;
+
+    const isSourceVertical = srcHandleId === 'top' || srcHandleId === 'bottom';
+    const isTargetVertical = tgtHandleId === 'top' || tgtHandleId === 'bottom';
+    const isOppositeLateral =
+      !isSourceVertical &&
+      !isTargetVertical &&
+      srcHandleId !== tgtHandleId;
+
+    if (isOppositeLateral && Math.abs(sy - ty) <= 30) {
+      ty = sy;
+    }
+
     return calculateEdgePath(
-      sourceX,
-      sourceY,
-      targetX,
-      targetY,
+      sx,
+      sy,
+      tx,
+      ty,
       srcHandleId,
       tgtHandleId,
       sourceNode,
-      targetNode
+      targetNode,
+      markerSize
     );
-  }, [sourceX, sourceY, targetX, targetY, srcHandleId, tgtHandleId, sourceNode, targetNode]);
+  }, [sourceX, sourceY, targetX, targetY, srcHandleId, tgtHandleId, sourceNode, targetNode, markerSize]);
   
   // Posição do label
   const labelPosition = useMemo(() => calculateLabelPosition(polyline), [polyline]);
@@ -426,19 +455,24 @@ export const SmartEdge: React.FC<SmartEdgeProps> = ({
     const previewSourceHandle = previewHandles.source || srcHandleId;
     const previewTargetHandle = previewHandles.target || tgtHandleId;
     
-    const previewPolyline = calculatePolyline(
-      sourceX,
-      sourceY,
-      targetX,
-      targetY,
-      previewSourceHandle,
+    const previewPolyline = snapEndpointToNodeBorder(
+      calculatePolyline(
+        sourceX,
+        sourceY,
+        targetX,
+        targetY,
+        previewSourceHandle,
+        previewTargetHandle,
+        sourceNode,
+        targetNode
+      ),
+      targetNode,
       previewTargetHandle,
-      sourceNode,
-      targetNode
+      'end'
     );
     
     return polylineToPath(previewPolyline);
-  }, [isDragging, previewHandles, sourceX, sourceY, targetX, targetY, srcHandleId, tgtHandleId, sourceNode, targetNode]);
+  }, [isDragging, previewHandles, sourceX, sourceY, targetX, targetY, srcHandleId, tgtHandleId, sourceNode, targetNode, markerSize]);
   
   // ===========================
   // POSIÇÕES DE HANDLES PARA PREVIEW

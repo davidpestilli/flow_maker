@@ -245,6 +245,10 @@ export const CriacaoCanvas = ({
       position: viewportCenter,
       data: newNodeData,
       zIndex: isContainer ? Z_INDEX_CONFIG.CONTAINERS : Z_INDEX_CONFIG.NORMAL_NODES,
+      ...(isContainer && {
+        width: newNodeData.width,
+        height: newNodeData.height,
+      }),
       ...(isTextBoxNodeType(shapeType) && {
         width: newNodeData.width,
         height: newNodeData.height,
