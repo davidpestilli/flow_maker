@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sandbox - Edge Connection Test V2</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/reactflow@11.11.4/dist/umd/index.js"></script>
+    <link href="https://unpkg.com/reactflow@11.11.4/dist/style.css" rel="stylesheet" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body, #root {
+            width: 100%;
+            height: 100%;
+            background: #1a1a2e;
+        }
+        
+        .react-flow__node-customNode {
+            background: #16213e;
+            border: 2px solid #4a5568;
+            border-radius: 8px;
+            padding: 20px;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 18px;
+            font-weight: bold;
+            min-width: 80px;
+            min-height: 80px;
+        }
+        
+        .react-flow__handle {
+            width: 10px;
+            height: 10px;
+            background: #2d3748;
+            border: 2px solid #4a5568;
+        }
+        
+        .react-flow__handle:hover {
+            background: #4ecdc4;
+            border-color: #4ecdc4;
+        }
+        
+        /* Info panel */
+        .info-panel {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(22, 33, 62, 0.95);
+            border: 1px solid #4ecdc4;
+            border-radius: 8px;
+            padding: 15px;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            z-index: 1000;
+            max-width: 320px;
+        }
+        
+        .info-panel h3 {
+            color: #4ecdc4;
+            margin-bottom: 10px;
+        }
+        
+        .info-panel p {
+            margin: 5px 0;
+            line-height: 1.5;
+        }
+        
+        .info-panel .highlight {
+            color: #ff6b6b;
+            font-weight: bold;
+        }
+        
+        .info-panel .status {
+            margin-top: 10px;
+            padding: 8px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        
+        .info-panel button {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background: #4ecdc4;
+            border: none;
+            border-radius: 4px;
+            color: #1a1a2e;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+        }
+        
+        .info-panel button:hover {
+            background: #45b7aa;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useCallback, useMemo, useRef, useEffect } = React;
+        const { 
+            ReactFlow, 
+            Background, 
+            Controls,
+            Handle,
+            useNodesState, 
+            useEdgesState,
+            useReactFlow,
+            useStore,
+            ReactFlowProvider,
+            Position
+        } = window.ReactFlow;
+
+        // =====================================
+        // EDGE CUSTOMIZADA COM 3 PONTOS DE CONTROLE
+        // =====================================
+        const CustomEdgeWithControls = ({
+            id,
+            sourceX,
+            sourceY,
+            targetX,
+            targetY,
+            source,
+            target,
+            sourceHandleId,
+            targetHandleId,
+            data
+        }) => {
+            const { setEdges, getNode, screenToFlowPosition } = useReactFlow();
+            const [isDragging, setIsDragging] = useState(false);
+            const [dragPoint, setDragPoint] = useState(null); // 'p1', 'p2', 'p3'
+            const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+            const [previewHandles, setPreviewHandles] = useState({ source: null, target: null }); // Handles que serão usados
+            const [previewPath, setPreviewPath] = useState(null); // Path da linha preview
+            const [blockedHandles, setBlockedHandles] = useState({ source: [], target: [] }); // Handles bloqueados
+            const dragStartRef = useRef({ x: 0, y: 0 });
+            
+            // Verificar se esta edge está focada
+            const isFocused = data?.isFocused ?? true;
+            const onFocus = data?.onFocus;
+            
+            // Handler para focar ao clicar
+            const handleEdgeClick = useCallback((e) => {
+                e.stopPropagation();
+                if (onFocus) {
+                    onFocus(id);
+                }
+            }, [id, onFocus]);
+            
+            // Determina se é conexão lateral ou vertical baseado nos handles reais
+            const connectionSide = data?.connectionSide || 'side';
+            
+            // Verificar handles para determinar o tipo de conexão
+            const isSourceVertical = sourceHandleId === 'top' || sourceHandleId === 'bottom';
+            const isTargetVertical = targetHandleId === 'top' || targetHandleId === 'bottom';
+            const isVertical = isSourceVertical && isTargetVertical && sourceHandleId === targetHandleId;
+            
+            // =====================================
+            // CALCULAR CAMINHO BASEADO NO TIPO DE CONEXÃO
+            // =====================================
+            const { edgePath, points } = useMemo(() => {
+                const sourceNode = getNode(source);
+                const targetNode = getNode(target);
+
+                const sourcePos = sourceNode?.positionAbsolute || sourceNode?.position;
+                const targetPos = targetNode?.positionAbsolute || targetNode?.position;
+
+                const sourceCenterX = sourcePos && sourceNode?.width
+                    ? sourcePos.x + sourceNode.width / 2
+                    : sourceX;
+                const sourceCenterY = sourcePos && sourceNode?.height
+                    ? sourcePos.y + sourceNode.height / 2
+                    : sourceY;
+
+                const targetCenterX = targetPos && targetNode?.width
+                    ? targetPos.x + targetNode.width / 2
+                    : targetX;
+                const targetCenterY = targetPos && targetNode?.height
+                    ? targetPos.y + targetNode.height / 2
+                    : targetY;
+
+                const buildPointsOnPolyline = (polyline, ratios) => {
+                    const segLengths = [];
+                    let total = 0;
+                    for (let i = 0; i < polyline.length - 1; i++) {
+                        const a = polyline[i];
+                        const b = polyline[i + 1];
+                        const len = Math.hypot(b.x - a.x, b.y - a.y);
+                        segLengths.push(len);
+                        total += len;
+                    }
+
+                    const pointAt = (t) => {
+                        let dist = t * total;
+                        for (let i = 0; i < segLengths.length; i++) {
+                            const len = segLengths[i];
+                            const a = polyline[i];
+                            const b = polyline[i + 1];
+                            if (dist <= len) {
+                                const k = len === 0 ? 0 : dist / len;
+                                return {
+                                    x: a.x + (b.x - a.x) * k,
+                                    y: a.y + (b.y - a.y) * k
+                                };
+                            }
+                            dist -= len;
+                        }
+                        return polyline[polyline.length - 1];
+                    };
+
+                    return {
+                        p1: pointAt(ratios[0]),
+                        p2: pointAt(ratios[1]),
+                        p3: pointAt(ratios[2])
+                    };
+                };
+
+                let polyline = [];
+
+                // Calcular ponto central entre source e target
+                const midX = (sourceX + targetX) / 2;
+                const midY = (sourceY + targetY) / 2;
+
+                // Determinar tipo de conexão baseado nos handles
+                if (isVertical) {
+                    // Ambos os handles no mesmo lado vertical (top ou bottom)
+                    const offsetY = sourceHandleId === 'top' ? -60 : 60;
+                    
+                    // VALIDAÇÃO: Detectar se a linha horizontal passaria por trás de algum nó
+                    const sourceNodeHeight = sourceNode?.height || 150;
+                    const targetNodeHeight = targetNode?.height || 150;
+                    const sourceBottom = (sourcePos?.y || 0) + sourceNodeHeight;
+                    const targetBottom = (targetPos?.y || 0) + targetNodeHeight;
+                    const sourceTop = sourcePos?.y || 0;
+                    const targetTop = targetPos?.y || 0;
+                    
+                    let lineY;
+                    let needsDetour = false;
+                    
+                    if (sourceHandleId === 'bottom') {
+                        // Conexão bottom: linha deve passar abaixo de ambos os nós
+                        const maxBottom = Math.max(sourceBottom, targetBottom);
+                        lineY = maxBottom + 60;
+                    } else {
+                        // Conexão top: linha deve passar acima de ambos os nós
+                        const minTop = Math.min(sourceTop, targetTop);
+                        lineY = minTop - 60;
+                    }
+                    
+                    polyline = [
+                        { x: sourceX, y: sourceY },
+                        { x: sourceX, y: lineY },
+                        { x: targetX, y: lineY },
+                        { x: targetX, y: targetY }
+                    ];
+                }
+                // OTIMIZAÇÃO: Handles verticais opostos (top + bottom)
+                else if (isSourceVertical && isTargetVertical && sourceHandleId !== targetHandleId) {
+                    // Source top + Target bottom OU Source bottom + Target top
+                    const sourceOffsetY = sourceHandleId === 'top' ? -60 : 60;
+                    const targetOffsetY = targetHandleId === 'top' ? -60 : 60;
+                    const sourceIntermediateY = sourceY + sourceOffsetY;
+                    const targetIntermediateY = targetY + targetOffsetY;
+                    
+                    // Manter linhas ortogonais (sem diagonal)
+                    polyline = [
+                        { x: sourceX, y: sourceY },
+                        { x: sourceX, y: sourceIntermediateY },
+                        { x: targetX, y: sourceIntermediateY },  // Ponto intermediário horizontal
+                        { x: targetX, y: targetIntermediateY },
+                        { x: targetX, y: targetY }
+                    ];
+                } else {
+                    // Conexão mista (vertical + lateral)
+                    // OTIMIZAÇÃO: Para conexões mistas, evitar step extra quando possível
+                    
+                    // Caso 1: Source vertical + Target lateral
+                    if (isSourceVertical && !isTargetVertical) {
+                        // Calcular offset proporcional à distância vertical
+                        const verticalDistance = Math.abs(sourceY - targetY);
+                        const dynamicOffsetY = Math.max(10, Math.min(60, verticalDistance * 0.2));
+                        const offsetY = sourceHandleId === 'top' ? -dynamicOffsetY : dynamicOffsetY;
+                        const intermediateY = sourceY + offsetY;
+                        
+                        polyline = [
+                            { x: sourceX, y: sourceY },
+                            { x: sourceX, y: intermediateY },
+                            { x: sourceX, y: targetY },  // Descer/subir direto até nível do target
+                            { x: targetX, y: targetY }
+                        ];
+                    }
+                    // Caso 2: Source lateral + Target vertical
+                    else if (!isSourceVertical && isTargetVertical) {
+                        // Calcular offset proporcional à distância vertical
+                        const verticalDistance = Math.abs(sourceY - targetY);
+                        const dynamicOffsetY = Math.max(10, Math.min(60, verticalDistance * 0.2));
+                        const offsetY = targetHandleId === 'top' ? -dynamicOffsetY : dynamicOffsetY;
+                        const intermediateY = targetY + offsetY;
+                        
+                        polyline = [
+                            { x: sourceX, y: sourceY },
+                            { x: targetX, y: sourceY },  // Ir horizontalmente até X do target
+                            { x: targetX, y: intermediateY },
+                            { x: targetX, y: targetY }
+                        ];
+                    }
+                    // Caso 3: Ambos laterais
+                    else {
+                        // CONEXÕES LEFT-LEFT ou RIGHT-RIGHT: Formato em L
+                        if (sourceHandleId === targetHandleId && (sourceHandleId === 'left' || sourceHandleId === 'right')) {
+                            const offset = sourceHandleId === 'left' ? -60 : 60;
+                            
+                            // Calcular X da linha vertical (esquerda ou direita dos nós)
+                            let lineX;
+                            if (sourceHandleId === 'left') {
+                                // Conexão left-left: linha à esquerda de ambos
+                                const minX = Math.min(sourceX, targetX);
+                                lineX = minX + offset;
+                            } else {
+                                // Conexão right-right: linha à direita de ambos
+                                const maxX = Math.max(sourceX, targetX);
+                                lineX = maxX + offset;
+                            }
+                            
+                            // Criar formato em L
+                            polyline = [
+                                { x: sourceX, y: sourceY },
+                                { x: lineX, y: sourceY },
+                                { x: lineX, y: targetY },
+                                { x: targetX, y: targetY }
+                            ];
+                        }
+                        // Conexões laterais opostas (left-right ou right-left): comportamento original
+                        else {
+                            // Construir cada metade independentemente
+                            // Metade esquerda (source até centro)
+                            let leftPath = [];
+                            if (isSourceVertical) {
+                                // Source é vertical
+                                const offsetY = sourceHandleId === 'top' ? -60 : 60;
+                                leftPath = [
+                                    { x: sourceX, y: sourceY },
+                                    { x: sourceX, y: sourceY + offsetY },
+                                    { x: midX, y: sourceY + offsetY }
+                                ];
+                            } else {
+                                // Source é lateral
+                                leftPath = [
+                                    { x: sourceX, y: sourceY },
+                                    { x: midX, y: sourceY }
+                                ];
+                            }
+                            
+                            // Metade direita (centro até target)
+                            let rightPath = [];
+                            if (isTargetVertical) {
+                                // Target é vertical
+                                const offsetY = targetHandleId === 'top' ? -60 : 60;
+                                rightPath = [
+                                    { x: midX, y: targetY + offsetY },
+                                    { x: targetX, y: targetY + offsetY },
+                                    { x: targetX, y: targetY }
+                                ];
+                            } else {
+                                // Target é lateral
+                                rightPath = [
+                                    { x: midX, y: targetY },
+                                    { x: targetX, y: targetY }
+                                ];
+                            }
+                            
+                            // Conectar as duas metades
+                            const leftEnd = leftPath[leftPath.length - 1];
+                            const rightStart = rightPath[0];
+                            
+                            // Adicionar segmento vertical central se necessário
+                            if (Math.abs(leftEnd.y - rightStart.y) > 1) {
+                                polyline = [...leftPath, { x: midX, y: rightStart.y }, ...rightPath];
+                            } else {
+                                polyline = [...leftPath, ...rightPath];
+                            }
+                        }
+                    }
+                }
+
+                const path = `M ${polyline[0].x} ${polyline[0].y}` +
+                    polyline.slice(1).map((p) => ` L ${p.x} ${p.y}`).join('');
+
+                const pts = buildPointsOnPolyline(polyline, [0.25, 0.5, 0.75]);
+                return { edgePath: path, points: pts };
+            }, [source, target, sourceX, sourceY, targetX, targetY, sourceHandleId, targetHandleId, isVertical, getNode]);
+            
+            // =====================================
+            // HANDLERS DE DRAG DO PONTO CENTRAL
+            // =====================================
+            const activePointerIdRef = useRef(null);
+            const handleCenterPointerDown = useCallback((e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                activePointerIdRef.current = e.pointerId ?? null;
+                if (e.currentTarget?.setPointerCapture && e.pointerId != null) {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                }
+                setIsDragging(true);
+                setDragPoint('p2');
+                dragStartRef.current = { x: e.clientX, y: e.clientY };
+                setDragOffset({ x: 0, y: 0 });
+            }, []);
+            
+            const handleP1PointerDown = useCallback((e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                activePointerIdRef.current = e.pointerId ?? null;
+                if (e.currentTarget?.setPointerCapture && e.pointerId != null) {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                }
+                setIsDragging(true);
+                setDragPoint('p1');
+                dragStartRef.current = { x: e.clientX, y: e.clientY };
+                setDragOffset({ x: 0, y: 0 });
+            }, []);
+            
+            const handleP3PointerDown = useCallback((e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                activePointerIdRef.current = e.pointerId ?? null;
+                if (e.currentTarget?.setPointerCapture && e.pointerId != null) {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                }
+                setIsDragging(true);
+                setDragPoint('p3');
+                dragStartRef.current = { x: e.clientX, y: e.clientY };
+                setDragOffset({ x: 0, y: 0 });
+            }, []);
+            
+            useEffect(() => {
+                if (!isDragging) return;
+                
+                // Função para calcular handles bloqueados baseado nas regras
+                const calculateBlockedHandles = (nodeId, otherNodeId, isSourceNode) => {
+                    const node = getNode(nodeId);
+                    const otherNode = getNode(otherNodeId);
+                    if (!node || !otherNode) return [];
+                    
+                    const nodeX = node.position.x;
+                    const nodeY = node.position.y;
+                    const nodeWidth = node.width || 150;
+                    const nodeHeight = node.height || 150;
+                    const nodeCenterX = nodeX + nodeWidth / 2;
+                    const nodeCenterY = nodeY + nodeHeight / 2;
+                    
+                    const otherX = otherNode.position.x;
+                    const otherY = otherNode.position.y;
+                    const otherWidth = otherNode.width || 150;
+                    const otherHeight = otherNode.height || 150;
+                    const otherCenterX = otherX + otherWidth / 2;
+                    const otherCenterY = otherY + otherHeight / 2;
+                    
+                    const blocked = [];
+                    
+                    // Determinar relação posicional
+                    const isOtherOnRight = otherCenterX > nodeCenterX + nodeWidth;
+                    const isOtherOnLeft = otherCenterX < nodeX;
+                    const isOtherAbove = otherCenterY < nodeY;
+                    const isOtherBelow = otherCenterY > nodeY + nodeHeight;
+                    const isFrontFacing = !isOtherAbove && !isOtherBelow; // Mesma altura aproximada
+                    
+                    // Regra 1: Se nós estão de frente (mesma altura), só permite conexão lateral direta
+                    if (isFrontFacing) {
+                        blocked.push('top', 'bottom');
+                        
+                        // Bloquear lateral que não aponta para o outro nó
+                        if (isOtherOnRight) {
+                            blocked.push('left');
+                        } else if (isOtherOnLeft) {
+                            blocked.push('right');
+                        }
+                    }
+                    // Regra 2: Outro nó está acima
+                    else if (isOtherAbove) {
+                        // Permite: lateral que faz face + top
+                        // Bloqueia: bottom + lateral oposta
+                        blocked.push('bottom');
+                        
+                        if (isOtherOnRight) {
+                            blocked.push('left');
+                        } else if (isOtherOnLeft) {
+                            blocked.push('right');
+                        } else {
+                            // Nós alinhados verticalmente: bloqueia ambos laterais
+                            blocked.push('left', 'right');
+                        }
+                    }
+                    // Regra 3: Outro nó está abaixo (vice-versa da regra 2)
+                    else if (isOtherBelow) {
+                        // Permite: lateral que faz face + bottom
+                        // Bloqueia: top + lateral oposta
+                        blocked.push('top');
+                        
+                        if (isOtherOnRight) {
+                            blocked.push('left');
+                        } else if (isOtherOnLeft) {
+                            blocked.push('right');
+                        } else {
+                            // Nós alinhados verticalmente: bloqueia ambos laterais
+                            blocked.push('left', 'right');
+                        }
+                    }
+                    
+                    return blocked;
+                };
+                
+                const handlePointerMove = (e) => {
+                    const dx = e.clientX - dragStartRef.current.x;
+                    const dy = e.clientY - dragStartRef.current.y;
+                    setDragOffset({ x: dx, y: dy });                    
+                    // Calcular preview da reconexão
+                    const distFromOriginal = Math.sqrt(dx * dx + dy * dy);
+                    const DRAG_THRESHOLD = 50;
+                    
+                    console.log('Move:', { dx, dy, dist: distFromOriginal, threshold: DRAG_THRESHOLD, dragPoint });
+                    
+                    if (distFromOriginal > DRAG_THRESHOLD) {
+                        // Função auxiliar para encontrar o handle mais próximo do cursor
+                        // com validação para evitar conexões que passam por trás
+                        const findClosestHandle = (nodeId, otherNodeId, screenX, screenY, isSourceHandle) => {
+                            const node = getNode(nodeId);
+                            const otherNode = getNode(otherNodeId);
+                            if (!node) return 'right';
+                            
+                            // Converter coordenadas de tela para coordenadas do flow
+                            const flowPos = screenToFlowPosition({ x: screenX, y: screenY });
+                            const cursorX = flowPos.x;
+                            const cursorY = flowPos.y;
+                            
+                            const nodeWidth = node.width || 150;
+                            const nodeHeight = node.height || 150;
+                            const nodeX = node.position.x;
+                            const nodeY = node.position.y;
+                            const nodeTop = nodeY;
+                            const nodeBottom = nodeY + nodeHeight;
+                            
+                            // Calcular posições dos 4 handles (em coordenadas do flow)
+                            const handles = {
+                                top: { x: nodeX + nodeWidth / 2, y: nodeY },
+                                right: { x: nodeX + nodeWidth, y: nodeY + nodeHeight / 2 },
+                                bottom: { x: nodeX + nodeWidth / 2, y: nodeY + nodeHeight },
+                                left: { x: nodeX, y: nodeY + nodeHeight / 2 }
+                            };
+                            
+                            // Calcular handles bloqueados para este nó
+                            const blocked = calculateBlockedHandles(nodeId, otherNodeId, isSourceHandle);
+                            
+                            // Encontrar o handle mais próximo
+                            let closestHandle = 'right';
+                            let minDistance = Infinity;
+                            
+                            for (const [handleId, handlePos] of Object.entries(handles)) {
+                                // Pular handles bloqueados
+                                if (blocked.includes(handleId)) continue;
+                                
+                                const dist = Math.sqrt(
+                                    Math.pow(cursorX - handlePos.x, 2) +
+                                    Math.pow(cursorY - handlePos.y, 2)
+                                );
+                                
+                                if (dist < minDistance) {
+                                    minDistance = dist;
+                                    closestHandle = handleId;
+                                }
+                            }
+                            
+                            return closestHandle;
+                        };
+                        
+                        if (dragPoint === 'p1') {
+                            // Reconexão do source: encontrar handle mais próximo do cursor
+                            const newSourceHandle = findClosestHandle(source, target, e.clientX, e.clientY, true);
+                            const sourceBlocked = calculateBlockedHandles(source, target, true);
+                            const targetBlocked = calculateBlockedHandles(target, source, false);
+                            setBlockedHandles({ source: sourceBlocked, target: targetBlocked });
+                            setPreviewHandles({ source: newSourceHandle, target: null });
+                        } else if (dragPoint === 'p3') {
+                            // Reconexão do target: encontrar handle mais próximo do cursor
+                            const newTargetHandle = findClosestHandle(target, source, e.clientX, e.clientY, false);
+                            const sourceBlocked = calculateBlockedHandles(source, target, true);
+                            const targetBlocked = calculateBlockedHandles(target, source, false);
+                            setBlockedHandles({ source: sourceBlocked, target: targetBlocked });
+                            setPreviewHandles({ source: null, target: newTargetHandle });
+                        } else if (dragPoint === 'p2') {
+                            // Reconexão de ambos (centro): detectar direção baseado no arraste
+                            const dx = e.clientX - dragStartRef.current.x;
+                            const dy = e.clientY - dragStartRef.current.y;
+                            
+                            // Calcular magnitude e direção do arraste
+                            const magnitude = Math.sqrt(dx * dx + dy * dy);
+                            const threshold = 40; // Distância mínima para detectar direção
+                            
+                            let sourceHandle, targetHandle;
+                            let blockedSource = [];
+                            let blockedTarget = [];
+                            
+                            if (magnitude > threshold) {
+                                // Determinar direção predominante
+                                const absX = Math.abs(dx);
+                                const absY = Math.abs(dy);
+                                
+                                if (absY > absX) {
+                                    // Movimento vertical predominante
+                                    if (dy < 0) {
+                                        // Puxou para cima: top+top
+                                        sourceHandle = 'top';
+                                        targetHandle = 'top';
+                                        blockedSource = ['right', 'bottom', 'left'];
+                                        blockedTarget = ['right', 'bottom', 'left'];
+                                    } else {
+                                        // Puxou para baixo: bottom+bottom
+                                        sourceHandle = 'bottom';
+                                        targetHandle = 'bottom';
+                                        blockedSource = ['top', 'right', 'left'];
+                                        blockedTarget = ['top', 'right', 'left'];
+                                    }
+                                } else {
+                                    // Movimento horizontal predominante
+                                    if (dx < 0) {
+                                        // Puxou para esquerda: left+left
+                                        sourceHandle = 'left';
+                                        targetHandle = 'left';
+                                        blockedSource = ['top', 'right', 'bottom'];
+                                        blockedTarget = ['top', 'right', 'bottom'];
+                                    } else {
+                                        // Puxou para direita: right+right
+                                        sourceHandle = 'right';
+                                        targetHandle = 'right';
+                                        blockedSource = ['top', 'bottom', 'left'];
+                                        blockedTarget = ['top', 'bottom', 'left'];
+                                    }
+                                }
+                            } else {
+                                // Ainda não arrastou o suficiente: conexão lateral padrão
+                                sourceHandle = 'right';
+                                targetHandle = 'left';
+                                blockedSource = ['top', 'bottom', 'left'];
+                                blockedTarget = ['top', 'bottom', 'right'];
+                            }
+                            
+                            setBlockedHandles({ source: blockedSource, target: blockedTarget });
+                            setPreviewHandles({ source: sourceHandle, target: targetHandle });
+                        }
+                    } else {
+                        setPreviewHandles({ source: null, target: null });
+                        setBlockedHandles({ source: [], target: [] });
+                    }
+                };
+                
+                const handlePointerUp = (e) => {
+                    // Função auxiliar para encontrar o handle mais próximo do cursor
+                    // com validação para evitar conexões que passam por trás
+                    const findClosestHandle = (nodeId, otherNodeId, screenX, screenY, isSourceHandle) => {
+                        const node = getNode(nodeId);
+                        const otherNode = getNode(otherNodeId);
+                        if (!node) return 'right';
+                        
+                        // Converter coordenadas de tela para coordenadas do flow
+                        const flowPos = screenToFlowPosition({ x: screenX, y: screenY });
+                        const cursorX = flowPos.x;
+                        const cursorY = flowPos.y;
+                        
+                        const nodeWidth = node.width || 150;
+                        const nodeHeight = node.height || 150;
+                        const nodeX = node.position.x;
+                        const nodeY = node.position.y;
+                        const nodeTop = nodeY;
+                        const nodeBottom = nodeY + nodeHeight;
+                        
+                        // Calcular posições dos 4 handles (em coordenadas do flow)
+                        const handles = {
+                            top: { x: nodeX + nodeWidth / 2, y: nodeY },
+                            right: { x: nodeX + nodeWidth, y: nodeY + nodeHeight / 2 },
+                            bottom: { x: nodeX + nodeWidth / 2, y: nodeY + nodeHeight },
+                            left: { x: nodeX, y: nodeY + nodeHeight / 2 }
+                        };
+                        
+                        // Calcular handles bloqueados para este nó
+                        const blocked = calculateBlockedHandles(nodeId, otherNodeId, isSourceHandle);
+                        
+                        // Encontrar o handle mais próximo
+                        let closestHandle = 'right';
+                        let minDistance = Infinity;
+                        
+                        for (const [handleId, handlePos] of Object.entries(handles)) {
+                            // Pular handles bloqueados
+                            if (blocked.includes(handleId)) continue;
+                            
+                            const dist = Math.sqrt(
+                                Math.pow(cursorX - handlePos.x, 2) +
+                                Math.pow(cursorY - handlePos.y, 2)
+                            );
+                            
+                            if (dist < minDistance) {
+                                minDistance = dist;
+                                closestHandle = handleId;
+                            }
+                        }
+                        
+                        return closestHandle;
+                    };
+                    
+                    if (dragPoint === 'p2') {
+                        // Ponto central: detectar direção baseado no arraste
+                        const dx = e.clientX - dragStartRef.current.x;
+                        const dy = e.clientY - dragStartRef.current.y;
+                        
+                        // Calcular magnitude e direção do arraste
+                        const magnitude = Math.sqrt(dx * dx + dy * dy);
+                        const threshold = 40;
+                        
+                        let sourceHandle, targetHandle, connectionSide;
+                        
+                        if (magnitude > threshold) {
+                            const absX = Math.abs(dx);
+                            const absY = Math.abs(dy);
+                            
+                            if (absY > absX) {
+                                // Movimento vertical
+                                if (dy < 0) {
+                                    // Puxou para cima: top+top
+                                    sourceHandle = 'top';
+                                    targetHandle = 'top';
+                                    connectionSide = 'top';
+                                } else {
+                                    // Puxou para baixo: bottom+bottom
+                                    sourceHandle = 'bottom';
+                                    targetHandle = 'bottom';
+                                    connectionSide = 'bottom';
+                                }
+                            } else {
+                                // Movimento horizontal
+                                if (dx < 0) {
+                                    // Puxou para esquerda: left+left
+                                    sourceHandle = 'left';
+                                    targetHandle = 'left';
+                                    connectionSide = 'side';
+                                } else {
+                                    // Puxou para direita: right+right
+                                    sourceHandle = 'right';
+                                    targetHandle = 'right';
+                                    connectionSide = 'side';
+                                }
+                            }
+                        } else {
+                            // Padrão: lateral
+                            sourceHandle = 'right';
+                            targetHandle = 'left';
+                            connectionSide = 'side';
+                        }
+                        
+                        setEdges(edges => edges.map(edge => {
+                            if (edge.id === id) {
+                                return {
+                                    ...edge,
+                                    sourceHandle,
+                                    targetHandle,
+                                    data: {
+                                        ...edge.data,
+                                        connectionSide
+                                    }
+                                };
+                            }
+                            return edge;
+                        }));
+                    } else if (dragPoint === 'p1') {
+                        // Ponto 1: reconectar apenas o SOURCE baseado na proximidade
+                        const newSourceHandle = findClosestHandle(source, target, e.clientX, e.clientY, true);
+                        
+                        setEdges(edges => edges.map(edge => {
+                            if (edge.id === id) {
+                                // Determinar connectionSide baseado em ambos os handles
+                                const currentTargetHandle = edge.targetHandle;
+                                let newConnectionSide = 'side';
+                                
+                                if (newSourceHandle === currentTargetHandle && (newSourceHandle === 'top' || newSourceHandle === 'bottom')) {
+                                    newConnectionSide = newSourceHandle;
+                                }
+                                
+                                return {
+                                    ...edge,
+                                    sourceHandle: newSourceHandle,
+                                    data: {
+                                        ...edge.data,
+                                        connectionSide: newConnectionSide
+                                    }
+                                };
+                            }
+                            return edge;
+                        }));
+                    } else if (dragPoint === 'p3') {
+                        // Ponto 3: reconectar apenas o TARGET baseado na proximidade
+                        const newTargetHandle = findClosestHandle(target, source, e.clientX, e.clientY, false);
+                        
+                        setEdges(edges => edges.map(edge => {
+                            if (edge.id === id) {
+                                // Determinar connectionSide baseado em ambos os handles
+                                const currentSourceHandle = edge.sourceHandle;
+                                let newConnectionSide = 'side';
+                                
+                                if (currentSourceHandle === newTargetHandle && (newTargetHandle === 'top' || newTargetHandle === 'bottom')) {
+                                    newConnectionSide = newTargetHandle;
+                                }
+                                
+                                return {
+                                    ...edge,
+                                    targetHandle: newTargetHandle,
+                                    data: {
+                                        ...edge.data,
+                                        connectionSide: newConnectionSide
+                                    }
+                                };
+                            }
+                            return edge;
+                        }));
+                    }
+                    
+                    // Focar na edge após mover
+                    if (onFocus) {
+                        onFocus(id);
+                    }
+                    
+                    setIsDragging(false);
+                    setDragPoint(null);
+                    setDragOffset({ x: 0, y: 0 });
+                    setPreviewHandles({ source: null, target: null });
+                    setPreviewPath(null);
+                    activePointerIdRef.current = null;
+                };
+                
+                const handlePointerCancel = () => {
+                    setIsDragging(false);
+                    setDragPoint(null);
+                    setDragOffset({ x: 0, y: 0 });
+                    setPreviewHandles({ source: null, target: null });
+                    setPreviewPath(null);
+                    activePointerIdRef.current = null;
+                };
+                
+                window.addEventListener('pointermove', handlePointerMove);
+                window.addEventListener('pointerup', handlePointerUp);
+                window.addEventListener('pointercancel', handlePointerCancel);
+                window.addEventListener('blur', handlePointerCancel);
+                
+                return () => {
+                    window.removeEventListener('pointermove', handlePointerMove);
+                    window.removeEventListener('pointerup', handlePointerUp);
+                    window.removeEventListener('pointercancel', handlePointerCancel);
+                    window.removeEventListener('blur', handlePointerCancel);
+                };
+            }, [isDragging, id, setEdges, points, source, target, sourceY, targetY, getNode]);
+            
+            // =====================================
+            // POSIÇÕES DURANTE O DRAG
+            // =====================================
+            const draggedPoints = useMemo(() => {
+                if (!isDragging) return points;
+                
+                // Mover apenas o ponto específico sendo arrastado
+                if (dragPoint === 'p1') {
+                    return {
+                        p1: { x: points.p1.x + dragOffset.x, y: points.p1.y + dragOffset.y },
+                        p2: points.p2,
+                        p3: points.p3
+                    };
+                } else if (dragPoint === 'p3') {
+                    return {
+                        p1: points.p1,
+                        p2: points.p2,
+                        p3: { x: points.p3.x + dragOffset.x, y: points.p3.y + dragOffset.y }
+                    };
+                } else {
+                    // p2 (centro): move todos os pontos
+                    return {
+                        p1: { x: points.p1.x + dragOffset.x, y: points.p1.y + dragOffset.y },
+                        p2: { x: points.p2.x + dragOffset.x, y: points.p2.y + dragOffset.y },
+                        p3: { x: points.p3.x + dragOffset.x, y: points.p3.y + dragOffset.y }
+                    };
+                }
+            }, [points, isDragging, dragOffset, dragPoint]);
+            
+            // Caminho durante o drag
+            const draggedPath = useMemo(() => {
+                if (!isDragging) return edgePath;
+                
+                // Criar curva suave passando pelos pontos arrastados
+                return `M ${sourceX} ${sourceY} 
+                        C ${draggedPoints.p1.x} ${draggedPoints.p1.y},
+                          ${draggedPoints.p3.x} ${draggedPoints.p3.y},
+                          ${targetX} ${targetY}`;
+            }, [isDragging, sourceX, sourceY, targetX, targetY, draggedPoints, edgePath]);
+            
+            // =====================================
+            // CORES E ESTADOS VISUAIS
+            // =====================================
+            const visualState = useMemo(() => {
+                if (!isDragging) return { color: '#4ecdc4', direction: '', isCenter: false };
+                
+                // Calcular posição Y real do ponto arrastado
+                const draggedY = points.p2.y + dragOffset.y;
+                
+                // Calcular Y da linha central (conexão lateral)
+                const sourceNode = getNode(source);
+                const targetNode = getNode(target);
+                const sourcePos = sourceNode?.positionAbsolute || sourceNode?.position;
+                const targetPos = targetNode?.positionAbsolute || targetNode?.position;
+                
+                const sourceCenterY = sourcePos && sourceNode?.height
+                    ? sourcePos.y + sourceNode.height / 2
+                    : sourceY;
+                const targetCenterY = targetPos && targetNode?.height
+                    ? targetPos.y + targetNode.height / 2
+                    : targetY;
+                
+                const centerLineY = (sourceCenterY + targetCenterY) / 2;
+                const distanceFromCenter = draggedY - centerLineY;
+                const threshold = 50;
+                
+                if (Math.abs(distanceFromCenter) < threshold) {
+                    return { 
+                        color: '#ffaa00', 
+                        direction: '↔ LATERAL', 
+                        isCenter: true 
+                    };
+                }
+                
+                return {
+                    color: '#00ff88',
+                    direction: distanceFromCenter < 0 ? '↑ TOPO' : '↓ BAIXO',
+                    isCenter: false
+                };
+            }, [isDragging, dragOffset, points, source, target, sourceY, targetY, getNode]);
+            
+            const lineColor = isDragging ? visualState.color : '#4ecdc4';
+            
+            // Calcular path de preview quando estiver arrastando
+            const previewEdgePath = useMemo(() => {
+                if (!isDragging || (!previewHandles.source && !previewHandles.target)) return null;
+                
+                // Usar handles de preview ou manter os atuais
+                const previewSourceHandle = previewHandles.source || sourceHandleId;
+                const previewTargetHandle = previewHandles.target || targetHandleId;
+                
+                const isPreviewSourceVertical = previewSourceHandle === 'top' || previewSourceHandle === 'bottom';
+                const isPreviewTargetVertical = previewTargetHandle === 'top' || previewTargetHandle === 'bottom';
+                const isPreviewVertical = isPreviewSourceVertical && isPreviewTargetVertical && previewSourceHandle === previewTargetHandle;
+                
+                let polyline = [];
+                const midX = (sourceX + targetX) / 2;
+                
+                if (isPreviewVertical) {
+                    // Calcular para evitar passar por trás dos nós
+                    const sourceNode = getNode(source);
+                    const targetNode = getNode(target);
+                    const sourcePos = sourceNode?.positionAbsolute || sourceNode?.position;
+                    const targetPos = targetNode?.positionAbsolute || targetNode?.position;
+                    const sourceNodeHeight = sourceNode?.height || 150;
+                    const targetNodeHeight = targetNode?.height || 150;
+                    const sourceBottom = (sourcePos?.y || 0) + sourceNodeHeight;
+                    const targetBottom = (targetPos?.y || 0) + targetNodeHeight;
+                    const sourceTop = sourcePos?.y || 0;
+                    const targetTop = targetPos?.y || 0;
+                    
+                    let lineY;
+                    if (previewSourceHandle === 'bottom') {
+                        const maxBottom = Math.max(sourceBottom, targetBottom);
+                        lineY = maxBottom + 60;
+                    } else {
+                        const minTop = Math.min(sourceTop, targetTop);
+                        lineY = minTop - 60;
+                    }
+                    
+                    polyline = [
+                        { x: sourceX, y: sourceY },
+                        { x: sourceX, y: lineY },
+                        { x: targetX, y: lineY },
+                        { x: targetX, y: targetY }
+                    ];
+                }
+                // OTIMIZAÇÃO: Handles verticais opostos
+                else if (isPreviewSourceVertical && isPreviewTargetVertical && previewSourceHandle !== previewTargetHandle) {
+                    const sourceOffsetY = previewSourceHandle === 'top' ? -60 : 60;
+                    const targetOffsetY = previewTargetHandle === 'top' ? -60 : 60;
+                    const sourceIntermediateY = sourceY + sourceOffsetY;
+                    const targetIntermediateY = targetY + targetOffsetY;
+                    
+                    // Manter linhas ortogonais
+                    polyline = [
+                        { x: sourceX, y: sourceY },
+                        { x: sourceX, y: sourceIntermediateY },
+                        { x: targetX, y: sourceIntermediateY },
+                        { x: targetX, y: targetIntermediateY },
+                        { x: targetX, y: targetY }
+                    ];
+                } else {
+                    // Conexão mista - aplicar mesma otimização
+                    
+                    // Caso 1: Source vertical + Target lateral
+                    if (isPreviewSourceVertical && !isPreviewTargetVertical) {
+                        const offsetY = previewSourceHandle === 'top' ? -60 : 60;
+                        const intermediateY = sourceY + offsetY;
+                        
+                        polyline = [
+                            { x: sourceX, y: sourceY },
+                            { x: sourceX, y: intermediateY },
+                            { x: sourceX, y: targetY },
+                            { x: targetX, y: targetY }
+                        ];
+                    }
+                    // Caso 2: Source lateral + Target vertical
+                    else if (!isPreviewSourceVertical && isPreviewTargetVertical) {
+                        const offsetY = previewTargetHandle === 'top' ? -60 : 60;
+                        const intermediateY = targetY + offsetY;
+                        
+                        polyline = [
+                            { x: sourceX, y: sourceY },
+                            { x: targetX, y: sourceY },
+                            { x: targetX, y: intermediateY },
+                            { x: targetX, y: targetY }
+                        ];
+                    }
+                    // Caso 3: Ambos laterais
+                    else {
+                        let leftPath = [];
+                        if (isPreviewSourceVertical) {
+                            const offsetY = previewSourceHandle === 'top' ? -60 : 60;
+                            leftPath = [
+                                { x: sourceX, y: sourceY },
+                                { x: sourceX, y: sourceY + offsetY },
+                                { x: midX, y: sourceY + offsetY }
+                            ];
+                        } else {
+                            leftPath = [
+                                { x: sourceX, y: sourceY },
+                                { x: midX, y: sourceY }
+                            ];
+                        }
+                        
+                        let rightPath = [];
+                        if (isPreviewTargetVertical) {
+                            const offsetY = previewTargetHandle === 'top' ? -60 : 60;
+                            rightPath = [
+                                { x: midX, y: targetY + offsetY },
+                                { x: targetX, y: targetY + offsetY },
+                                { x: targetX, y: targetY }
+                            ];
+                        } else {
+                            rightPath = [
+                                { x: midX, y: targetY },
+                                { x: targetX, y: targetY }
+                            ];
+                        }
+                        
+                        const leftEnd = leftPath[leftPath.length - 1];
+                        const rightStart = rightPath[0];
+                        
+                        if (Math.abs(leftEnd.y - rightStart.y) > 1) {
+                            polyline = [...leftPath, { x: midX, y: rightStart.y }, ...rightPath];
+                        } else {
+                            polyline = [...leftPath, ...rightPath];
+                        }
+                    }
+                }
+                
+                return `M ${polyline[0].x} ${polyline[0].y}` +
+                    polyline.slice(1).map((p) => ` L ${p.x} ${p.y}`).join('');
+            }, [isDragging, previewHandles, sourceX, sourceY, targetX, targetY, sourceHandleId, targetHandleId, source, target, getNode]);
+            
+            // Calcular posições dos handles de preview
+            const previewHandlePositions = useMemo(() => {
+                if (!isDragging || (!previewHandles.source && !previewHandles.target)) {
+                    return { source: null, target: null };
+                }
+                
+                console.log('Preview handles:', previewHandles);
+                
+                const sourceNode = getNode(source);
+                const targetNode = getNode(target);
+                
+                let sourcePos = null;
+                let targetPos = null;
+                
+                // Calcular posição do handle source de preview
+                if (previewHandles.source && sourceNode) {
+                    const nodePos = sourceNode.positionAbsolute || sourceNode.position;
+                    const width = sourceNode.width || 150;
+                    const height = sourceNode.height || 150;
+                    const centerX = nodePos.x + width / 2;
+                    const centerY = nodePos.y + height / 2;
+                    
+                    switch (previewHandles.source) {
+                        case 'top':
+                            sourcePos = { x: centerX, y: nodePos.y };
+                            break;
+                        case 'right':
+                            sourcePos = { x: nodePos.x + width, y: centerY };
+                            break;
+                        case 'bottom':
+                            sourcePos = { x: centerX, y: nodePos.y + height };
+                            break;
+                        case 'left':
+                            sourcePos = { x: nodePos.x, y: centerY };
+                            break;
+                    }
+                }
+                
+                // Calcular posição do handle target de preview
+                if (previewHandles.target && targetNode) {
+                    const nodePos = targetNode.positionAbsolute || targetNode.position;
+                    const width = targetNode.width || 150;
+                    const height = targetNode.height || 150;
+                    const centerX = nodePos.x + width / 2;
+                    const centerY = nodePos.y + height / 2;
+                    
+                    switch (previewHandles.target) {
+                        case 'top':
+                            targetPos = { x: centerX, y: nodePos.y };
+                            break;
+                        case 'right':
+                            targetPos = { x: nodePos.x + width, y: centerY };
+                            break;
+                        case 'bottom':
+                            targetPos = { x: centerX, y: nodePos.y + height };
+                            break;
+                        case 'left':
+                            targetPos = { x: nodePos.x, y: centerY };
+                            break;
+                    }
+                }
+                
+                console.log('Calculated positions:', { source: sourcePos, target: targetPos });
+                return { source: sourcePos, target: targetPos };
+            }, [isDragging, previewHandles, source, target, getNode]);
+            
+            // Calcular posições de todos os handles para renderização
+            const allHandlesPositions = useMemo(() => {
+                if (!isDragging) return { source: [], target: [] };
+                
+                const sourceNode = getNode(source);
+                const targetNode = getNode(target);
+                
+                const calculateNodeHandles = (node) => {
+                    if (!node) return [];
+                    const nodePos = node.positionAbsolute || node.position;
+                    const width = node.width || 150;
+                    const height = node.height || 150;
+                    const centerX = nodePos.x + width / 2;
+                    const centerY = nodePos.y + height / 2;
+                    
+                    return {
+                        top: { x: centerX, y: nodePos.y },
+                        right: { x: nodePos.x + width, y: centerY },
+                        bottom: { x: centerX, y: nodePos.y + height },
+                        left: { x: nodePos.x, y: centerY }
+                    };
+                };
+                
+                return {
+                    source: calculateNodeHandles(sourceNode),
+                    target: calculateNodeHandles(targetNode)
+                };
+            }, [isDragging, dragPoint, source, target, getNode]);
+            
+            return (
+                <g>
+                    {/* Linha de preview (tracejada cinza) */}
+                    {previewEdgePath && isDragging && (
+                        <path
+                            d={previewEdgePath}
+                            fill="none"
+                            stroke="#6b7280"
+                            strokeWidth={2}
+                            strokeDasharray="8,4"
+                            opacity={0.7}
+                        />
+                    )}
+                    
+                    {/* Linha fantasma (original) durante drag */}
+                    {isDragging && (
+                        <path
+                            d={edgePath}
+                            fill="none"
+                            stroke="rgba(255,255,255,0.2)"
+                            strokeWidth={1}
+                            strokeDasharray="4,4"
+                        />
+                    )}
+                    
+                    {/* Linha invisível grossa para facilitar clique */}
+                    <path
+                        d={draggedPath}
+                        fill="none"
+                        stroke="transparent"
+                        strokeWidth={20}
+                        style={{ cursor: 'pointer', pointerEvents: 'all' }}
+                        onClick={handleEdgeClick}
+                    />
+                    
+                    {/* Linha principal */}
+                    <path
+                        d={draggedPath}
+                        fill="none"
+                        stroke={lineColor}
+                        strokeWidth={2}
+                        strokeDasharray={isDragging ? "6,4" : "none"}
+                        style={{ cursor: 'pointer', pointerEvents: 'none' }}
+                    />
+                    
+                    {/* Seta no destino */}
+                    {!isDragging && (
+                        <polygon
+                            points={`${targetX},${targetY} ${targetX-8},${targetY-4} ${targetX-8},${targetY+4}`}
+                            fill={lineColor}
+                            transform={`rotate(${Math.atan2(
+                                isVertical ? (connectionSide === 'top' ? -1 : 1) : (targetY - points.p3.y),
+                                isVertical ? 0 : (targetX - points.p3.x)
+                            ) * 180 / Math.PI}, ${targetX}, ${targetY})`}
+                        />
+                    )}
+                    
+                    {/* PONTO 1 - 25% (azul - arrasta SOURCE) - Só visível quando focada */}
+                    {isFocused && (
+                        <circle
+                            cx={draggedPoints.p1.x}
+                            cy={draggedPoints.p1.y}
+                            r={8}
+                            fill={dragPoint === 'p1' ? '#2980b9' : '#3498db'}
+                            stroke="#fff"
+                            strokeWidth={2}
+                            className="nodrag nopan"
+                            style={{ cursor: isDragging && dragPoint === 'p1' ? 'grabbing' : 'grab', pointerEvents: 'all' }}
+                            onPointerDown={handleP1PointerDown}
+                        />
+                    )}
+                    
+                    {/* PONTO 2 - CENTRO - 50% (vermelho - arrastável) - Só visível quando focada */}
+                    {isFocused && (
+                        <circle
+                            cx={draggedPoints.p2.x}
+                            cy={draggedPoints.p2.y}
+                            r={10}
+                            fill={isDragging ? '#ff4757' : '#e74c3c'}
+                            stroke={visualState.isCenter ? '#ffaa00' : (isDragging ? '#00ff88' : '#fff')}
+                        strokeWidth={isDragging ? 3 : 2}
+                        className="nodrag nopan"
+                        style={{ cursor: isDragging ? 'grabbing' : 'grab', pointerEvents: 'all' }}
+                        onPointerDown={handleCenterPointerDown}
+                    />
+                    )}
+                    
+                    {/* PONTO 3 - 75% (azul - arrasta TARGET) - Só visível quando focada */}
+                    {isFocused && (
+                        <circle
+                            cx={draggedPoints.p3.x}
+                            cy={draggedPoints.p3.y}
+                            r={8}
+                            fill={dragPoint === 'p3' ? '#2980b9' : '#3498db'}
+                            stroke="#fff"
+                            strokeWidth={2}
+                            className="nodrag nopan"
+                            style={{ cursor: isDragging && dragPoint === 'p3' ? 'grabbing' : 'grab', pointerEvents: 'all' }}
+                            onPointerDown={handleP3PointerDown}
+                        />
+                    )}
+                    
+                    {/* Handle de origem (roxo) */}
+                    <circle
+                        cx={sourceX}
+                        cy={sourceY}
+                        r={5}
+                        fill="#9b59b6"
+                        stroke="#fff"
+                        strokeWidth={1}
+                    />
+                    
+                    {/* Renderizar todos os handles do source quando arrastando p1 */}
+                    {isDragging && dragPoint === 'p1' && allHandlesPositions.source && (
+                        <>
+                            {Object.entries(allHandlesPositions.source).map(([handleId, pos]) => {
+                                const isBlocked = blockedHandles.source.includes(handleId);
+                                const isSelected = previewHandles.source === handleId;
+                                const color = isBlocked ? '#ef4444' : '#10b981';
+                                
+                                if (isSelected) return null; // Será renderizado com animação abaixo
+                                
+                                return (
+                                    <g key={`source-${handleId}`}>
+                                        <circle
+                                            cx={pos.x}
+                                            cy={pos.y}
+                                            r={10}
+                                            fill="none"
+                                            stroke={color}
+                                            strokeWidth={2}
+                                            opacity={0.6}
+                                        />
+                                        <circle
+                                            cx={pos.x}
+                                            cy={pos.y}
+                                            r={5}
+                                            fill={color}
+                                            opacity={0.4}
+                                        />
+                                    </g>
+                                );
+                            })}
+                        </>
+                    )}
+                    
+                    {/* Renderizar todos os handles do target quando arrastando p3 */}
+                    {isDragging && dragPoint === 'p3' && allHandlesPositions.target && (
+                        <>
+                            {Object.entries(allHandlesPositions.target).map(([handleId, pos]) => {
+                                const isBlocked = blockedHandles.target.includes(handleId);
+                                const isSelected = previewHandles.target === handleId;
+                                const color = isBlocked ? '#ef4444' : '#10b981';
+                                
+                                if (isSelected) return null; // Será renderizado com animação abaixo
+                                
+                                return (
+                                    <g key={`target-${handleId}`}>
+                                        <circle
+                                            cx={pos.x}
+                                            cy={pos.y}
+                                            r={10}
+                                            fill="none"
+                                            stroke={color}
+                                            strokeWidth={2}
+                                            opacity={0.6}
+                                        />
+                                        <circle
+                                            cx={pos.x}
+                                            cy={pos.y}
+                                            r={5}
+                                            fill={color}
+                                            opacity={0.4}
+                                        />
+                                    </g>
+                                );
+                            })}
+                        </>
+                    )}
+                    
+                    {/* Renderizar todos os handles quando arrastando p2 (centro) */}
+                    {isDragging && dragPoint === 'p2' && allHandlesPositions.source && allHandlesPositions.target && (
+                        <>
+                            {/* Handles do source */}
+                            {Object.entries(allHandlesPositions.source).map(([handleId, pos]) => {
+                                const isBlocked = blockedHandles.source.includes(handleId);
+                                const isSelected = previewHandles.source === handleId;
+                                const color = isBlocked ? '#ef4444' : '#10b981';
+                                
+                                if (isSelected) return null; // Será renderizado com animação abaixo
+                                
+                                return (
+                                    <g key={`p2-source-${handleId}`}>
+                                        <circle
+                                            cx={pos.x}
+                                            cy={pos.y}
+                                            r={10}
+                                            fill="none"
+                                            stroke={color}
+                                            strokeWidth={2}
+                                            opacity={0.6}
+                                        />
+                                        <circle
+                                            cx={pos.x}
+                                            cy={pos.y}
+                                            r={5}
+                                            fill={color}
+                                            opacity={0.4}
+                                        />
+                                    </g>
+                                );
+                            })}
+                            
+                            {/* Handles do target */}
+                            {Object.entries(allHandlesPositions.target).map(([handleId, pos]) => {
+                                const isBlocked = blockedHandles.target.includes(handleId);
+                                const isSelected = previewHandles.target === handleId;
+                                const color = isBlocked ? '#ef4444' : '#10b981';
+                                
+                                if (isSelected) return null; // Será renderizado com animação abaixo
+                                
+                                return (
+                                    <g key={`p2-target-${handleId}`}>
+                                        <circle
+                                            cx={pos.x}
+                                            cy={pos.y}
+                                            r={10}
+                                            fill="none"
+                                            stroke={color}
+                                            strokeWidth={2}
+                                            opacity={0.6}
+                                        />
+                                        <circle
+                                            cx={pos.x}
+                                            cy={pos.y}
+                                            r={5}
+                                            fill={color}
+                                            opacity={0.4}
+                                        />
+                                    </g>
+                                );
+                            })}
+                        </>
+                    )}
+                    
+                    {/* Highlight no handle de origem quando preview ativo */}
+                    {previewHandlePositions.source && isDragging && (
+                        <>
+                            <circle
+                                cx={previewHandlePositions.source.x}
+                                cy={previewHandlePositions.source.y}
+                                r={15}
+                                fill="none"
+                                stroke={blockedHandles.source.includes(previewHandles.source) ? "#ef4444" : "#10b981"}
+                                strokeWidth={3}
+                                opacity={0.8}
+                            >
+                                <animate attributeName="r" values="12;18;12" dur="1s" repeatCount="indefinite"/>
+                                <animate attributeName="opacity" values="0.8;0.4;0.8" dur="1s" repeatCount="indefinite"/>
+                            </circle>
+                            <circle
+                                cx={previewHandlePositions.source.x}
+                                cy={previewHandlePositions.source.y}
+                                r={8}
+                                fill={blockedHandles.source.includes(previewHandles.source) ? "#ef4444" : "#10b981"}
+                                opacity={0.3}
+                            />
+                        </>
+                    )}
+                    
+                    {/* Handle de destino (verde) */}
+                    <circle
+                        cx={targetX}
+                        cy={targetY}
+                        r={5}
+                        fill="#2ecc71"
+                        stroke="#fff"
+                        strokeWidth={1}
+                    />
+                    
+                    {/* Highlight no handle de destino quando preview ativo */}
+                    {previewHandlePositions.target && isDragging && (
+                        <>
+                            <circle
+                                cx={previewHandlePositions.target.x}
+                                cy={previewHandlePositions.target.y}
+                                r={15}
+                                fill="none"
+                                stroke={blockedHandles.target.includes(previewHandles.target) ? "#ef4444" : "#10b981"}
+                                strokeWidth={3}
+                                opacity={0.8}
+                            >
+                                <animate attributeName="r" values="12;18;12" dur="1s" repeatCount="indefinite"/>
+                                <animate attributeName="opacity" values="0.8;0.4;0.8" dur="1s" repeatCount="indefinite"/>
+                            </circle>
+                            <circle
+                                cx={previewHandlePositions.target.x}
+                                cy={previewHandlePositions.target.y}
+                                r={8}
+                                fill={blockedHandles.target.includes(previewHandles.target) ? "#ef4444" : "#10b981"}
+                                opacity={0.3}
+                            />
+                        </>
+                    )}
+                    
+                    {/* Indicador de direção */}
+                    {isDragging && Math.abs(dragOffset.y) > 20 && (
+                        <g>
+                            <rect
+                                x={draggedPoints.p2.x - 50}
+                                y={draggedPoints.p2.y - 40}
+                                width={100}
+                                height={24}
+                                rx={4}
+                                fill={visualState.color}
+                            />
+                            <text
+                                x={draggedPoints.p2.x}
+                                y={draggedPoints.p2.y - 24}
+                                textAnchor="middle"
+                                fill="#1a1a2e"
+                                fontSize="12"
+                                fontWeight="bold"
+                            >
+                                {visualState.direction}
+                            </text>
+                        </g>
+                    )}
+                </g>
+            );
+        };
+
+        // =====================================
+        // NÓ CUSTOMIZADO COM HANDLES EM 4 LADOS
+        // =====================================
+        const CustomNode = ({ data, id }) => {
+            const { getNode } = useReactFlow();
+            
+            // Acessar o estado de conexão do ReactFlow
+            const connectionNodeId = useStore((state) => state.connectionNodeId);
+            const connectionHandleId = useStore((state) => state.connectionHandleId);
+            
+            const isConnecting = !!connectionNodeId;
+            const isTarget = connectionNodeId && connectionNodeId !== id;
+            
+            const handleStyle = {
+                width: '10px',
+                height: '10px',
+                background: '#4ecdc4',
+                border: '2px solid #fff'
+            };
+            
+            // Se está conectando e este nó é o target potencial, calcular handles bloqueados
+            let blockedHandles = [];
+            if (isConnecting && isTarget) {
+                const sourceNode = getNode(connectionNodeId);
+                const targetNode = getNode(id);
+                
+                if (sourceNode && targetNode) {
+                    const sourcePos = sourceNode.position;
+                    const targetPos = targetNode.position;
+                    const sourceHeight = sourceNode.height || 150;
+                    const targetHeight = targetNode.height || 150;
+                    
+                    const sourceCenterY = sourcePos.y + sourceHeight / 2;
+                    const targetCenterY = targetPos.y + targetHeight / 2;
+                    
+                    const sourceAbove = sourceCenterY < targetCenterY - 10;
+                    const sourceBelow = sourceCenterY > targetCenterY + 10;
+                    const sameLine = !sourceAbove && !sourceBelow;
+                    
+                    if (sameLine) {
+                        // Mesma linha: bloquear top/bottom + lado oposto
+                        blockedHandles = ['top', 'bottom'];
+                        if (sourcePos.x < targetPos.x) {
+                            // Source à esquerda: bloquear RIGHT (lado oposto)
+                            blockedHandles.push('right');
+                        } else {
+                            // Source à direita: bloquear LEFT (lado oposto)
+                            blockedHandles.push('left');
+                        }
+                    } else if (sourceAbove) {
+                        // Source acima: bloquear BOTTOM
+                        blockedHandles = ['bottom'];
+                        if (sourcePos.x < targetPos.x) {
+                            blockedHandles.push('right');
+                        } else {
+                            blockedHandles.push('left');
+                        }
+                    } else if (sourceBelow) {
+                        // Source abaixo: bloquear TOP
+                        blockedHandles = ['top'];
+                        if (sourcePos.x < targetPos.x) {
+                            blockedHandles.push('right');
+                        } else {
+                            blockedHandles.push('left');
+                        }
+                    }
+                }
+            }
+            
+            const getHandleStyle = (handleId) => {
+                if (isConnecting && isTarget) {
+                    const isBlocked = blockedHandles.includes(handleId);
+                    return {
+                        ...handleStyle,
+                        background: isBlocked ? '#ef4444' : '#10b981',
+                        zIndex: 10,
+                        width: '12px',
+                        height: '12px'
+                    };
+                }
+                return { ...handleStyle, zIndex: 10 };
+            };
+            
+            return (
+                <div style={{ 
+                    background: '#1a1a2e', 
+                    border: '2px solid #4a5568',
+                    borderRadius: '8px',
+                    padding: '25px',
+                    minWidth: '80px',
+                    minHeight: '80px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                }}>
+                    {data.label}
+                    
+                    {/* TOPO - handle único que serve source e target */}
+                    <Handle 
+                        type="source" 
+                        position={Position.Top} 
+                        id="top" 
+                        style={getHandleStyle('top')}
+                    />
+                    <Handle 
+                        type="target" 
+                        position={Position.Top} 
+                        id="top" 
+                        style={{...handleStyle, pointerEvents: 'none', opacity: 0}}
+                    />
+                    
+                    {/* DIREITA - handle único que serve source e target */}
+                    <Handle 
+                        type="source" 
+                        position={Position.Right} 
+                        id="right" 
+                        style={getHandleStyle('right')}
+                    />
+                    <Handle 
+                        type="target" 
+                        position={Position.Right} 
+                        id="right" 
+                        style={{...handleStyle, pointerEvents: 'none', opacity: 0}}
+                    />
+                    
+                    {/* BAIXO - handle único que serve source e target */}
+                    <Handle 
+                        type="source" 
+                        position={Position.Bottom} 
+                        id="bottom" 
+                        style={getHandleStyle('bottom')}
+                    />
+                    <Handle 
+                        type="target" 
+                        position={Position.Bottom} 
+                        id="bottom" 
+                        style={{...handleStyle, pointerEvents: 'none', opacity: 0}}
+                    />
+                    
+                    {/* ESQUERDA - handle único que serve source e target */}
+                    <Handle 
+                        type="source" 
+                        position={Position.Left} 
+                        id="left" 
+                        style={getHandleStyle('left')}
+                    />
+                    <Handle 
+                        type="target" 
+                        position={Position.Left} 
+                        id="left" 
+                        style={{...handleStyle, pointerEvents: 'none', opacity: 0}}
+                    />
+                </div>
+            );
+        };
+
+        // Tipos
+        const edgeTypes = { customEdge: CustomEdgeWithControls };
+        const nodeTypes = { customNode: CustomNode };
+
+        // Nós iniciais
+        const initialNodes = [
+            {
+                id: 'A',
+                type: 'customNode',
+                position: { x: 100, y: 200 },
+                data: { label: 'A' }
+            },
+            {
+                id: 'B',
+                type: 'customNode',
+                position: { x: 500, y: 200 },
+                data: { label: 'B' }
+            }
+        ];
+
+        // Sem edges iniciais
+        const initialEdges = [];
+
+        // =====================================
+        // COMPONENTE PRINCIPAL
+        // =====================================
+        const FlowComponent = () => {
+            const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
+            const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+            const [connectingFrom, setConnectingFrom] = React.useState(null);
+            const [focusedEdgeId, setFocusedEdgeId] = React.useState(null);
+            const { getNode, fitView } = useReactFlow();
+            
+            // Status atual
+            const currentSide = edges[0]?.data?.connectionSide || 'side';
+            
+            // Callback para focar em uma edge
+            const handleEdgeFocus = useCallback((edgeId) => {
+                setFocusedEdgeId(edgeId);
+            }, []);
+            
+            // Atualizar edges com informação de foco
+            const edgesWithFocus = useMemo(() => {
+                return edges.map(edge => ({
+                    ...edge,
+                    data: {
+                        ...edge.data,
+                        isFocused: edge.id === focusedEdgeId,
+                        onFocus: handleEdgeFocus
+                    }
+                }));
+            }, [edges, focusedEdgeId, handleEdgeFocus]);
+            
+            // Função para calcular handles bloqueados
+            const calculateBlockedHandles = useCallback((sourceNodeId, targetNodeId, isSourceNode) => {
+                const sourceNode = getNode(sourceNodeId);
+                const targetNode = getNode(targetNodeId);
+                
+                if (!sourceNode || !targetNode) return [];
+                
+                const sourcePos = sourceNode.position;
+                const targetPos = targetNode.position;
+                const sourceHeight = sourceNode.height || 150;
+                const targetHeight = targetNode.height || 150;
+                
+                const sourceCenterY = sourcePos.y + sourceHeight / 2;
+                const targetCenterY = targetPos.y + targetHeight / 2;
+                
+                const sourceAbove = sourceCenterY < targetCenterY - 10;
+                const sourceBelow = sourceCenterY > targetCenterY + 10;
+                const sameLine = !sourceAbove && !sourceBelow;
+                
+                let blocked = [];
+                
+                if (sameLine) {
+                    blocked = ['top', 'bottom'];
+                    if (sourcePos.x < targetPos.x) {
+                        blocked.push('right');
+                    } else {
+                        blocked.push('left');
+                    }
+                } else if (sourceAbove) {
+                    blocked = ['bottom'];
+                    if (sourcePos.x < targetPos.x) {
+                        blocked.push('right');
+                    } else {
+                        blocked.push('left');
+                    }
+                } else if (sourceBelow) {
+                    blocked = ['top'];
+                    if (sourcePos.x < targetPos.x) {
+                        blocked.push('right');
+                    } else {
+                        blocked.push('left');
+                    }
+                }
+                
+                return blocked;
+            }, [getNode]);
+            
+            // Validar se uma conexão é permitida
+            const isValidConnection = useCallback((connection) => {
+                const { source, target, sourceHandle, targetHandle } = connection;
+                
+                // Não permitir auto-conexão
+                if (source === target) return false;
+                
+                // Verificar se o targetHandle está bloqueado
+                const blockedHandles = calculateBlockedHandles(source, target, false);
+                return !blockedHandles.includes(targetHandle);
+            }, [calculateBlockedHandles]);
+            
+            // Callback quando começa a criar uma conexão
+            const onConnectStart = useCallback((event, params) => {
+                setConnectingFrom(params);
+            }, []);
+
+            // Callback quando termina a tentativa de conexão
+            const onConnectEnd = useCallback(() => {
+                setConnectingFrom(null);
+            }, []);
+
+            // Callback para criar novas conexões
+            const onConnect = useCallback((params) => {
+                // Gerar ID único baseado em timestamp para permitir múltiplas conexões
+                const uniqueId = `${params.source}-${params.target}-${Date.now()}`;
+                const newEdge = {
+                    id: uniqueId,
+                    source: params.source,
+                    target: params.target,
+                    sourceHandle: params.sourceHandle,
+                    targetHandle: params.targetHandle,
+                    type: 'customEdge',
+                    data: { connectionSide: 'side' }
+                };
+                setEdges((eds) => [...eds, newEdge]);
+                // Focar automaticamente na nova edge
+                setFocusedEdgeId(uniqueId);
+            }, [setEdges]);
+            
+            // Reset: reiniciar com apenas 2 nós horizontalmente alinhados
+            const handleReset = useCallback(() => {
+                const resetNodes = [
+                    {
+                        id: 'A',
+                        type: 'customNode',
+                        position: { x: 100, y: 250 },
+                        data: { label: 'A' }
+                    },
+                    {
+                        id: 'B',
+                        type: 'customNode',
+                        position: { x: 500, y: 250 },
+                        data: { label: 'B' }
+                    }
+                ];
+                setNodes(resetNodes);
+                setEdges([]);
+                setTimeout(() => fitView({ padding: 0.5, duration: 300 }), 100);
+            }, [setNodes, setEdges, fitView]);
+
+            // Adicionar novo nó
+            const handleAddNode = useCallback(() => {
+                const newId = String.fromCharCode(65 + nodes.length); // A, B, C, D...
+                
+                // Encontrar posição livre
+                const nodeWidth = 150;
+                const nodeHeight = 150;
+                const margin = 50;
+                
+                // Tentar posições em uma grade
+                let foundPosition = null;
+                for (let row = 0; row < 10 && !foundPosition; row++) {
+                    for (let col = 0; col < 10 && !foundPosition; col++) {
+                        const testX = 100 + col * (nodeWidth + margin);
+                        const testY = 100 + row * (nodeHeight + margin);
+                        
+                        // Verificar se essa posição colide com algum nó existente
+                        const hasCollision = nodes.some(node => {
+                            const dx = Math.abs(node.position.x - testX);
+                            const dy = Math.abs(node.position.y - testY);
+                            return dx < nodeWidth && dy < nodeHeight;
+                        });
+                        
+                        if (!hasCollision) {
+                            foundPosition = { x: testX, y: testY };
+                        }
+                    }
+                }
+                
+                // Se não encontrou posição livre, usar posição padrão longe dos outros
+                if (!foundPosition) {
+                    foundPosition = { 
+                        x: 100 + (nodes.length * 250), 
+                        y: 250 
+                    };
+                }
+                
+                const newNode = {
+                    id: newId,
+                    type: 'customNode',
+                    position: foundPosition,
+                    data: { label: newId }
+                };
+                setNodes((nds) => [...nds, newNode]);
+            }, [nodes, setNodes]);
+
+            return (
+                <div style={{ width: '100%', height: '100%' }}>
+                    {/* Painel de Controles */}
+                    <div className="info-panel">
+                        <button onClick={handleReset} style={{ marginBottom: '8px' }}>
+                            🔄 Limpar Conexões
+                        </button>
+                        <button onClick={handleAddNode}>
+                            ➕ Adicionar Nó
+                        </button>
+                    </div>
+                    
+                    <ReactFlow
+                        nodes={nodes}
+                        edges={edgesWithFocus}
+                        onNodesChange={onNodesChange}
+                        onEdgesChange={onEdgesChange}
+                        onConnect={onConnect}
+                        onConnectStart={onConnectStart}
+                        onConnectEnd={onConnectEnd}
+                        isValidConnection={isValidConnection}
+                        connectionRadius={50}
+                        nodeTypes={nodeTypes}
+                        edgeTypes={edgeTypes}
+                        fitView
+                        fitViewOptions={{ padding: 0.5 }}
+                    >
+                        <Background color="#333" gap={20} />
+                        <Controls />
+                    </ReactFlow>
+                </div>
+            );
+        };
+
+        // App wrapper
+        const App = () => (
+            <ReactFlowProvider>
+                <FlowComponent />
+            </ReactFlowProvider>
+        );
+
+        // Render
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
